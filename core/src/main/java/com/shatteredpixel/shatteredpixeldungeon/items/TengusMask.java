@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,13 +26,14 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -60,8 +64,14 @@ public class TengusMask extends Item {
 		actions.add( AC_WEAR );
 		return actions;
 	}
-	
-	@Override
+
+    @Override
+    public String name() {
+        if (Dungeon.cycle > 0) return Messages.get(this, "new_name");
+        return super.name();
+    }
+
+    @Override
 	public void execute( Hero hero, String action ) {
 
 		super.execute( hero, action );
@@ -76,9 +86,9 @@ public class TengusMask extends Item {
 	}
 	
 	@Override
-	public boolean doPickUp(Hero hero, int pos) {
+	public boolean doPickUp(Hero hero, int pos, float time) {
 		Badges.validateMastery();
-		return super.doPickUp( hero, pos );
+		return super.doPickUp( hero, pos, time );
 	}
 	
 	@Override
@@ -95,17 +105,13 @@ public class TengusMask extends Item {
 		
 		detach( curUser.belongings.backpack );
 		Catalog.countUse( getClass() );
-		
+
 		curUser.spend( Actor.TICK );
 		curUser.busy();
 		
 		curUser.subClass = way;
 		Talent.initSubclassTalents(curUser);
 
-		if (way == HeroSubClass.ASSASSIN && curUser.invisible > 0){
-			Buff.affect(curUser, Preparation.class);
-		}
-		
 		curUser.sprite.operate( curUser.pos );
 		Sample.INSTANCE.play( Assets.Sounds.MASTERY );
 		
@@ -113,6 +119,17 @@ public class TengusMask extends Item {
 		e.pos(e.x-2, e.y-6, 4, 4);
 		e.start(Speck.factory(Speck.MASK), 0.05f, 20);
 		GLog.p( Messages.get(this, "used"));
-		
+
+		if (way == HeroSubClass.MONK){
+			Item toGive = new ClothArmor().identify();
+			if (!toGive.collect()){
+				Dungeon.level.drop(toGive, curUser.pos).sprite.drop();
+			}
+			toGive = new Gloves().identify();
+			if (!toGive.collect()){
+				Dungeon.level.drop(toGive, curUser.pos).sprite.drop();
+			}
+		}
+
 	}
 }

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,7 +26,6 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
@@ -35,7 +37,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.BruteSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Random;
 
 public class Brute extends Mob {
 	
@@ -50,25 +51,83 @@ public class Brute extends Mob {
 		
 		loot = Gold.class;
 		lootChance = 0.5f;
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 420;
+                defenseSkill = 53;
+                EXP = 38;
+                break;
+            case 2:
+                HP = HT = 5645;
+                defenseSkill = 200;
+                EXP = 360;
+                break;
+            case 3:
+                HP = HT = 105000;
+                defenseSkill = 525;
+                EXP = 3600;
+                break;
+            case 4:
+                HP = HT = 9000000;
+                defenseSkill = 3400;
+                EXP = 90000;
+                break;
+			case 5:
+				HP = HT = 1600000000;
+				defenseSkill = 57500;
+				EXP = 36500000;
+				break;
+        }
 	}
 	
 	protected boolean hasRaged = false;
 	
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return buff(BruteRage.class) != null ?
+                    Dungeon.NormalLongRange( 70, 123 ) :
+                    Dungeon.NormalLongRange( 58, 70 );
+            case 2: return buff(BruteRage.class) != null ?
+                    Dungeon.NormalLongRange( 340, 541 ) :
+                    Dungeon.NormalLongRange( 240, 368 );
+            case 3: return buff(BruteRage.class) != null ?
+                    Dungeon.NormalLongRange( 1200, 1640 ) :
+                    Dungeon.NormalLongRange(900, 1340);
+            case 4: return buff(BruteRage.class) != null ?
+                    Dungeon.NormalLongRange( 30000, 64000 ) :
+                    Dungeon.NormalLongRange(16500, 40000);
+			case 5: return buff(BruteRage.class) != null ?
+					Dungeon.NormalLongRange(2250000, 3500000) :
+					Dungeon.NormalLongRange(1650000, 2500000);
+        }
 		return buff(BruteRage.class) != null ?
-				Random.NormalIntRange( 15, 40 ) :
-				Random.NormalIntRange( 5, 25 );
+				Dungeon.NormalLongRange( 15, 40 ) :
+				Dungeon.NormalLongRange( 5, 25 );
 	}
 	
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 80;
+            case 2: return 300;
+            case 3: return 740;
+            case 4: return 3600;
+			case 5: return 57500;
+        }
 		return 20;
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 8);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(20, 39);
+            case 2: return Dungeon.NormalLongRange(120, 231);
+            case 3: return Dungeon.NormalLongRange(500, 890);
+            case 4: return Dungeon.NormalLongRange(10000, 22000);
+			case 5: return Dungeon.NormalLongRange(750000, 1450000);
+        }
+		return Dungeon.NormalLongRange(0, 8);
 	}
 
 	@Override
@@ -80,30 +139,21 @@ public class Brute extends Mob {
 		}
 	}
 
-	//cache this buff to prevent having to call buff(...) a bunch in isAlive
-	private BruteRage rage;
-
 	@Override
-	public boolean isAlive() {
+	public synchronized boolean isAlive() {
 		if (super.isAlive()){
 			return true;
 		} else {
 			if (!hasRaged){
 				triggerEnrage();
 			}
-			if (rage == null){
-				for (BruteRage b : buffs(BruteRage.class)){
-					rage = b;
-				}
-			}
-			return rage != null && rage.shielding() > 0;
+			return !buffs(BruteRage.class).isEmpty();
 		}
 	}
 	
 	protected void triggerEnrage(){
-		rage = Buff.affect(this, BruteRage.class);
-		rage.setShield(HT/2 + 4);
-		sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(HT/2), FloatingText.SHIELDING );
+		Buff.affect(this, BruteRage.class).setShield(HT/2 + 4);
+		sprite.showStatusWithIcon( CharSprite.POSITIVE, Long.toString(HT/2 + 4), FloatingText.SHIELDING );
 		if (Dungeon.level.heroFOV[pos]) {
 			SpellSprite.show( this, SpellSprite.BERSERK);
 		}
@@ -139,7 +189,7 @@ public class Brute extends Mob {
 				return true;
 			}
 			
-			absorbDamage( Math.round(4*AscensionChallenge.statModifier(target)));
+			absorbDamage( target.HT / 10 );
 			
 			if (shielding() <= 0){
 				target.die(null);
@@ -150,12 +200,6 @@ public class Brute extends Mob {
 			return true;
 		}
 		
-		@Override
-		public void detach() {
-			super.detach();
-			decShield(shielding()); //clear shielding to track that this was detached
-		}
-
 		@Override
 		public int icon () {
 			return BuffIndicator.FURY;

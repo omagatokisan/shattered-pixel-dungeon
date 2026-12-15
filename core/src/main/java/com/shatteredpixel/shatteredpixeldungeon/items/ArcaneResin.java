@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -86,7 +86,7 @@ public class ArcaneResin extends Item {
 	}
 
 	@Override
-	public int value() {
+	public long value() {
 		return 30*quantity();
 	}
 
@@ -117,7 +117,7 @@ public class ArcaneResin extends Item {
 					return;
 				}
 
-				int resinToUse = w.level()+1;
+				long resinToUse = w.level()+1;
 
 				if (quantity() < resinToUse){
 					GLog.w(Messages.get(ArcaneResin.class, "not_enough"));
@@ -153,24 +153,20 @@ public class ArcaneResin extends Item {
 		public boolean testIngredients(ArrayList<Item> ingredients) {
 			return ingredients.size() == 1
 					&& ingredients.get(0) instanceof Wand
-					&& ingredients.get(0).cursedKnown
+					&& ingredients.get(0).isIdentified()
 					&& !ingredients.get(0).cursed;
 		}
 
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
+		public long cost(ArrayList<Item> ingredients) {
 			return 5;
 		}
 
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
 			Item result = sampleOutput(ingredients);
-			Wand w = (Wand)ingredients.get(0);
 
-			if (!w.levelKnown){
-				result.quantity(resinQuantity(w));
-			}
-			w.quantity(0);
+			ingredients.get(0).quantity(0);
 
 			return result;
 		}
@@ -178,22 +174,15 @@ public class ArcaneResin extends Item {
 		@Override
 		public Item sampleOutput(ArrayList<Item> ingredients) {
 			Wand w = (Wand)ingredients.get(0);
+			long level = w.level() - w.resinBonus;
 
-			if (w.levelKnown){
-				return new ArcaneResin().quantity(resinQuantity(w));
-			} else {
-				return new ArcaneResin();
-			}
-		}
-
-		private int resinQuantity(Wand w){
-			int level = w.level() - w.resinBonus;
-			int quantity = 2*(level+1);
+			Item output = new ArcaneResin().quantity(2*(level+1));
 
 			if (Dungeon.hero.heroClass != HeroClass.MAGE && Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)){
-				quantity += Dungeon.hero.pointsInTalent(Talent.WAND_PRESERVATION);
+				output.quantity(output.quantity() + Dungeon.hero.pointsInTalent(Talent.WAND_PRESERVATION));
 			}
-			return quantity;
+
+			return output;
 		}
 	}
 

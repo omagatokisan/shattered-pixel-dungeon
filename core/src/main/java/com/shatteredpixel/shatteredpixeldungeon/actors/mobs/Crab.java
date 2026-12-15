@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,10 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CrabSprite;
-import com.watabou.utils.Random;
 
 public class Crab extends Mob {
 
@@ -38,22 +41,71 @@ public class Crab extends Mob {
 		EXP = 4;
 		maxLvl = 9;
 		
-		loot = MysteryMeat.class;
+		loot = new MysteryMeat();
 		lootChance = 0.167f;
+
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 140;
+                defenseSkill = 30;
+                EXP = 20;
+                break;
+            case 2:
+                HP = HT = 1845;
+                defenseSkill = 140;
+                EXP = 175;
+                break;
+            case 3:
+                HP = HT = 35000;
+                defenseSkill = 390;
+                EXP = 1280;
+                break;
+            case 4:
+                HP = HT = 2250000;
+                defenseSkill = 1700;
+                EXP = 39000;
+                break;
+            case 5:
+                HP = HT = 625000000;
+                defenseSkill = 29000;
+                EXP = 17000000;
+                break;
+        }
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 1, 7 );
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(30, 45);
+            case 2: return Dungeon.NormalLongRange(150, 184);
+            case 3: return Dungeon.NormalLongRange(540, 721);
+            case 4: return Dungeon.NormalLongRange(6000, 10000);
+            case 5: return Dungeon.NormalLongRange(450000, 675000);
+        }
+		return Dungeon.NormalLongRange( 1, 7 );
 	}
 	
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 46;
+            case 2: return 210;
+            case 3: return 560;
+            case 4: return 2000;
+            case 5: return 28000;
+        }
 		return 12;
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 4);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(8, 20);
+            case 2: return Dungeon.NormalLongRange(76, 150);
+            case 3: return Dungeon.NormalLongRange(300, 550);
+            case 4: return Dungeon.NormalLongRange(4000, 8500);
+            case 5: return Dungeon.NormalLongRange(440000, 600000);
+        }
+		return Dungeon.NormalLongRange(0, 4);
 	}
 }

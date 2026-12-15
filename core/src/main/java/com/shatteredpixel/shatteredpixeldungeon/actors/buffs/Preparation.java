@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,7 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroAction;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -38,12 +41,12 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
-import com.watabou.utils.BArray;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.BArray;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 
@@ -60,10 +63,10 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 	}
 	
 	public enum AttackLevel{
-		LVL_1( 1, 0.10f, 1),
-		LVL_2( 3, 0.20f, 1),
-		LVL_3( 5, 0.35f, 2),
-		LVL_4( 9, 0.50f, 3);
+		LVL_1( 5, 0.50f, 1),
+		LVL_2( 15, 1.25f, 3),
+		LVL_3( 44, 4.20f, 8),
+		LVL_4( 120, 41.30f, 16);
 
 		final int turnsReq;
 		final float baseDmgBonus;
@@ -77,29 +80,32 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 
 		//1st index is prep level, 2nd is talent level
 		private static final float[][] KOThresholds = new float[][]{
-				{.03f, .04f, .05f, .06f},
-				{.10f, .13f, .17f, .20f},
-				{.20f, .27f, .33f, .40f},
-				{.50f, .67f, .83f, 1.0f}
+				{.15f, .04f, .05f, .06f},
+				{.27f, .13f, .17f, .20f},
+				{.45f, .27f, .33f, .40f},
+				{1.50f, .67f, .83f, 1.0f}
 		};
 
 		public float KOThreshold(){
-			return KOThresholds[ordinal()][Dungeon.hero.pointsInTalent(Talent.ENHANCED_LETHALITY)];
+			return KOThresholds[ordinal()][0];
 		}
 
 		//1st index is prep level, 2nd is talent level
 		private static final int[][] blinkRanges = new int[][]{
-				{1, 1, 2, 2},
-				{2, 3, 4, 5},
-				{3, 4, 6, 7},
-				{4, 6, 8, 10}
+				{2, 1, 2, 2},
+				{6, 3, 4, 6},
+				{12, 4, 6, 7},
+				{24, 6, 8, 10}
 		};
 
 		public int blinkDistance(){
-			return blinkRanges[ordinal()][Dungeon.hero.pointsInTalent(Talent.ASSASSINS_REACH)];
+			return blinkRanges[ordinal()][0];
 		}
 		
 		public boolean canKO(Char defender){
+			if (defender instanceof DwarfKing){
+				return defender.HP < defender.HT / 6;
+			}
 			if (defender.properties().contains(Char.Property.MINIBOSS)
 					|| defender.properties().contains(Char.Property.BOSS)){
 				return (defender.HP/(float)defender.HT) < (KOThreshold()/5f);
@@ -108,10 +114,10 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 			}
 		}
 		
-		public int damageRoll( Char attacker ){
-			int dmg = attacker.damageRoll();
+		public long damageRoll( Char attacker ){
+			long dmg = attacker.damageRoll();
 			for( int i = 1; i < damageRolls; i++){
-				int newDmg = attacker.damageRoll();
+				long newDmg = attacker.damageRoll();
 				if (newDmg > dmg) dmg = newDmg;
 			}
 			return Math.round(dmg * (1f + baseDmgBonus));
@@ -133,18 +139,24 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 	
 	@Override
 	public boolean act() {
-		if (target.invisible > 0){
+		if (Dungeon.hero.justMoved){
 			turnsInvis++;
-			if (AttackLevel.getLvl(turnsInvis).blinkDistance() > 0 && target == Dungeon.hero){
-				ActionIndicator.setAction(this);
-			}
-			spend(TICK);
-		} else {
-			detach();
+			if (Dungeon.hero.buff(Invisibility.class) != null)
+				turnsInvis += 2;
 		}
+		if (AttackLevel.getLvl(turnsInvis).blinkDistance() > 0 && target == Dungeon.hero){
+			ActionIndicator.setAction(this);
+			ActionIndicator.refresh();
+		}
+		spend(TICK);
 		return true;
 	}
-	
+
+	@Override
+	public boolean usable() {
+		return AttackLevel.getLvl(turnsInvis).blinkDistance() > 0 && target == Dungeon.hero;
+	}
+
 	@Override
 	public void detach() {
 		super.detach();
@@ -154,8 +166,8 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 	public int attackLevel(){
 		return AttackLevel.getLvl(turnsInvis).ordinal()+1;
 	}
-	
-	public int damageRoll( Char attacker ){
+
+	public long damageRoll( Char attacker ){
 		return AttackLevel.getLvl(turnsInvis).damageRoll(attacker);
 	}
 
@@ -234,7 +246,7 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 	public String actionName() {
 		return Messages.get(this, "action_name");
 	}
-	
+
 	@Override
 	public int actionIcon() {
 		return HeroIcon.PREPARATION;
@@ -250,7 +262,7 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 	@Override
 	public Visual secondaryVisual() {
 		BitmapText txt = new BitmapText(PixelScene.pixelFont);
-		txt.text(Integer.toString(Math.min(9, turnsInvis)));
+		txt.text(Integer.toString(turnsInvis));
 		txt.hardlight(CharSprite.POSITIVE);
 		txt.measure();
 		return txt;

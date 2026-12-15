@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -41,8 +44,8 @@ public class Blooming extends Weapon.Enchantment {
 	private static ItemSprite.Glowing DARK_GREEN = new ItemSprite.Glowing( 0x008800 );
 	
 	@Override
-	public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
-		int level = Math.max( 0, weapon.buffedLvl() );
+	public long proc(Weapon weapon, Char attacker, Char defender, long damage) {
+		long level = Math.max( 0, weapon.buffedLvl() );
 
 		// lvl 0 - 33%
 		// lvl 1 - 50%
@@ -52,7 +55,7 @@ public class Blooming extends Weapon.Enchantment {
 
 			float powerMulti = Math.max(1f, procChance);
 
-			float plants = (1.5f + 0.1f*level) * powerMulti;
+			float plants = (1f + 0.1f*level) * powerMulti;
 			if (Random.Float() < plants%1){
 				plants = (float)Math.ceil(plants);
 			} else {

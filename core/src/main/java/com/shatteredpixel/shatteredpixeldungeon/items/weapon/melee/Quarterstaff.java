@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,17 +40,17 @@ public class Quarterstaff extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT_CRUSH;
 		hitSoundPitch = 1f;
 
-		tier = 2;
+		internalTier = tier = 2;
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  4*(tier+1) +    //12 base, down from 15
-				lvl*(tier+1);   //scaling unchanged
+	public long max(long lvl) {
+		return  5L*(tier()+1) +    //15 base, down from 18
+				lvl*(tier()+2);   //+4
 	}
 
 	@Override
-	public int defenseFactor( Char owner ) {
+	public long defenseFactor( Char owner ) {
 		return 2;	//2 extra defence
 	}
 
@@ -71,8 +74,8 @@ public class Quarterstaff extends MeleeWeapon {
 	}
 
 	@Override
-	public String upgradeAbilityStat(int level) {
-		return Integer.toString(4+level);
+	public String upgradeAbilityStat(long level) {
+		return Long.toString(4+level);
 	}
 
 	public static class DefensiveStance extends FlavourBuff {

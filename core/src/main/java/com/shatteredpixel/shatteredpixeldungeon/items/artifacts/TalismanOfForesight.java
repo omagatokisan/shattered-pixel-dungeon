@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,19 +28,15 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CheckedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -132,10 +131,10 @@ public class TalismanOfForesight extends Artifact {
 	}
 
 	private float maxDist(){
-		return Math.min(5 + 2*level(), charge);
+		return Math.min(5 + 2*level(), (charge-3)/1.08f);
 	}
 
-	public CellSelector.Listener scry = new CellSelector.Listener(){
+	private CellSelector.Listener scry = new CellSelector.Listener(){
 
 		@Override
 		public void onSelect(Integer target) {
@@ -148,7 +147,7 @@ public class TalismanOfForesight extends Artifact {
 
 				float dist = Dungeon.level.trueDistance(curUser.pos, target);
 
-				if (dist > maxDist()){
+				if (dist >= 3 && dist > maxDist()){
 					Ballistica trajectory = new Ballistica(curUser.pos, target, Ballistica.STOP_TARGET);
 					int i = 0;
 					while (i < trajectory.path.size()
@@ -157,34 +156,19 @@ public class TalismanOfForesight extends Artifact {
 						i++;
 					}
 					dist = Dungeon.level.trueDistance(curUser.pos, target);
-
-				} else if (dist < 5){
-					Ballistica trajectory = new Ballistica(curUser.pos, target, Ballistica.WONT_STOP);
-					int i = 0;
-					while (i < trajectory.path.size()
-							&& Dungeon.level.trueDistance(curUser.pos, trajectory.path.get(i)) <= 5){
-						target = trajectory.path.get(i);
-						i++;
-					}
-					dist = Dungeon.level.trueDistance(curUser.pos, target);
 				}
 
-				//starts at 160 degrees, loses 5% per tile of distance
-				// roughly 123/96/74/57/44 degrees at 5/10/15/20/25 tiles
-				float angle = Math.round(160*(float)Math.pow(0.95, dist));
+				//starts at 200 degrees, loses 8% per tile of distance
+				float angle = Math.round(200*(float)Math.pow(0.92, dist));
 				ConeAOE cone = new ConeAOE(new Ballistica(curUser.pos, target, Ballistica.STOP_TARGET), angle);
 
-				float discoveredTiles = 0;
-				float discoveredTraps = 0;
-				float discoveredHeaps = 0;
-				float discoveredEnemies = 0;
-				float discoveredDoors = 0;
+				int earnedExp = 0;
 				boolean noticed = false;
 				for (int cell : cone.cells){
-					GameScene.checkedCell( cell, curUser.pos );
+					GameScene.effectOverFog(new CheckedCell( cell, curUser.pos ));
 					if (Dungeon.level.discoverable[cell] && !(Dungeon.level.mapped[cell] || Dungeon.level.visited[cell])){
 						Dungeon.level.mapped[cell] = true;
-						discoveredTiles++;
+						earnedExp++;
 					}
 
 					if (Dungeon.level.secret[cell]) {
@@ -195,28 +179,18 @@ public class TalismanOfForesight extends Artifact {
 						noticed = true;
 
 						if (oldValue == Terrain.SECRET_TRAP){
-							if (Dungeon.level.traps.get(cell) instanceof TenguDartTrap){
-								//due to there being so many, Tengu traps give less exp
-								discoveredTraps += 0.4f;
-							} else {
-								discoveredTraps++;
-							}
+							earnedExp += 10;
 						} else if (oldValue == Terrain.SECRET_DOOR){
-							discoveredDoors++;
+							earnedExp += 100;
 						}
 					}
 
 					Char ch = Actor.findChar(cell);
-					if (ch != null
-							&& (ch.alignment != Char.Alignment.NEUTRAL || ch instanceof Mimic)
-							&& ch.alignment != curUser.alignment){
+					if (ch != null && ch.alignment != Char.Alignment.NEUTRAL && ch.alignment != curUser.alignment){
 						Buff.append(curUser, CharAwareness.class, 5 + 2*level()).charID = ch.id();
 
-						artifactProc(ch, visiblyUpgraded(), (int)dist);
-
-						if (!curUser.fieldOfView[ch.pos] && ch.buff(CharDetectTracker.class) == null){
-							discoveredEnemies++;
-							Buff.affect(ch, CharDetectTracker.class);
+						if (!curUser.fieldOfView[ch.pos]){
+							earnedExp += 10;
 						}
 					}
 
@@ -225,26 +199,32 @@ public class TalismanOfForesight extends Artifact {
 						Buff.append(curUser, HeapAwareness.class, 5 + 2*level()).pos = h.pos;
 
 						if (!h.seen){
-							discoveredHeaps++;
+							earnedExp += 10;
 						}
 					}
 
 				}
 
-				exp += Math.min(discoveredTiles, 2*dist); //capped to ensure empty scans aren't too rewarding
-				exp += 5*discoveredTraps;
-				exp += 10*discoveredHeaps;
-				exp += 20*discoveredEnemies;
-				exp += 100*discoveredDoors;
-				if (exp >= 50 + 50*level() && level() < levelCap) {
-					exp -= 50 + 50*level();
+				exp += earnedExp;
+				if (exp >= 100 + 50*level() && level() < levelCap) {
+					exp -= 100 + 50*level();
 					upgrade();
 					Catalog.countUse(TalismanOfForesight.class);
 					GLog.p( Messages.get(TalismanOfForesight.class, "levelup") );
 				}
 				updateQuickslot();
 
-				charge -= dist;
+				//5 charge at 2 tiles, up to 30 charge at 25 tiles
+				charge -= 3 + dist*1.08f;
+				partialCharge -= (dist*1.08f)%1f;
+				if (partialCharge < 0 && charge > 0){
+					partialCharge ++;
+					charge --;
+				}
+				while (charge < 0){
+					charge++;
+					partialCharge--;
+				}
 				Invisibility.dispel(curUser);
 				Talent.onArtifactUsed(Dungeon.hero);
 				updateQuickslot();
@@ -266,8 +246,6 @@ public class TalismanOfForesight extends Artifact {
 			return Messages.get(TalismanOfForesight.class, "prompt");
 		}
 	};
-
-	public static class CharDetectTracker extends Buff{};
 
 	private static final String WARN = "warn";
 	
@@ -291,13 +269,15 @@ public class TalismanOfForesight extends Artifact {
 		public boolean act() {
 			spend( TICK );
 
+			checkAwareness();
+
 			if (charge < chargeCap
 					&& !cursed
 					&& target.buff(MagicImmune.class) == null
 					&& Regeneration.regenOn()) {
-				//fully charges in 1500 turns at +0, scaling to 750 turns at +10.
-				float chargeGain = (0.067f+(level()*0.0067f));
-				chargeGain *= rechargeSpeedMultiplier(target);
+				//fully charges in 2000 turns at +0, scaling to 1000 turns at +10.
+				float chargeGain = (0.05f+(level()*0.005f));
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 				partialCharge += chargeGain;
 
 				while (partialCharge >= 1){

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,13 +36,13 @@ public class ThrowingStone extends MissileWeapon {
 		
 		bones = false;
 		
-		tier = 1;
+		internalTier = tier = 1;
 		baseUses = 5;
 		sticky = false;
 	}
 	
 	@Override
-	public int value() {
-		return Math.round(super.value()/2f); //half normal value
+	public long value() {
+		return super.value()/2; //half normal value
 	}
 }

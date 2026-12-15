@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,18 +30,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.SpiritForm;
-import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
@@ -46,33 +44,15 @@ public class RingOfForce extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_FORCE;
-		buffClass = Force.class;
 	}
 
 	@Override
 	protected RingBuff buff( ) {
 		return new Force();
 	}
-
-	public class Force extends RingBuff {}
 	
-	public static int armedDamageBonus( Char ch, KindOfWeapon wep ){
-		int level = getBuffedBonus( ch, Force.class );
-		int min = level;
-		int max = level;
-		//scales from 1-1 to 1-3 bonus dmg per lvl, based on weapon tier
-		if (wep instanceof MeleeWeapon){
-			max = (int)(level * (((MeleeWeapon) wep).tier+1)/2f);
-		} else if (wep instanceof MissileWeapon){
-			max = (int)(level * (((MissileWeapon) wep).tier+1)/2f);
-		}
-
-		if (max >= min) {
-			return Random.NormalIntRange(min, max);
-		} else {
-			//cursed, negative numbers, so max is lower
-			return Random.NormalIntRange(max, min);
-		}
+	public static long armedDamageBonus( Char ch ){
+		return getBuffedBonus( ch, Force.class);
 	}
 
 	@Override
@@ -92,27 +72,19 @@ public class RingOfForce extends Ring {
 
 	private static float tier(int str){
 		float tier = Math.max(1, (str - 8)/2f);
-		//each str point after 20 is half as effective
-		if (tier > 6){
-			tier = 6 + (tier - 6) / 2f;
+		//each str point after 18 is half as effective
+		if (tier > 5){
+			tier = 5 + (tier - 5) / 2f;
 		}
 		return tier;
 	}
 
-	public static int damageRoll( Hero hero ){
-		//level can be 0 while still using a ring, so we specifically check for the presence of a ring of force
-		boolean usingForce = hero.buff(Force.class) != null;
-		if (hero.buff(SpiritForm.SpiritFormBuff.class) != null && hero.buff(SpiritForm.SpiritFormBuff.class).ring() instanceof RingOfForce){
-			usingForce = true;
-		}
-		//and ignore that presence if using monk abilities
-		if (hero.buff(MonkEnergy.MonkAbility.UnarmedAbilityTracker.class) != null){
-			usingForce = false;
-		}
-		if (usingForce) {
-			int level = getBuffedBonus(hero, Force.class);
+	public static long damageRoll( Hero hero ){
+		if (hero.buff(Force.class) != null
+				&& hero.buff(MonkEnergy.MonkAbility.UnarmedAbilityTracker.class) == null) {
+			long level = getBuffedBonus(hero, Force.class);
 			float tier = tier(hero.STR());
-			int dmg = Hero.heroDamageIntRange(min(level, tier), max(level, tier));
+			long dmg = Hero.heroDamageIntRange(min(level, tier), max(level, tier));
 			if (hero.buff(BrawlersStance.class) != null
 				&& hero.buff(BrawlersStance.class).active){
 				// 3+tier base dmg, roughly +60%->45% dmg at T1->5
@@ -127,21 +99,21 @@ public class RingOfForce extends Ring {
 	}
 
 	//same as equivalent tier weapon
-	private static int min(int lvl, float tier){
+	private static long min(long lvl, float tier){
 		if (lvl <= 0) tier = 1; //tier is forced to 1 if cursed
 
 		return Math.max( 0, Math.round(
 				tier +  //base
-				lvl     //level scaling
+				lvl*1d     //level scaling
 		));
 	}
 
 	//same as equivalent tier weapon
-	private static int max(int lvl, float tier){
+	private static long max(long lvl, float tier){
 		if (lvl <= 0) tier = 1; //tier is forced to 1 if cursed
 
 		return Math.max( 0, Math.round(
-				5*(tier+1) +    //base
+				5d*(tier+1) +    //base
 				lvl*(tier+1)    //level scaling
 		));
 	}
@@ -150,44 +122,33 @@ public class RingOfForce extends Ring {
 	public String statsInfo() {
 		float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
 		if (isIdentified()) {
-			int level = soloBuffedBonus();
-			//if cursed, we allow a negative to be at the start of the bonus dmg range, but use abs to prevent it at th end
-			String info = Messages.get(this, "stats",
-					min(level, tier), max(level, tier),
-					level, Math.abs(level),
-					level, Math.abs(3*level));
-
+			long level = soloBuffedBonus();
+			String info = Messages.get(this, "stats", min(level, tier), max(level, tier), level);
 			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
 				level = combinedBuffedBonus(Dungeon.hero);
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						min(level, tier), max(level, tier),
-						level, Math.abs(level),
-						level, Math.abs(3*level));
+				info += "\n\n" + Messages.get(this, "combined_stats", min(level, tier), max(level, tier), level);
 			}
 			return info;
 		} else {
-			return Messages.get(this, "typical_stats",
-					min(1, tier), max(1, tier),
-					1, 1,
-					1, 3);
+			return Messages.get(this, "typical_stats", min(1, tier), max(1, tier), 1);
 		}
 	}
 
 	@Override
-	public String upgradeStat1(int level) {
+	public String upgradeStat1(long level) {
 		if (cursed && cursedKnown) level = Math.min(-1, level-3);
 		float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
 		return min(level+1, tier) + "-" + max(level+1, tier);
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
+	public String upgradeStat2(long level) {
 		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return (level+1) + "-" + Math.abs(level+1) + "/" + (level+1) + "-" + 3*Math.abs(level+1);
+		return Long.toString(level+1);
 	}
 
 	@Override
-	public String upgradeStat3(int level) {
+	public String upgradeStat3(long level) {
 		if (cursed && cursedKnown) level = Math.min(-1, level-3);
 		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST){
 			float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
@@ -198,21 +159,24 @@ public class RingOfForce extends Ring {
 		}
 	}
 
-	//*** Duelist logic ***
+	public class Force extends RingBuff {
+	}
+
+	//Duelist stuff
 
 	public static String AC_ABILITY = "ABILITY";
 
 	@Override
 	public void activate(Char ch) {
 		super.activate(ch);
-		if (ch instanceof Hero && ((Hero) ch).heroClass == HeroClass.DUELIST){
+		if (ch instanceof Hero && ((Hero) ch).isClass(HeroClass.DUELIST)){
 			Buff.affect(ch, MeleeWeapon.Charger.class);
 		}
 	}
 
 	@Override
 	public String defaultAction() {
-		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST){
+		if (Dungeon.hero != null && Dungeon.hero.isClass(HeroClass.DUELIST)){
 			return AC_ABILITY;
 		} else {
 			return super.defaultAction();
@@ -222,7 +186,7 @@ public class RingOfForce extends Ring {
 	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
-		if (isEquipped(hero) && hero.heroClass == HeroClass.DUELIST){
+		if (isEquipped(hero) && hero.isClass(HeroClass.DUELIST)){
 			actions.add(AC_ABILITY);
 		}
 		return actions;
@@ -240,10 +204,7 @@ public class RingOfForce extends Ring {
 	@Override
 	public void execute(Hero hero, String action) {
 		if (action.equals(AC_ABILITY)){
-			if (!isEquipped(hero)) {
-				GLog.w(Messages.get(MeleeWeapon.class, "ability_need_equip"));
-
-			} else if (hero.buff(BrawlersStance.class) != null){
+			if (hero.buff(BrawlersStance.class) != null){
 				if (!hero.buff(BrawlersStance.class).active){
 					hero.buff(BrawlersStance.class).reset();
 				} else {
@@ -251,11 +212,12 @@ public class RingOfForce extends Ring {
 				}
 				BuffIndicator.refreshHero();
 				AttackIndicator.updateState();
-				hero.sprite.operate(hero.pos);
+			} else if (!isEquipped(hero)) {
+				GLog.w(Messages.get(MeleeWeapon.class, "ability_need_equip"));
+
 			} else {
 				Buff.affect(hero, BrawlersStance.class).reset();
 				AttackIndicator.updateState();
-				hero.sprite.operate(hero.pos);
 			}
 		} else {
 			super.execute(hero, action);
@@ -266,10 +228,10 @@ public class RingOfForce extends Ring {
 	public String info() {
 		String info = super.info();
 
-		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST
+		if (Dungeon.hero != null && Dungeon.hero.isClass(HeroClass.DUELIST)
 			&& (anonymous || isIdentified() || isEquipped(Dungeon.hero))){
 			//0 if unidentified, solo level if unequipped, combined level if equipped
-			int level = isIdentified() ? (isEquipped(Dungeon.hero) ? getBuffedBonus(Dungeon.hero, Force.class) : soloBuffedBonus()) : 0;
+			long level = isIdentified() ? (isEquipped(Dungeon.hero) ? getBuffedBonus(Dungeon.hero, Force.class) : soloBuffedBonus()) : 0;
 			float tier = tier(Dungeon.hero.STR());
 			int dmgBoost = Math.round(3+tier+(level*((4+2*tier)/8f)));
 			if (isIdentified()) {
@@ -338,14 +300,10 @@ public class RingOfForce extends Ring {
 		}
 
 		//buff must be active for at least 50 turns, to discourage micro-managing for max charges
-		public boolean active = true;
+		public boolean active;
 		private int minTurnsLeft;
 
 		public void reset(){
-			if (!active){
-				//announce the buff
-				target.sprite.showStatus(CharSprite.POSITIVE, Messages.titleCase(name()));
-			}
 			active = true;
 			minTurnsLeft = 50;
 		}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,11 +26,7 @@ package com.watabou.utils;
 
 import com.watabou.noosa.Game;
 
-import java.util.ArrayDeque;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
 
 public class Random {
 
@@ -75,12 +74,7 @@ public class Random {
 
 	//returns a uniformly distributed float in the range [0, 1)
 	public static synchronized float Float() {
-		return Float(true);
-	}
-
-	public static synchronized float Float( boolean useGeneratorStack ) {
-		if (useGeneratorStack)  return generators.peekFirst().nextFloat();
-		else                    return generators.peekLast().nextFloat();
+		return generators.peek().nextFloat();
 	}
 
 	//returns a uniformly distributed float in the range [0, max)
@@ -100,27 +94,33 @@ public class Random {
 
 	//returns a uniformly distributed int in the range [-2^31, 2^31)
 	public static synchronized int Int() {
-		return Int(true);
+		return generators.peek().nextInt();
 	}
 
-	//returns a uniformly distributed int in the range [-2^31, 2^31)
-	//can either use the current generator in the stack, or force the first generator (pure random)
-	public static synchronized int Int( boolean useGeneratorStack ) {
-		if (useGeneratorStack)  return generators.peekFirst().nextInt();
-		else                    return generators.peekLast().nextInt();
+	//returns a uniformly distributed double in the range [0, 1)
+	public static synchronized double Double() {
+		return generators.peek().nextDouble();
 	}
+
+	//returns a uniformly distributed double in the range [0, max)
+	public static double Double( double max ) {
+		return Double() * max;
+	}
+
+	//returns a uniformly distributed double in the range [min, max)
+	public static double Double( double min, double max ) {
+		return min + Double(max - min);
+	}
+
+	//returns a triangularly distributed double in the range [min, max)
+	public static double NormalDouble( double min, double max ) {
+		return min + ((Double(max - min) + Double(max - min))/2f);
+	}
+
 
 	//returns a uniformly distributed int in the range [0, max)
 	public static synchronized int Int( int max ) {
-		return Int(max, true);
-	}
-
-	//returns a uniformly distributed int in the range [0, max)
-	//can either use the current generator in the stack, or force the first generator (pure random)
-	public static synchronized int Int( int max, boolean useGeneratorStack ) {
-		if (max <= 0)                   return 0;
-		else if (useGeneratorStack)     return generators.peekFirst().nextInt(max);
-		else                            return generators.peekLast().nextInt(max);
+		return max > 0 ? generators.peek().nextInt(max) : 0;
 	}
 
 	//returns a uniformly distributed int in the range [min, max)
@@ -152,14 +152,7 @@ public class Random {
 
 	//returns a uniformly distributed long in the range [-2^63, 2^63)
 	public static synchronized long Long() {
-		return Long(true);
-	}
-
-	//returns a uniformly distributed long in the range [-2^63, 2^63)
-	//can either use the current generator in the stack, or force the first generator (pure random)
-	public static synchronized long Long( boolean useGeneratorStack ) {
-		if (useGeneratorStack)  return generators.peekFirst().nextLong();
-		else                    return generators.peekLast().nextLong();
+		return generators.peek().nextLong();
 	}
 
 	//returns a mostly uniformly distributed long in the range [0, max)
@@ -170,25 +163,45 @@ public class Random {
 		return result % max;
 	}
 
+	public static long Long( long min, long max ) {
+		return min + Long(max - min);
+	}
+
+	//returns a uniformly distributed int in the range [min, max]
+	public static long LongRange( long min, long max ) {
+		return min + Long(max - min + 1);
+	}
+
+	//returns a triangularly distributed int in the range [min, max]
+	public static long NormalLongRange( long min, long max ) {
+		return min + (int)((Float() + Float()) * (max - min + 1) / 2f);
+	}
+
+	//returns an inverse triangularly distributed int in the range [min, max]
+	//this makes results more likely as they get further from the middle of the range
+	public static long InvNormalLongRange( long min, long max ){
+		float roll1 = Float(), roll2 = Float();
+		if (Math.abs(roll1-0.5f) >= Math.abs(roll2-0.5f)){
+			return min + (int)(roll1*(max - min + 1));
+		} else {
+			return min + (int)(roll2*(max - min + 1));
+		}
+	}
+
 	//returns an index from chances, the probability of each index is the weight values in changes
-	//negative values are treated as 0
 	public static int chances( float[] chances ) {
 		
 		int length = chances.length;
 		
 		float sum = 0;
 		for (int i=0; i < length; i++) {
-			sum += Math.max(0, chances[i]);
-		}
-
-		if (sum <= 0){
-			return -1;
+			sum += chances[i];
 		}
 		
 		float value = Float( sum );
 		sum = 0;
 		for (int i=0; i < length; i++) {
-			sum += Math.max(0, chances[i]);
+			sum += chances[i];
 			if (value < sum) {
 				return i;
 			}
@@ -256,18 +269,7 @@ public class Random {
 	public synchronized static<T> void shuffle( List<?extends T> list){
 		Collections.shuffle(list, generators.peek());
 	}
-
-	public static void shuffle( int[] array ) {
-		for (int i=0; i < array.length - 1; i++) {
-			int j = Int( i, array.length );
-			if (j != i) {
-				int t = array[i];
-				array[i] = array[j];
-				array[j] = t;
-			}
-		}
-	}
-
+	
 	public static<T> void shuffle( T[] array ) {
 		for (int i=0; i < array.length - 1; i++) {
 			int j = Int( i, array.length );

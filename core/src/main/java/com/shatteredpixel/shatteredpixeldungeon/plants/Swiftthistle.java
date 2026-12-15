@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,7 +25,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.plants;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
@@ -51,7 +53,7 @@ public class Swiftthistle extends Plant {
 	public void activate( Char ch ) {
 		if (ch != null) {
 			Buff.affect(ch, TimeBubble.class).reset();
-			if (ch instanceof Hero && ((Hero) ch).subClass == HeroSubClass.WARDEN){
+			if (ch instanceof Hero && ((Hero) ch).isSubclass(HeroSubClass.WARDEN)){
 				Buff.affect(ch, Haste.class, 1f);
 			}
 		}
@@ -98,13 +100,9 @@ public class Swiftthistle extends Plant {
 		}
 
 		public void reset(){
-			reset(6);
+			left = 7f;
 		}
 
-		public void reset(int turns){
-			left = turns + 1; //add 1 as we're spending it on our action
-		}
-		
 		@Override
 		public String desc() {
 			return Messages.get(this, "desc", dispTurns(Math.max(0, left)));
@@ -127,29 +125,18 @@ public class Swiftthistle extends Plant {
 		}
 
 		public void triggerPresses(){
-			ArrayList<Integer> toTrigger = presses;
-			presses = new ArrayList<>();
-			Actor.add(new Actor() {
-				{
-					actPriority = VFX_PRIO;
+			for (int cell : presses){
+				Plant p = Dungeon.level.plants.get(cell);
+				if (p != null){
+					p.trigger();
 				}
+				Trap t = Dungeon.level.traps.get(cell);
+				if (t != null){
+					t.trigger();
+				}
+			}
 
-				@Override
-				protected boolean act() {
-					for (int cell : toTrigger){
-						Plant p = Dungeon.level.plants.get(cell);
-						if (p != null){
-							p.trigger();
-						}
-						Trap t = Dungeon.level.traps.get(cell);
-						if (t != null){
-							t.trigger();
-						}
-					}
-					Actor.remove(this);
-					return true;
-				}
-			});
+			presses = new ArrayList<>();
 		}
 
 		public void disarmPresses(){
@@ -188,7 +175,7 @@ public class Swiftthistle extends Plant {
 				}
 			}
 		}
-		
+
 		private static final String PRESSES = "presses";
 		private static final String LEFT = "left";
 		

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,12 +26,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RipperDemon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
@@ -61,9 +58,10 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 
 	{
 		type = buffType.POSITIVE;
+		revivePersists = true;
 	}
 
-	public float energy = 0;
+	public float energy;
 	public int cooldown; //currently unused, abilities had cooldowns prior to v2.5
 
 	private static final float MAX_COOLDOWN = 5;
@@ -108,12 +106,6 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 
 		spend(TICK);
 		return true;
-	}
-
-	@Override
-	public void detach() {
-		super.detach();
-		ActionIndicator.clearAction();
 	}
 
 	@Override
@@ -167,7 +159,7 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 		float enGainMulti = 1f;
 		if (target instanceof Hero) {
 			Hero hero = (Hero) target;
-			if (hero.hasTalent(Talent.UNENCUMBERED_SPIRIT)) {
+			if (hero.subClass == HeroSubClass.MONK) {
 				int points = hero.pointsInTalent(Talent.UNENCUMBERED_SPIRIT);
 
 				if (hero.belongings.armor() != null){
@@ -185,9 +177,9 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 						|| !hero.buff(RingOfForce.BrawlersStance.class).active)){
 					if (((MeleeWeapon) hero.belongings.weapon()).tier <= 1 && points >= 3){
 						enGainMulti += 1.00f;
-					} else if (((MeleeWeapon) hero.belongings.weapon()).tier <= 2 && points >= 2){
+					} else if (hero.belongings.armor().tier == 2 + Dungeon.cycle*5){
 						enGainMulti += 0.75f;
-					} else if (((MeleeWeapon) hero.belongings.weapon()).tier <= 3 && points >= 1){
+					} else if (hero.belongings.armor().tier == 3 + Dungeon.cycle*5){
 						enGainMulti += 0.50f;
 					}
 				}
@@ -196,13 +188,9 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 		}
 		energyGain *= enGainMulti;
 
-		energy += energyGain;
-		//if we kill while using an ability, don't apply the cap yet, will be enforced after spending
-		if (target.buff(MonkAbility.UnarmedAbilityTracker.class) == null){
-			energy = Math.min(energy, energyCap());
-		}
+		energy = Math.min(energy+energyGain, energyCap());
 
-		if (energy >= 1 && cooldown == 0){
+		if (energy > 0 && cooldown == 0){
 			ActionIndicator.setAction(this);
 		}
 		BuffIndicator.refreshHero();
@@ -210,15 +198,14 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 
 	//10 at base, 20 at level 30
 	public int energyCap(){
-		return Math.max(10, 5 + Dungeon.hero.lvl/2);
+		return (int) GameMath.gate(10, 5 + Dungeon.hero.lvl / 2, 50);
 	}
 
 	public void abilityUsed( MonkAbility abil ){
 		energy -= abil.energyCost();
-		energy = Math.min(energy, energyCap());
 
-		if (target instanceof Hero && ((Hero) target).hasTalent(Talent.COMBINED_ENERGY)
-				&& abil.energyCost() >= 5-((Hero) target).pointsInTalent(Talent.COMBINED_ENERGY)) {
+		if (target instanceof Hero && ((Hero) target).subClass == HeroSubClass.MONK
+				&& abil.energyCost() >= 2) {
 			Talent.CombinedEnergyAbilityTracker tracker = target.buff(Talent.CombinedEnergyAbilityTracker.class);
 			if (tracker == null || !tracker.wepAbilUsed){
 				Buff.prolong(target, Talent.CombinedEnergyAbilityTracker.class, 5f).monkAbilused = true;
@@ -237,8 +224,8 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 	}
 
 	public boolean abilitiesEmpowered( Hero hero ){
-		//100%/80%/60% energy at +1/+2/+3
-		return energy/energyCap() >= 1.2f - 0.2f*hero.pointsInTalent(Talent.MONASTIC_VIGOR);
+		//100%/85%/70% energy at +1/+2/+3
+		return energy/energyCap() >= 0.7f;
 	}
 
 	public void processCombinedEnergy(Talent.CombinedEnergyAbilityTracker tracker){
@@ -276,6 +263,11 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 		} else {
 			return 0xA08840;
 		}
+	}
+
+	@Override
+	public boolean usable() {
+		return cooldown == 0 && energy >= 1;
 	}
 
 	@Override
@@ -661,7 +653,7 @@ public class MonkEnergy extends Buff implements ActionIndicator.Action {
 					@Override
 					protected boolean act() {
 						Buff.affect(hero, Recharging.class, 8f);
-						Buff.affect(hero, ArtifactRecharge.class).extend(8f).ignoreHornOfPlenty = false;
+						Buff.affect(hero, ArtifactRecharge.class).prolong(8f).ignoreHornOfPlenty = false;
 						Actor.remove(this);
 						return true;
 					}

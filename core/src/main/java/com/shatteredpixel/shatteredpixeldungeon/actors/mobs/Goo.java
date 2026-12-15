@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,8 +36,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.WornKey;
+import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.GooTreasureBag;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -59,22 +63,69 @@ public class Goo extends Mob {
 		properties.add(Property.BOSS);
 		properties.add(Property.DEMONIC);
 		properties.add(Property.ACIDIC);
+
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 800;
+                defenseSkill = 36;
+                EXP = 65;
+                break;
+            case 2:
+                HP = HT = 12450;
+                defenseSkill = 170;
+                EXP = 1200;
+                break;
+            case 3:
+                HP = HT = 140000;
+                defenseSkill = 415;
+                EXP = 15000;
+                break;
+            case 4:
+                HP = HT = 30000000;
+                defenseSkill = 2200;
+                EXP = 2000000;
+                break;
+			case 5:
+				HP = HT = 2325000000L;
+				defenseSkill = 40000;
+				EXP = 200000000;
+				break;
+        }
 	}
 
 	private int pumpedUp = 0;
 	private int healInc = 1;
 
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
 		int min = 1;
+
 		int max = (HP*2 <= HT) ? 12 : 8;
+        switch (Dungeon.cycle){
+            case 1:
+                min = 30;
+                max = (HP*2 <= HT) ? 64 : 48;
+                break;
+            case 2:
+                min = 190;
+                max = (HP*2 <= HT) ? 289 : 224;
+                break;
+            case 3:
+                min = 550;
+                max = (HP*2 <= HT) ? 934 : 731;
+                break;
+            case 4:
+                min = 8000;
+                max = (HP*2 <= HT) ? 26000 : 11000;
+                break;
+        }
 		if (pumpedUp > 0) {
 			pumpedUp = 0;
 			if (enemy == Dungeon.hero) {
 				Statistics.qualifiedForBossChallengeBadge = false;
 				Statistics.bossScores[0] -= 100;
 			}
-			return Random.NormalIntRange( min*3, max*3 );
+			return Dungeon.NormalLongRange( min*3, max*3 );
 		} else {
 			return Random.NormalIntRange( min, max );
 		}
@@ -84,6 +135,24 @@ public class Goo extends Mob {
 	public int attackSkill( Char target ) {
 		int attack = 10;
 		if (HP*2 <= HT) attack = 15;
+        switch (Dungeon.cycle){
+            case 1:
+                attack = 50;
+                if (HP*2 <= HT) attack = 60;
+                break;
+            case 2:
+                attack = 225;
+                if (HP*2 <= HT) attack = 275;
+                break;
+            case 3:
+                attack = 580;
+                if (HP*2 <= HT) attack = 624;
+                break;
+            case 4:
+                attack = 2500;
+                if (HP*2 <= HT) attack = 3000;
+                break;
+        }
 		if (pumpedUp > 0) attack *= 2;
 		return attack;
 	}
@@ -94,8 +163,14 @@ public class Goo extends Mob {
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 2);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(8, 15);
+            case 2: return Dungeon.NormalLongRange(130, 178);
+            case 3: return Dungeon.NormalLongRange(330, 600);
+            case 4: return Dungeon.NormalLongRange(5000, 10000);
+        }
+		return Dungeon.NormalLongRange(0, 2);
 	}
 
 	@Override
@@ -152,7 +227,7 @@ public class Goo extends Mob {
 	}
 
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public long attackProc( Char enemy, long damage ) {
 		damage = super.attackProc( enemy, damage );
 		if (Random.Int( 3 ) == 0) {
 			Buff.affect( enemy, Ooze.class ).set( Ooze.DURATION );
@@ -259,7 +334,7 @@ public class Goo extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(long dmg, Object src) {
 		if (!BossHealthBar.isAssigned()){
 			BossHealthBar.assignBoss( this );
 			Dungeon.level.seal();
@@ -287,24 +362,27 @@ public class Goo extends Mob {
 		Dungeon.level.unseal();
 		
 		GameScene.bossSlain();
-		Dungeon.level.drop( new WornKey( Dungeon.depth ), pos ).sprite.drop();
-		
-		//60% chance of 2 blobs, 30% chance of 3, 10% chance for 4. Average of 2.5
-		int blobs = Random.chances(new float[]{0, 0, 6, 3, 1});
-		for (int i = 0; i < blobs; i++){
-			int ofs;
-			do {
-				ofs = PathFinder.NEIGHBOURS8[Random.Int(8)];
-			} while (!Dungeon.level.passable[pos + ofs]);
-			Dungeon.level.drop( new GooBlob(), pos + ofs ).sprite.drop( pos );
-		}
+		Dungeon.level.drop( new SkeletonKey( Dungeon.depth ), pos ).sprite.drop();
+
+		if (!Badges.isObtainedLocally(Badges.Badge.BOSS_SLAIN_1)) {
+            //60% chance of 2 blobs, 30% chance of 3, 10% chance for 4. Average of 2.5
+            int blobs = Dungeon.chances(new float[]{0, 0, 6, 3, 1});
+            for (int i = 0; i < blobs; i++) {
+                int ofs;
+                do {
+                    ofs = PathFinder.NEIGHBOURS8[Random.Int(8)];
+                } while (!Dungeon.level.passable[pos + ofs]);
+                Dungeon.level.drop(new GooBlob(), pos + ofs).sprite.drop(pos);
+            }
+        } else {
+            Dungeon.level.drop(new GooTreasureBag(), pos).sprite.drop(pos);
+        }
 		
 		Badges.validateBossSlain();
 		if (Statistics.qualifiedForBossChallengeBadge){
 			Badges.validateBossChallengeCompleted();
 		}
 		Statistics.bossScores[0] += 1000;
-		
 		yell( Messages.get(this, "defeated") );
 	}
 	

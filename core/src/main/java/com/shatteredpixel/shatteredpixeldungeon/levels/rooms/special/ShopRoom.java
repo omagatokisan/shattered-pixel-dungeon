@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,43 +24,38 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
-import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
-import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
-import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
-import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
-import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
+import com.shatteredpixel.shatteredpixeldungeon.items.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.fishingrods.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Alchemize;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAugmentation;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.AlchemyBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.BiggerGambleBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.GambleBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.QualityBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Clayball;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
@@ -66,7 +64,7 @@ import java.util.HashMap;
 
 public class ShopRoom extends SpecialRoom {
 
-	protected ArrayList<Item> itemsToSpawn;
+    protected ArrayList<Item> itemsToSpawn;
 	
 	@Override
 	public int minWidth() {
@@ -112,12 +110,7 @@ public class ShopRoom extends SpecialRoom {
 
 	}
 
-	@Override
-	public boolean canPlaceCharacter(Point p, Level l) {
-		return false; //no wandering or teleporting into shops
-	}
-
-	protected void placeShopkeeper(Level level ) {
+	protected void placeShopkeeper( Level level ) {
 
 		int pos = level.pointToCell(center());
 
@@ -195,11 +188,6 @@ public class ShopRoom extends SpecialRoom {
 			}
 
 			int cell = level.pointToCell(curItemPlace);
-			//prevents high grass from being trampled, potentially dropping dew/seeds onto shop items
-			if (level.map[cell] == Terrain.HIGH_GRASS){
-				Level.set(cell, Terrain.GRASS, level);
-				GameScene.updateMap(cell);
-			}
 			level.drop( item, cell ).type = Heap.Type.FOR_SALE;
 			itemsToSpawn.remove(item);
 		}
@@ -228,70 +216,94 @@ public class ShopRoom extends SpecialRoom {
 
 		ArrayList<Item> itemsToSpawn = new ArrayList<>();
 
-		MeleeWeapon w;
-		MissileWeapon m;
+		Item w;
 		switch (Dungeon.depth) {
 		case 6: default:
-			w = (MeleeWeapon) Generator.random(Generator.wepTiers[1]);
-			m = (MissileWeapon) Generator.random(Generator.misTiers[1]);
+			w = Generator.random(Generator.wepTiers[1]);
+			itemsToSpawn.add( Generator.random(Generator.misTiers[1]).quantity(2).identify(false) );
 			itemsToSpawn.add( new LeatherArmor().identify(false) );
+
+			switch (Dungeon.cycle){
+                case 0: itemsToSpawn.add(new BasicFishingRod()); break;
+                case 1: itemsToSpawn.add(new GoldenFishingRod()); break;
+                case 2: itemsToSpawn.add(new NeutroniumFishingRod()); break;
+                case 3: itemsToSpawn.add(new AvaritiaFishingRod()); break;
+                case 4: itemsToSpawn.add(new ChaosFishingRod()); break;
+				case 5: itemsToSpawn.add(new SpiritualFishingRod()); break;
+            }
 			break;
 			
 		case 11:
-			w = (MeleeWeapon) Generator.random(Generator.wepTiers[2]);
-			m = (MissileWeapon) Generator.random(Generator.misTiers[2]);
+			w = Generator.random(Generator.wepTiers[2]);
+			itemsToSpawn.add( Generator.random(Generator.misTiers[2]).quantity(2).identify(false) );
 			itemsToSpawn.add( new MailArmor().identify(false) );
+			itemsToSpawn.add( new AlchemyBag());
 			break;
 			
 		case 16:
-			w = (MeleeWeapon) Generator.random(Generator.wepTiers[3]);
-			m = (MissileWeapon) Generator.random(Generator.misTiers[3]);
+			w = Generator.random(Generator.wepTiers[3]);
+			itemsToSpawn.add( Generator.random(Generator.misTiers[3]).quantity(2).identify(false) );
 			itemsToSpawn.add( new ScaleArmor().identify(false) );
+			itemsToSpawn.add( new AlchemyBag());
 			break;
 
 		case 20: case 21:
-			w = (MeleeWeapon) Generator.random(Generator.wepTiers[4]);
-			m = (MissileWeapon) Generator.random(Generator.misTiers[4]);
+			w = Generator.random(Generator.wepTiers[4]);
+			itemsToSpawn.add( Generator.random(Generator.misTiers[4]).quantity(2).identify(false) );
 			itemsToSpawn.add( new PlateArmor().identify(false) );
 			itemsToSpawn.add( new Torch() );
 			itemsToSpawn.add( new Torch() );
 			itemsToSpawn.add( new Torch() );
+                itemsToSpawn.add( new AlchemyBag());
+                itemsToSpawn.add( new AlchemyBag());
 			break;
 		}
-		w.enchant(null);
 		w.cursed = false;
-		w.level(0);
 		w.identify(false);
 		itemsToSpawn.add(w);
+		itemsToSpawn.add(new PotionOfExperience());
+		if (Badges.isUnlocked(Badges.Badge.WAND_QUEST_1) && !Dungeon.LimitedDrops.CHEESY_CHEEST.dropped()) itemsToSpawn.add(new CheeseCheest());
 
-		m.enchant(null);
-		m.cursed = false;
-		m.level(0);
-		m.identify(false);
-		itemsToSpawn.add(m);
-		
 		itemsToSpawn.add( TippedDart.randomTipped(2) );
 
+		itemsToSpawn.add(new GambleBag());
+		itemsToSpawn.add(new GambleBag());
+		itemsToSpawn.add(new GambleBag());
+        itemsToSpawn.add(new BiggerGambleBag());
+		if (Dungeon.depth > 6) itemsToSpawn.add(new QualityBag());
+		if (Badges.isUnlocked(Badges.Badge.WAND_QUEST_5)) itemsToSpawn.add(new Clayball());
 		itemsToSpawn.add( new Alchemize().quantity(Random.IntRange(2, 3)));
 
-		Bag bag = ChooseBag(Dungeon.hero.belongings);
-		if (bag != null) {
-			itemsToSpawn.add(bag);
-		}
+
+		if (Dungeon.cycle == 0) itemsToSpawn.add(ChooseBag(Dungeon.hero.belongings));
+
 
 		itemsToSpawn.add( new PotionOfHealing() );
 		itemsToSpawn.add( Generator.randomUsingDefaults( Generator.Category.POTION ) );
 		itemsToSpawn.add( Generator.randomUsingDefaults( Generator.Category.POTION ) );
+        itemsToSpawn.add( Generator.randomUsingDefaults( Generator.Category.STONE ) );
+        itemsToSpawn.add( Generator.randomUsingDefaults( Generator.Category.STONE ) );
 
 		itemsToSpawn.add( new ScrollOfIdentify() );
 		itemsToSpawn.add( new ScrollOfRemoveCurse() );
 		itemsToSpawn.add( new ScrollOfMagicMapping() );
+
+		if (!Dungeon.oofedItems.isEmpty()) {
+			Item lol = Dungeon.oofedItems.get(Random.index(Dungeon.oofedItems));
+			if (lol != null){
+				lol.wereOofed = true;
+				itemsToSpawn.add(lol);
+				Dungeon.oofedItems.remove(lol);
+			}
+		}
 
 		for (int i=0; i < 2; i++)
 			itemsToSpawn.add( Random.Int(2) == 0 ?
 					Generator.randomUsingDefaults( Generator.Category.POTION ) :
 					Generator.randomUsingDefaults( Generator.Category.SCROLL ) );
 
+        itemsToSpawn.add( Generator.randomUsingDefaults( Generator.Category.SEED ) );
+        itemsToSpawn.add( Generator.randomUsingDefaults( Generator.Category.SEED ) );
 
 		itemsToSpawn.add( new SmallRation() );
 		itemsToSpawn.add( new SmallRation() );
@@ -311,6 +323,7 @@ public class ShopRoom extends SpecialRoom {
 
 		itemsToSpawn.add( new Ankh() );
 		itemsToSpawn.add( new StoneOfAugmentation() );
+		itemsToSpawn.add(new TicketToArena());
 
 		TimekeepersHourglass hourglass = Dungeon.hero.belongings.getItem(TimekeepersHourglass.class);
 		if (hourglass != null && hourglass.isIdentified() && !hourglass.cursed){
@@ -337,21 +350,27 @@ public class ShopRoom extends SpecialRoom {
 		Item rare;
 		switch (Random.Int(10)){
 			case 0:
+            case 1:
+            case 2:
 				rare = Generator.random( Generator.Category.WAND );
 				rare.level( 0 );
 				break;
-			case 1:
+			case 3:
+            case 4:
+            case 5:
 				rare = Generator.random(Generator.Category.RING);
 				rare.level( 0 );
 				break;
-			case 2:
+			case 6:
+            case 7:
+            case 8:
 				rare = Generator.random( Generator.Category.ARTIFACT );
 				break;
 			default:
 				rare = new Stylus();
 		}
 		rare.cursed = false;
-		rare.cursedKnown = true;
+		rare.identify();
 		itemsToSpawn.add( rare );
 
 		//use a new generator here to prevent items in shop stock affecting levelgen RNG (e.g. sandbags)

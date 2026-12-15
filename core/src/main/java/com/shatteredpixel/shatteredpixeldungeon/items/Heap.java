@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -39,8 +42,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.DocumentPage;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.Guidebook;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.TenguBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.BiggerGambleBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.BurntBag;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.GambleBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
@@ -51,8 +57,8 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Reflection;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -67,7 +73,12 @@ public class Heap implements Bundlable {
 		CRYSTAL_CHEST,
 		TOMB,
 		SKELETON,
-		REMAINS
+		REMAINS,
+		FOR_ARENA_SALE;
+
+		public boolean forSale(){
+			return this == FOR_ARENA_SALE || this == FOR_SALE;
+		}
 	}
 	public Type type = Type.HEAP;
 	
@@ -77,8 +88,7 @@ public class Heap implements Bundlable {
 	public boolean seen = false;
 	public boolean haunted = false;
 	public boolean autoExplored = false; //used to determine if this heap should count for exploration bonus
-	public boolean hidden = false; //sets alpha to 15%
-	
+
 	public LinkedList<Item> items = new LinkedList<>();
 	
 	public void open( Hero hero ) {
@@ -105,14 +115,11 @@ public class Heap implements Bundlable {
 			Sample.INSTANCE.play( Assets.Sounds.CURSED );
 		}
 
-		type = Type.HEAP;
-		ArrayList<Item> bonus = RingOfWealth.tryForBonusDrop(hero, 1);
-		if (bonus != null && !bonus.isEmpty()) {
-			items.addAll(0, bonus);
-			RingOfWealth.showFlareForBonusDrop(sprite);
-		}
-		sprite.link();
-		sprite.drop();
+
+			type = Type.HEAP;
+			sprite.link();
+			sprite.drop();
+
 	}
 	
 	public Heap setHauntedIfCursed(){
@@ -136,6 +143,10 @@ public class Heap implements Bundlable {
 			destroy();
 			return null;
 		}
+		if (type == Type.FOR_ARENA_SALE) {
+			Item clone = getClone(items.peek());
+			items.addFirst(clone);
+		}
 		Item item = items.removeFirst();
 		if (items.isEmpty()) {
 			destroy();
@@ -145,15 +156,22 @@ public class Heap implements Bundlable {
 		
 		return item;
 	}
-	
+
+	public static Item getClone(Item toClone) {
+		Bundle lol = new Bundle();
+		toClone.storeInBundle(lol);
+		Item clone = Reflection.newInstance(toClone.getClass());
+		clone.restoreFromBundle(lol);
+		return clone;
+	}
+
 	public Item peek() {
 		return items.peek();
 	}
 	
 	public void drop( Item item ) {
-		hidden = false;
 		
-		if (item.stackable && type != Type.FOR_SALE) {
+		if (item.stackable && !type.forSale()) {
 			
 			for (Item i : items) {
 				if (i.isSimilar( item )) {
@@ -165,12 +183,9 @@ public class Heap implements Bundlable {
 			
 		}
 
-		//certain items always go on the bottom of a heap if possible
-		if ((item.dropsDownHeap && type != Type.FOR_SALE)) {
-			items.add( item );
 		//lost backpack must always be on top of a heap
-		} else if (peek() instanceof LostBackpack){
-			items.add(1, item);
+		if ((item.dropsDownHeap && !type.forSale()) || peek() instanceof LostBackpack) {
+			items.add( item );
 		} else {
 			items.addFirst( item );
 		}
@@ -188,7 +203,6 @@ public class Heap implements Bundlable {
 	}
 	
 	public void replace( Item a, Item b ) {
-		hidden = false;
 		int index = items.indexOf( a );
 		if (index != -1) {
 			items.remove( index );
@@ -203,7 +217,6 @@ public class Heap implements Bundlable {
 	}
 	
 	public void remove( Item a ){
-		hidden = false;
 		items.remove(a);
 		if (items.isEmpty()){
 			destroy();
@@ -213,7 +226,6 @@ public class Heap implements Bundlable {
 	}
 	
 	public void burn() {
-		hidden = false;
 
 		if (type != Type.HEAP) {
 			return;
@@ -232,7 +244,7 @@ public class Heap implements Bundlable {
 			} else if (item instanceof MysteryMeat || item instanceof FrozenCarpaccio) {
 				replace( item, ChargrilledMeat.cook( item.quantity ) );
 				burnt = true;
-			} else if (item instanceof Bomb) {
+			} else if (item instanceof Bomb && !(item instanceof TenguBomb)) {
 				items.remove( item );
 				((Bomb) item).explode( pos );
 				if (((Bomb) item).explodesDestructively()) {
@@ -241,6 +253,12 @@ public class Heap implements Bundlable {
 				} else {
 					burnt = true;
 				}
+			} else if (item instanceof GambleBag || item instanceof BiggerGambleBag){
+				for (int i = 0; i < item.quantity(); i++){
+					drop(BurntBag.burningRoll());
+				}
+				items.remove(item);
+				burnt = true;
 			}
 		}
 		
@@ -265,7 +283,6 @@ public class Heap implements Bundlable {
 
 	//Note: should not be called to initiate an explosion, but rather by an explosion that is happening.
 	public void explode() {
-		hidden = false;
 
 		//breaks open most standard containers, mimics die.
 		if (type == Type.CHEST || type == Type.SKELETON) {
@@ -371,6 +388,7 @@ public class Heap implements Bundlable {
 	public String title(){
 		switch(type){
 			case FOR_SALE:
+			case FOR_ARENA_SALE:
 				Item i = peek();
 				if (size() == 1) {
 					return Messages.get(this, "for_sale", Shopkeeper.sellPrice(i), i.title());
@@ -424,8 +442,7 @@ public class Heap implements Bundlable {
 	private static final String ITEMS	= "items";
 	private static final String HAUNTED	= "haunted";
 	private static final String AUTO_EXPLORED	= "auto_explored";
-	private static final String HIDDEN	= "hidden";
-	
+
 	@SuppressWarnings("unchecked")
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
@@ -450,7 +467,6 @@ public class Heap implements Bundlable {
 		
 		haunted = bundle.getBoolean( HAUNTED );
 		autoExplored = bundle.getBoolean( AUTO_EXPLORED );
-		hidden = bundle.getBoolean( HIDDEN );
 	}
 
 	@Override
@@ -461,7 +477,6 @@ public class Heap implements Bundlable {
 		bundle.put( ITEMS, items );
 		bundle.put( HAUNTED, haunted );
 		bundle.put( AUTO_EXPLORED, autoExplored );
-		bundle.put( HIDDEN, hidden );
 	}
 	
 }

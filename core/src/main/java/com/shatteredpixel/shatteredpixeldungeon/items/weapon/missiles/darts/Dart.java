@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -48,19 +51,14 @@ import java.util.ArrayList;
 public class Dart extends MissileWeapon {
 
 	{
-		levelKnown = true;
-
 		image = ItemSpriteSheet.DART;
 		hitSound = Assets.Sounds.HIT_ARROW;
 		hitSoundPitch = 1.3f;
 		
-		tier = 1;
+		internalTier = tier = 1;
 		
 		//infinite, even with penalties
 		baseUses = 1000;
-
-		//all darts share a set ID
-		setID = 0L;
 	}
 	
 	protected static final String AC_TIP = "TIP";
@@ -81,36 +79,36 @@ public class Dart extends MissileWeapon {
 	}
 	
 	@Override
-	public int min(int lvl) {
+	public long min(long lvl) {
 		if (bow != null){
 			if (!(this instanceof TippedDart) && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null){
-				return bow.dartMin()            //crossbow dart damage
-						+ 4 + bow.buffedLvl()   //ability increases base dmg by 50%, scaling by 50%
-						+ lvl;                  //another +1 per level (ring of sharpshooting)
+				//ability increases base dmg by 37.5%, scaling by 50%
+				return  7 +                     //7 base
+						2*bow.buffedLvl() + lvl;//+2 per bow level, +1 per level
 			} else {
-				return bow.dartMin()            //crossbow dart damage
-						+ lvl;                  //another +1 per level (ring of sharpshooting)
+				return  (tier()+3) +                     //4 base
+						bow.buffedLvl() + lvl;  //+1 per level or bow level
 			}
 		} else {
-			return  1 +     //1 base, down from 2
-					lvl;    //scaling unchanged
+			return  tier() +     //1 base, down from 2
+					lvl*tier();    //scaling unchanged
 		}
 	}
 
 	@Override
-	public int max(int lvl) {
+	public long max(long lvl) {
 		if (bow != null){
 			if (!(this instanceof TippedDart) && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null){
-				return bow.dartMax()            //crossbow dart damage
-						+ 4 + bow.buffedLvl()   //ability increases base dmg by 50%, scaling by 50%
-						+ 2*lvl;                //another +2 per level (ring of sharpshooting)
+				//ability increases base dmg by 37.5%, scaling by 50%
+				return  15 +                       //15 base
+						4*bow.buffedLvl() + 2*lvl; //+4 per bow level, +2 per level
 			} else {
-				return bow.dartMax()            //crossbow dart damage
-						+ 2*lvl;                //another +2 per level (ring of sharpshooting)
+				return  4L*(tier()+3) +                       //12 base
+                    (tier()+2)*bow.buffedLvl() + (tier()+1)*lvl; //+3 per bow level, +2 per level
 			}
 		} else {
-			return  2 +     //2 base, down from 5
-					2*lvl;  //scaling unchanged
+			return  tier()*2L +     //2 base, down from 5
+					2*lvl*tier();  //scaling unchanged
 		}
 	}
 	
@@ -127,6 +125,7 @@ public class Dart extends MissileWeapon {
 		} else {
 			bow = null;
 		}
+        tier = 1 + Dungeon.cycle * 5;
 	}
 
 	public boolean crossbowHasEnchant( Char owner ){
@@ -153,12 +152,12 @@ public class Dart extends MissileWeapon {
 	}
 
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public long proc(Char attacker, Char defender, long damage) {
 		if (bow != null && !processingChargedShot){
 			damage = bow.proc(attacker, defender, damage);
 		}
 
-		int dmg = super.proc(attacker, defender, damage);
+		long dmg = super.proc(attacker, defender, damage);
 		if (!processingChargedShot) {
 			processChargedShot(defender, damage);
 		}
@@ -181,7 +180,7 @@ public class Dart extends MissileWeapon {
 
 	protected boolean processingChargedShot = false;
 	private int chargedShotPos;
-	protected void processChargedShot( Char target, int dmg ){
+	protected void processChargedShot( Char target, long dmg ){
 		//don't update xbow here, as dart may be the active weapon atm
 		processingChargedShot = true;
 		if (chargedShotPos != -1 && bow != null && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null) {
@@ -230,13 +229,14 @@ public class Dart extends MissileWeapon {
 	
 	@Override
 	public String info() {
+
 		updateCrossbow();
 		if (bow != null && !bow.isIdentified()){
-			Crossbow realBow = bow;
-			//create a temporary bow for IDing purposes
-			bow = new Crossbow();
+			long level = bow.level();
+			//temporarily sets the level of the bow to 0 for IDing purposes
+			bow.level(0);
 			String info = super.info();
-			bow = realBow;
+			bow.level(level);
 			return info;
 		} else {
 			return super.info();
@@ -247,20 +247,10 @@ public class Dart extends MissileWeapon {
 	public boolean isUpgradable() {
 		return false;
 	}
-
+	
 	@Override
-	public boolean isIdentified() {
-		return true;
-	}
-
-	@Override
-	public int defaultQuantity() {
-		return 2;
-	}
-
-	@Override
-	public int value() {
-		return Math.round(super.value()/2f); //half normal value
+	public long value() {
+		return super.value()/2; //half normal value
 	}
 	
 	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
@@ -285,8 +275,8 @@ public class Dart extends MissileWeapon {
 			
 			if (item == null) return;
 			
-			final int maxToTip = Math.min(curItem.quantity(), item.quantity()*2);
-			final int maxSeedsToUse = (maxToTip+1)/2;
+			final long maxToTip = Math.min(curItem.quantity(), item.quantity()*2);
+			final long maxSeedsToUse = (maxToTip+1)/2;
 			
 			final int singleSeedDarts;
 			

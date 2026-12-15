@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,6 +29,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.NoosaScript;
+import com.watabou.noosa.NoosaScriptNoLighting;
 import com.watabou.utils.Rect;
 
 import java.util.ArrayList;
@@ -35,32 +40,30 @@ public class FogOfWar extends Image {
 	//first index is visibility type, second is brightness level
 	private static final int FOG_COLORS[][] = new int[][]{{
 			//visible
-			0x00000000, //default and reduced brightness
-			0x00000000, //+1  brightness
-			0x00000000, //+2  brightness
-	}, {
+			0x00000000, //-1 brightness
+			0x00000000, //0  brightness
+			0x00000000, //1  brightness
+			}, {
 			//visited
+			0xCC000000,
 			0x99000000,
-			0x77000000,
 			0x55000000
-	}, {
+			}, {
 			//mapped
+			0xCC112244,
 			0x99193366,
-			0x77193366,
-			0x55193366,
-	}, {
+			0x55224488
+			}, {
 			//invisible
 			0xFF000000,
 			0xFF000000,
 			0xFF000000
-	}};
+			}};
 
-	private static final int VISIBLE    =   0x00000000;
-	private static final int INVISIBLE  =   0xFF000000;
-
-	//these two can be adjusted by brightness level
-	private static int VISITED    =   0x99000000;
-	private static int MAPPED     =   0x99193366;
+	private static final int VISIBLE    =   0;
+	private static final int VISITED    =   1;
+	private static final int MAPPED     =   2;
+	private static final int INVISIBLE  =   3;
 
 	private int mapWidth;
 	private int mapHeight;
@@ -167,24 +170,16 @@ public class FogOfWar extends Image {
 	private boolean[] visible;
 	private boolean[] visited;
 	private boolean[] mapped;
+	private int brightness;
 	
 	private void updateTexture( boolean[] visible, boolean[] visited, boolean[] mapped ) {
 		this.visible = visible;
 		this.visited = visited;
 		this.mapped = mapped;
+		this.brightness = SPDSettings.brightness() + 1;
 
 		moveToUpdating();
-
-		int brightness = SPDSettings.brightness();
-		if (brightness <= 0){
-			VISITED = 0x99000000;
-			MAPPED = 0x99193366;
-		} else if (brightness >= 1){
-			//fog of war is lightening if brightness is increased, to improve visibility
-			VISITED = 0x77000000;
-			MAPPED = 0x77193388;
-		}
-
+		
 		boolean fullUpdate = false;
 		if (updating.size() == 1){
 			Rect update = updating.get(0);
@@ -210,7 +205,7 @@ public class FogOfWar extends Image {
 						//we skip filling cells here if it isn't a full update
 						// because they must already be dark
 						if (fullUpdate)
-							fillCell(fog, j, i, INVISIBLE);
+							fillCell(fog, j, i, FOG_COLORS[INVISIBLE][brightness]);
 						cell++;
 						continue;
 					}
@@ -220,7 +215,7 @@ public class FogOfWar extends Image {
 						
 						//always dark if nothing is beneath them
 						if (cell + mapWidth >= mapLength) {
-							fillCell(fog, j, i, INVISIBLE);
+							fillCell(fog, j, i, FOG_COLORS[INVISIBLE][brightness]);
 							
 						//internal wall tiles, need to check both the left and right side,
 						// to account for only one half of them being seen
@@ -234,17 +229,17 @@ public class FogOfWar extends Image {
 									
 									//if below-left is also a wall, then we should be dark no matter what.
 									if (wall(cell + mapWidth - 1)) {
-										fillLeft(fog, j, i, INVISIBLE);
+										fillLeft(fog, j, i, FOG_COLORS[INVISIBLE][brightness]);
 									} else {
-										fillLeft(fog, j, i, getCellFog(cell, cell + mapWidth - 1, cell - 1));
+										fillLeft(fog, j, i, FOG_COLORS[Math.max(getCellFog(cell), Math.max(getCellFog(cell + mapWidth - 1), getCellFog(cell - 1)))][brightness]);
 									}
 									
 								} else {
-									fillLeft(fog, j, i, getCellFog(cell, cell - 1));
+									fillLeft(fog, j, i, FOG_COLORS[Math.max(getCellFog(cell), getCellFog(cell - 1))][brightness]);
 								}
 								
 							} else {
-								fillLeft(fog, j, i, INVISIBLE);
+								fillLeft(fog, j, i, FOG_COLORS[INVISIBLE][brightness]);
 							}
 							
 							//right side
@@ -255,28 +250,28 @@ public class FogOfWar extends Image {
 									
 									//if below-right is also a wall, then we should be dark no matter what.
 									if (wall(cell + mapWidth + 1)) {
-										fillRight(fog, j, i, INVISIBLE);
+										fillRight(fog, j, i, FOG_COLORS[INVISIBLE][brightness]);
 									} else {
-										fillRight(fog, j, i, getCellFog(cell, cell + mapWidth + 1, cell + 1));
+										fillRight(fog, j, i, FOG_COLORS[Math.max(getCellFog(cell), Math.max(getCellFog(cell + mapWidth + 1), getCellFog(cell + 1)))][brightness]);
 									}
 									
 								} else {
-									fillRight(fog, j, i, getCellFog(cell, cell + 1));
+									fillRight(fog, j, i, FOG_COLORS[Math.max(getCellFog(cell), getCellFog(cell + 1))][brightness]);
 								}
 								
 							} else {
-								fillRight(fog, j, i, INVISIBLE);
+								fillRight(fog, j, i, FOG_COLORS[INVISIBLE][brightness]);
 							}
 							
 						//camera-facing wall tiles
 						//darkest between themselves and the tile below them
 						} else {
-							fillCell(fog, j, i, getCellFog(cell, cell + mapWidth));
+							fillCell(fog, j, i, FOG_COLORS[Math.max(getCellFog(cell), getCellFog(cell + mapWidth))][brightness]);
 						}
 						
 					//other tiles, just their direct value
 					} else {
-						fillCell(fog, j, i, getCellFog(cell));
+						fillCell(fog, j, i, FOG_COLORS[getCellFog(cell)][brightness]);
 					}
 					
 					cell++;
@@ -293,19 +288,8 @@ public class FogOfWar extends Image {
 		return DungeonTileSheet.wallStitcheable(Dungeon.level.map[cell]);
 	}
 
-	//if multiple cells are referenced, we pick the darkest value between them.
-	private int getCellFog( int... cells){
-		int result = VISIBLE;
-		for (int cell : cells){
-			int value = getCellFog(cell);
-			if (value == INVISIBLE)                         return INVISIBLE; //just return it right away
-			if (value == MAPPED)                            result = MAPPED;
-			else if (value == VISITED && result == VISIBLE) result = VISITED;
-		}
-		return result;
-	}
-
 	private int getCellFog( int cell ){
+
 		if (visible[cell]) {
 			return VISIBLE;
 		} else if (visited[cell]) {
@@ -330,6 +314,11 @@ public class FogOfWar extends Image {
 	private void fillCell( Pixmap fog, int x, int y, int color){
 		fog.setColor((color << 8) | (color >>> 24));
 		fog.fillRectangle(x * PIX_PER_TILE, y*PIX_PER_TILE, PIX_PER_TILE, PIX_PER_TILE);
+	}
+
+	@Override
+	protected NoosaScript script() {
+		return NoosaScriptNoLighting.get();
 	}
 
 	@Override

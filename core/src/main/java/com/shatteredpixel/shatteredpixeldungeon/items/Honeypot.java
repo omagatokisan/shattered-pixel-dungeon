@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Perks;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -119,6 +123,10 @@ public class Honeypot extends Item {
 			Bee bee = new Bee();
 			bee.spawn( Dungeon.scalingDepth() );
 			bee.setPotInfo( pos, owner );
+			if (Dungeon.hero.perks.contains(Perks.Perk.FRIENDLY_BEES)){
+				bee.alignment = Char.Alignment.ALLY;
+				bee.setPotInfo(-1, null);
+			}
 			bee.HP = bee.HT;
 			bee.pos = newPos;
 			
@@ -146,7 +154,7 @@ public class Honeypot extends Item {
 	}
 	
 	@Override
-	public int value() {
+	public long value() {
 		return 30 * quantity;
 	}
 
@@ -159,8 +167,8 @@ public class Honeypot extends Item {
 		}
 
 		@Override
-		public boolean doPickUp(Hero hero, int pos) {
-			if ( super.doPickUp(hero, pos) ){
+		public boolean doPickUp(Hero hero, int pos, float time) {
+			if ( super.doPickUp(hero, pos, time) ){
 				pickupPot( hero );
 				return true;
 			} else {
@@ -250,7 +258,7 @@ public class Honeypot extends Item {
 		}
 		
 		@Override
-		public int value() {
+		public long value() {
 			return 5 * quantity;
 		}
 	}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,8 +27,6 @@ package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -37,26 +38,14 @@ public abstract class Runestone extends Item {
 		defaultAction = AC_THROW;
 	}
 
-	//anonymous stones don't count as consumed, do not drop, etc.
-	//useful for stones which are only spawned for their effects
-	protected boolean anonymous = false;
-	public void anonymize(){
-		image = ItemSpriteSheet.STONE_HOLDER;
-		anonymous = true;
-	}
-
 	@Override
 	protected void onThrow(int cell) {
 		///inventory stones are thrown like normal items, other stones don't trigger when thrown into pits
 		if (this instanceof InventoryStone ||
-				Dungeon.hero.buff(MagicImmune.class) != null ||
 				(Dungeon.level.pit[cell] && Actor.findChar(cell) == null)){
-			if (!anonymous) super.onThrow( cell );
+			super.onThrow( cell );
 		} else {
-			if (!anonymous) {
-				Catalog.countUse(getClass());
-				Talent.onRunestoneUsed(curUser, cell, getClass());
-			}
+			Catalog.countUse(getClass());
 			activate(cell);
 			if (Actor.findChar(cell) == null) Dungeon.level.pressCell( cell );
 			Invisibility.dispel();
@@ -76,12 +65,12 @@ public abstract class Runestone extends Item {
 	}
 	
 	@Override
-	public int value() {
+	public long value() {
 		return 15 * quantity;
 	}
 
 	@Override
-	public int energyVal() {
+	public long energyVal() {
 		return 3 * quantity;
 	}
 

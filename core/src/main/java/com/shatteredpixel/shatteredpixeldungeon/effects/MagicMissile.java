@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,16 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BloodParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.CorrosionParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PoisonParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PurpleParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RainbowParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.*;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
@@ -70,10 +64,12 @@ public class MagicMissile extends Emitter {
 	public static final int SHAMAN_RED      = 11;
 	public static final int SHAMAN_BLUE     = 12;
 	public static final int SHAMAN_PURPLE   = 13;
-	public static final int SHAMAN_ELMO     = 14;
-	public static final int ELMO            = 15;
-	public static final int POISON          = 16;
-	public static final int LIGHT_MISSILE   = 17;
+	public static final int ELMO            = 14;
+	public static final int POISON          = 15;
+
+    public static final int INVISI          = 17;
+    public static final int HOLYEXP         = 18;
+    public static final int EARTHBLAST      = 19;
 
 	public static final int MAGIC_MISS_CONE = 100;
 	public static final int FROST_CONE      = 101;
@@ -88,11 +84,13 @@ public class MagicMissile extends Emitter {
 	public static final int PURPLE_CONE     = 111;
 	public static final int SPARK_CONE      = 112;
 	public static final int BLOOD_CONE      = 113;
-	public static final int POISON_CONE     = 114;
 
 	//use SPECK + the constant of the Speck you want. e.g. MagicMissile.SPECK + Speck.TOXIC
 	public static final int SPECK           = 1000;
-	
+
+	public static final int HOLY_EXP_CONE   = 114;
+	public static final int EARTHBLAST_CONE = 115;
+
 	public void reset( int type, int from, int to, Callback callback ) {
 		reset( type,
 				DungeonTilemap.raisedTileCenterToWorld( from ),
@@ -176,6 +174,10 @@ public class MagicMissile extends Emitter {
 				size( 4 );
 				pour( EarthParticle.FACTORY, 0.01f );
 				break;
+			case EARTHBLAST:
+				size( 6 );
+				pour( EarthblastParticle.FACTORY, 0.01f );
+				break;
 			case WARD:
 				size( 4 );
 				pour( WardParticle.FACTORY, 0.01f );
@@ -192,21 +194,21 @@ public class MagicMissile extends Emitter {
 				size( 2 );
 				pour( ShamanParticle.PURPLE, 0.01f );
 				break;
-			case SHAMAN_ELMO:
-				size( 2 );
-				pour( ShamanParticle.ELMO, 0.01f );
-				break;
 			case ELMO:
 				size( 5 );
 				pour( ElmoParticle.FACTORY, 0.01f );
 				break;
+			case INVISI:
+				size( 20 );
+				pour( InvisibleParticle.FACTORY, 0.03f );
+				break;
+			case HOLYEXP:
+				size( 6 );
+				pour( HolyExpParticle.FACTORY, 0.01f );
+				break;
 			case POISON:
 				size( 3 );
 				pour( PoisonParticle.MISSILE, 0.01f );
-				break;
-			case LIGHT_MISSILE:
-				size( 4 );
-				pour( WhiteParticle.YELLOW, 0.01f );
 				break;
 
 			case MAGIC_MISS_CONE:
@@ -245,6 +247,10 @@ public class MagicMissile extends Emitter {
 				size( 10 );
 				pour( EarthParticle.FACTORY, 0.03f );
 				break;
+			case EARTHBLAST_CONE:
+				size( 12 );
+				pour( EarthblastParticle.FACTORY, 0.03f );
+				break;
 			case WARD_CONE:
 				size( 10 );
 				pour( WardParticle.FACTORY, 0.03f );
@@ -261,9 +267,9 @@ public class MagicMissile extends Emitter {
 				size( 10 );
 				pour( BloodParticle.FACTORY, 0.03f );
 				break;
-			case POISON_CONE:
+			case HOLY_EXP_CONE:
 				size( 10 );
-				pour( PoisonParticle.MISSILE, 0.03f );
+				pour( HolyExpParticle.FACTORY, 0.03f );
 				break;
 		}
 
@@ -374,7 +380,9 @@ public class MagicMissile extends Emitter {
 			size( 4 - (am = left / lifespan) * 3 );
 		}
 	}
-	
+
+
+
 	public static class EarthParticle extends PixelParticle.Shrinking {
 		
 		public static final Emitter.Factory FACTORY = new Factory() {
@@ -441,7 +449,74 @@ public class MagicMissile extends Emitter {
 			acc.set( 0, 0 );
 		}
 	}
-	
+
+	public static class EarthblastParticle extends PixelParticle.Shrinking {
+
+		public static final Emitter.Factory FACTORY = new Factory() {
+			@Override
+			public void emit( Emitter emitter, int index, float x, float y ) {
+				((EarthblastParticle)emitter.recycle( EarthblastParticle.class )).reset( x, y );
+			}
+		};
+
+		public static final Emitter.Factory BURST = new Factory() {
+			@Override
+			public void emit( Emitter emitter, int index, float x, float y ) {
+				((EarthblastParticle)emitter.recycle( EarthblastParticle.class )).resetBurst( x, y );
+			}
+		};
+
+		public static final Emitter.Factory ATTRACT = new Factory() {
+			@Override
+			public void emit( Emitter emitter, int index, float x, float y ) {
+				((EarthblastParticle)emitter.recycle( EarthblastParticle.class )).resetAttract( x, y );
+			}
+		};
+
+		public EarthblastParticle() {
+			super();
+
+			lifespan = 0.75f;
+
+			acc.set( 0, +40 );
+		}
+
+		public void reset( float x, float y ) {
+			revive();
+
+			this.x = x;
+			this.y = y;
+
+			left = lifespan;
+			size = 6;
+
+			if (Random.Int(6) == 0){
+				color(ColorMath.random(0xA4E8C8, 0x4C8B68));
+			} else {
+				color(ColorMath.random(0xB88865, 0x4A3524));
+			}
+
+			speed.set( Random.Float( -10, +10 ), Random.Float( -12, +12 ) );
+		}
+
+		public void resetBurst( float x, float y ){
+			reset(x, y);
+
+			speed.polar( Random.Float( PointF.PI2 ), Random.Float( 45, 70 ) );
+		}
+
+		public void resetAttract( float x, float y ){
+			reset(x, y);
+
+			speed.polar( Random.Float( PointF.PI2 ), Random.Float( 28, 38 ) );
+
+			this.x = x - speed.x * lifespan;
+			this.y = y - speed.y * lifespan;
+
+			acc.set( 0, 0 );
+		}
+	}
+
 	public static class ShamanParticle extends EarthParticle{
 		
 		public static final Emitter.Factory RED = new Factory() {
@@ -465,18 +540,6 @@ public class MagicMissile extends Emitter {
 			public void emit( Emitter emitter, int index, float x, float y ) {
 				((ShamanParticle)emitter.recycle( ShamanParticle.class ))
 						.reset( x, y, ColorMath.random(0xBB33FF, 0x5E1A80) );
-			}
-		};
-
-		public static final Emitter.Factory ELMO = new Factory() {
-			@Override
-			public void emit( Emitter emitter, int index, float x, float y ) {
-				((ShamanParticle)emitter.recycle( ShamanParticle.class ))
-						.reset( x, y, ColorMath.random(0x66EE99, 0x22EE66) );
-			}
-			@Override
-			public boolean lightMode() {
-				return true;
 			}
 		};
 		
@@ -520,28 +583,6 @@ public class MagicMissile extends Emitter {
 				return true;
 			}
 		};
-
-		public static final Emitter.Factory YELLOW = new Factory() {
-			@Override
-			public void emit( Emitter emitter, int index, float x, float y ) {
-				((WhiteParticle)emitter.recycle( WhiteParticle.class )).reset( x, y, 1f, 1f, 0.25f );
-			}
-			@Override
-			public boolean lightMode() {
-				return true;
-			}
-		};
-
-		public static final Emitter.Factory WALL = new Factory() {
-			@Override
-			public void emit( Emitter emitter, int index, float x, float y ) {
-				((WhiteParticle)emitter.recycle( WhiteParticle.class )).resetWall( x, y );
-			}
-			@Override
-			public boolean lightMode() {
-				return true;
-			}
-		};
 		
 		public WhiteParticle() {
 			super();
@@ -558,22 +599,6 @@ public class MagicMissile extends Emitter {
 			this.y = y;
 			
 			left = lifespan;
-			hardlight(1, 1, 1);
-		}
-
-		public void reset( float x, float y, float r, float g, float b ) {
-			reset(x, y);
-			hardlight(r, g, b);
-		}
-
-		public void resetWall( float x, float y){
-			reset(x, y);
-
-			left = lifespan = 2f;
-
-			this.x = Math.round(x/4)*4;
-			this.y = Math.round(y/4)*4 - 6;
-			this.x += Math.round(this.y % 16)/4f - 2;
 		}
 		
 		@Override
@@ -637,15 +662,10 @@ public class MagicMissile extends Emitter {
 			public void emit( Emitter emitter, int index, float x, float y ) {
 				((ForceParticle)emitter.recycle( ForceParticle.class )).reset( index, x, y );
 			}
-
-			@Override
-			public boolean lightMode() {
-				return true;
-			}
 		};
 
 		public void reset( int index, float x, float y ) {
-			super.reset( x, y, ColorMath.interpolate(0xFFCC99, 0xBB4411, Random.Float()), 8, 0.5f );
+			super.reset( x, y, 0xFFFFFF, 8, 0.5f );
 
 			speed.polar( PointF.PI2 / 8 * index, 12 );
 			this.x -= speed.x * lifespan;
@@ -715,4 +735,65 @@ public class MagicMissile extends Emitter {
 			am = 1 - left / lifespan;
 		}
 	}
+
+	public static class InvisibleParticle extends PixelParticle.Shrinking {
+
+		public static final Emitter.Factory FACTORY = new Factory() {
+			@Override
+			public void emit( Emitter emitter, int index, float x, float y ) {
+				((InvisibleParticle)emitter.recycle( InvisibleParticle.class )).reset( x, y );
+			}
+			@Override
+			public boolean lightMode() {
+				return true;
+			}
+		};
+
+		static Integer[] colors = {0xFFe380e3, 0xFF9485c9};
+
+		public static final Emitter.Factory SHARD = new Factory() {
+			@Override
+			public void emit( Emitter emitter, int index, float x, float y ) {
+				((WardParticle)emitter.recycle( InvisibleParticle.class )).resetUp( x, y );
+			}
+			@Override
+			public boolean lightMode() {
+				return true;
+			}
+		};
+
+		public InvisibleParticle() {
+			super();
+
+			lifespan = 0.6f;
+
+			color( 0x000000 );
+			alpha(0f);
+		}
+
+		public void reset( float x, float y ) {
+			revive();
+
+			this.x = x;
+			this.y = y;
+			color( Random.element(colors) );
+
+			left = lifespan;
+			size = 0;
+		}
+
+		public void resetUp( float x, float y){
+			reset(x, y);
+
+			size = 0;
+		}
+
+		@Override
+		public void update() {
+			super.update();
+
+			am = Random.Float();
+		}
+	}
+
 }

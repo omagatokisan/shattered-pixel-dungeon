@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,7 +25,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -43,23 +45,23 @@ public class ArmoredBrute extends Brute {
 		loot = Generator.Category.ARMOR;
 		lootChance = 1f;
 	}
-
-	@Override
-	public int damageRoll() {
-		return buff(ArmoredRage.class) != null ?
-				Random.NormalIntRange( 15, 40 ) :
-				Random.NormalIntRange( 5, 25 );
-	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + 4; //4-12 DR total
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(30, 58);
+            case 2: return Dungeon.NormalLongRange(160, 280);
+            case 3: return Dungeon.NormalLongRange(570, 1000);
+            case 4: return Dungeon.NormalLongRange(19000, 30000);
+			case 5: return Dungeon.NormalLongRange(1250000, 1750000);
+        }
+		return Dungeon.NormalLongRange(6, 10);
 	}
 	
 	@Override
 	protected void triggerEnrage () {
 		Buff.affect(this, ArmoredRage.class).setShield(HT/2 + 1);
-		sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(HT/2), FloatingText.SHIELDING );
+		sprite.showStatusWithIcon( CharSprite.POSITIVE, Long.toString(HT/2 + 1), FloatingText.SHIELDING );
 		if (Dungeon.level.heroFOV[pos]) {
 			sprite.showStatus( CharSprite.WARNING, Messages.get(this, "enraged") );
 		}
@@ -86,7 +88,7 @@ public class ArmoredBrute extends Brute {
 				return true;
 			}
 			
-			absorbDamage( Math.round(AscensionChallenge.statModifier(target)) );
+			absorbDamage( target.HT / 40 );
 			
 			if (shielding() <= 0){
 				target.die(null);

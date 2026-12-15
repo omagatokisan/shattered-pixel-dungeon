@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,20 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.spells;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -88,43 +82,43 @@ public class UnstableSpell extends Spell {
 		combatScrolls.add( ScrollOfTeleportation.class );
 		combatScrolls.add( ScrollOfTerror.class );
 	}
-	
+
 	@Override
 	protected void onCast(Hero hero) {
 		
 		detach( curUser.belongings.backpack );
 		updateQuickslot();
 		
-		Scroll s = Reflection.newInstance(Random.chances(scrollChances));
+		Scroll s = Reflection.newInstance(Dungeon.chances(scrollChances));
 
 		//reroll the scroll until it is relevant for the situation (whether there are visible enemies)
 		if (hero.visibleEnemies() == 0){
-			while (!nonCombatScrolls.contains(s.getClass())){
+			while (combatScrolls.contains(s.getClass())){
 				s = Reflection.newInstance(Random.chances(scrollChances));
 			}
 		} else {
-			while (!combatScrolls.contains(s.getClass())){
+			while (nonCombatScrolls.contains(s.getClass())){
 				s = Reflection.newInstance(Random.chances(scrollChances));
 			}
 		}
-
 		s.anonymize();
-		s.talentChance = s.talentFactor = 1;
 		curItem = s;
 		s.doRead();
 
 		Catalog.countUse(getClass());
-		//don't trigger talents, as they'll be triggered by the scroll
+		if (Random.Float() < talentChance){
+			Talent.onScrollUsed(curUser, curUser.pos, talentFactor);
+		}
 	}
 
 	//lower values, as it's cheaper to make
 	@Override
-	public int value() {
+	public long value() {
 		return 40 * quantity;
 	}
 
 	@Override
-	public int energyVal() {
+	public long energyVal() {
 		return 8 * quantity;
 	}
 
@@ -149,7 +143,7 @@ public class UnstableSpell extends Spell {
 		}
 		
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
+		public long cost(ArrayList<Item> ingredients) {
 			return 1;
 		}
 

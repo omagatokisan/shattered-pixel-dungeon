@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -49,26 +52,74 @@ public class Spinner extends Mob {
 		EXP = 9;
 		maxLvl = 17;
 
-		loot = MysteryMeat.class;
+		loot = new MysteryMeat();
 		lootChance = 0.125f;
 
 		HUNTING = new Hunting();
 		FLEEING = new Fleeing();
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 530;
+                defenseSkill = 60;
+                EXP = 44;
+                break;
+            case 2:
+                HP = HT = 6412;
+                defenseSkill = 231;
+                EXP = 437;
+                break;
+            case 3:
+                HP = HT = 130000;
+                defenseSkill = 550;
+                EXP = 4200;
+                break;
+            case 4:
+                HP = HT = 14000000;
+                defenseSkill = 3900;
+                EXP = 135000;
+                break;
+			case 5:
+				HP = HT = 1875000000;
+				defenseSkill = 65500;
+				EXP = 40000000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(10, 20);
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(58, 73);
+            case 2: return Dungeon.NormalLongRange(260, 371);
+            case 3: return Dungeon.NormalLongRange(1200, 1468);
+            case 4: return Dungeon.NormalLongRange(18000, 50000);
+			case 5: return Dungeon.NormalLongRange(2000000, 4200000);
+        }
+		return Dungeon.NormalLongRange(10, 20);
 	}
 
 	@Override
 	public int attackSkill(Char target) {
+        switch (Dungeon.cycle){
+            case 1: return 90;
+            case 2: return 321;
+            case 3: return 760;
+            case 4: return 4200;
+			case 5: return 62750;
+        }
 		return 22;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 6);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(20, 39);
+            case 2: return Dungeon.NormalLongRange(80, 219);
+            case 3: return Dungeon.NormalLongRange(480, 840);
+            case 4: return Dungeon.NormalLongRange(13000, 30000);
+			case 5: return Dungeon.NormalLongRange(1220000, 2000000);
+        }
+		return Dungeon.NormalLongRange(0, 6);
 	}
 
 	private int webCoolDown = 0;
@@ -112,16 +163,15 @@ public class Spinner extends Mob {
 			}
 			shotWebVisually = false;
 		}
-		
+
 		return result;
 	}
 
 	@Override
-	public int attackProc(Char enemy, int damage) {
+	public long attackProc(Char enemy, long damage) {
 		damage = super.attackProc( enemy, damage );
 		if (Random.Int(2) == 0) {
-			//15 or 18 total dmg
-			int duration = Random.IntRange(8, 9);
+			long duration = Random.IntRange(7, 8);
 			//we only use half the ascension modifier here as total poison dmg doesn't scale linearly
 			duration = Math.round(duration * (AscensionChallenge.statModifier(this)/2f + 0.5f));
 			Buff.affect(enemy, Poison.class).set(duration);
@@ -143,7 +193,7 @@ public class Spinner extends Mob {
 		if (state != FLEEING && enemy.pos == lastEnemyPos && canAttack(enemy)){
 			return -1;
 		}
-		
+
 		Ballistica b;
 		//aims web in direction enemy is moving, or between self and enemy if they aren't moving
 		if (lastEnemyPos == enemy.pos){
@@ -169,7 +219,7 @@ public class Spinner extends Mob {
 
 		//ensure we aren't shooting the web through walls
 		int projectilePos = new Ballistica( pos, webPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID).collisionPos;
-		
+
 		if (webPos != enemy.pos && projectilePos == webPos && Dungeon.level.passable[webPos]){
 			return webPos;
 		} else {

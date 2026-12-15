@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,10 +23,8 @@ package com.watabou.noosa;
 
 import com.badlogic.gdx.Files;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Container;
@@ -64,11 +62,8 @@ public class TextInput extends Component {
 		//use a custom viewport here to ensure stage camera matches game camera
 		Viewport viewport = new Viewport() {};
 		viewport.setWorldSize(Game.width, Game.height);
-		viewport.setScreenBounds(0, 0, Game.width, Game.height);
+		viewport.setScreenBounds(0, Game.bottomInset, Game.width, Game.height);
 		viewport.setCamera(new OrthographicCamera());
-		//TODO this is needed for the moment as Spritebatch switched to using VAOs in libGDX v1.13.1
-		//  This results in HARD crashes atm, whereas old vertex arrays work fine
-		SpriteBatch.overrideVertexType = Mesh.VertexDataType.VertexArray;
 		stage = new Stage(viewport);
 		Game.inputHandler.addInputProcessor(stage);
 
@@ -138,15 +133,16 @@ public class TextInput extends Component {
 			});
 		}
 
-		textField.setOnscreenKeyboard(new TextField.DefaultOnscreenKeyboard() {
+		textField.setOnscreenKeyboard(new TextField.OnscreenKeyboard() {
+			@Override
 			public void show(boolean visible) {
-				Game.platform.setOnscreenKeyboardVisible(visible, multiline);
+				Game.platform.setOnscreenKeyboardVisible(visible);
 			}
 		});
 
 		container.setActor(textField);
 		stage.setKeyboardFocus(textField);
-		Game.platform.setOnscreenKeyboardVisible(true, multiline);
+		Game.platform.setOnscreenKeyboardVisible(true);
 	}
 
 	public void enterPressed(){
@@ -257,9 +253,8 @@ public class TextInput extends Component {
 			stage.dispose();
 			skin.dispose();
 			Game.inputHandler.removeInputProcessor(stage);
-			Game.platform.setOnscreenKeyboardVisible(false, false);
+			Game.platform.setOnscreenKeyboardVisible(false);
 			if (!DeviceCompat.isDesktop()) Game.platform.updateSystemUI();
-			Script.unuse();
 		}
 	}
 }

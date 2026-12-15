@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -36,14 +40,15 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity;
+import com.shatteredpixel.shatteredpixeldungeon.items.keys.KeyToTruth;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Clayball;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ShopkeeperSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.CurrencyIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
@@ -90,8 +95,12 @@ public class Shopkeeper extends NPC {
 	}
 	
 	@Override
-	public void damage( int dmg, Object src ) {
-		processHarm();
+	public void damage( long dmg, Object src ) {
+		flee();
+		if (src instanceof Viscosity.DeferedDamage || src instanceof Clayball){
+			Dungeon.level.drop(new KeyToTruth(), pos).sprite.drop();
+			Badges.validateKey();
+		}
 	}
 	
 	@Override
@@ -167,10 +176,10 @@ public class Shopkeeper extends NPC {
 		Notes.remove( landmark() );
 		GLog.newLine();
 		GLog.n(Messages.get(this, "flee"));
-
 		if (sprite != null) {
-			sprite.killAndErase();
-			CellEmitter.get(pos).burst(ElmoParticle.FACTORY, 6);
+				sprite.killAndErase();
+				CellEmitter.get( pos ).burst( ElmoParticle.FACTORY, 6 );
+
 		}
 	}
 	
@@ -178,11 +187,14 @@ public class Shopkeeper extends NPC {
 	public void destroy() {
 		super.destroy();
 		for (Heap heap: Dungeon.level.heaps.valueList()) {
-			if (heap.type == Heap.Type.FOR_SALE) {
+			if (heap.type.forSale()) {
 				if (ShatteredPixelDungeon.scene() instanceof GameScene) {
 					CellEmitter.get(heap.pos).burst(ElmoParticle.FACTORY, 4);
 				}
-				if (heap.size() == 1) {
+				if (heap.peek().wereOofed && !Dungeon.oofedItems.contains(heap.peek())){
+					Dungeon.oofedItems.add(heap.items.removeFirst());
+				}
+				if (heap.size() <= 1) {
 					heap.destroy();
 				} else {
 					heap.items.remove(heap.size()-1);
@@ -198,10 +210,12 @@ public class Shopkeeper extends NPC {
 	}
 
 	//shopkeepers are greedy!
-	public static int sellPrice(Item item){
-		return item.value() * 5 * (Dungeon.depth / 5 + 1);
+	public static long sellPrice(Item item){
+		long i = item.value() * 5 * (Dungeon.escalatingDepth() / 5 + 1);
+		if (item.wereOofed) i *= 5;
+		return i;
 	}
-	
+
 	public static WndBag sell() {
 		return GameScene.selectItem( itemSelector );
 	}
@@ -227,7 +241,7 @@ public class Shopkeeper extends NPC {
 
 		@Override
 		public void onSelect( Item item ) {
-			if (item != null && Dungeon.hero != null && Dungeon.hero.isAlive()) {
+			if (item != null) {
 				WndBag parentWnd = sell();
 				GameScene.show( new WndTradeItem( item, parentWnd ) );
 			}
@@ -252,7 +266,6 @@ public class Shopkeeper extends NPC {
 					if (options[i].length() > maxLen) options[i] = options[i].substring(0, maxLen-3) + "...";
 					i++;
 				}
-				CurrencyIndicator.showGold = true;
 				GameScene.show(new WndOptions(sprite(), Messages.titleCase(name()), description(), options){
 					@Override
 					protected void onSelect(int index) {
@@ -266,9 +279,6 @@ public class Shopkeeper extends NPC {
 							Item returned = buybackItems.remove(index-2);
 							Dungeon.gold -= returned.value();
 							Statistics.goldCollected -= returned.value();
-							if (returned instanceof MissileWeapon && returned.isUpgradable()){
-								Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(((MissileWeapon) returned).setID, returned.level());
-							}
 							if (!returned.doPickUp(Dungeon.hero)){
 								Dungeon.level.drop(returned, Dungeon.hero.pos);
 							}
@@ -296,12 +306,6 @@ public class Shopkeeper extends NPC {
 						}
 						return null;
 					}
-
-					@Override
-					public void hide() {
-						super.hide();
-						CurrencyIndicator.showGold = false;
-					}
 				});
 			}
 		});
@@ -326,13 +330,10 @@ public class Shopkeeper extends NPC {
 
 	public static String BUYBACK_ITEMS = "buyback_items";
 
-	public static String TURNS_SINCE_HARMED = "turns_since_harmed";
-
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(BUYBACK_ITEMS, buybackItems);
-		bundle.put(TURNS_SINCE_HARMED, turnsSinceHarmed);
 	}
 
 	@Override
@@ -344,6 +345,5 @@ public class Shopkeeper extends NPC {
 				buybackItems.add((Item) i);
 			}
 		}
-		turnsSinceHarmed = bundle.contains(TURNS_SINCE_HARMED) ? bundle.getInt(TURNS_SINCE_HARMED) : -1;
 	}
 }

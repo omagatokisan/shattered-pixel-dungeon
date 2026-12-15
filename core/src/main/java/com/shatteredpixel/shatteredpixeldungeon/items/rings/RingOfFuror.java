@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,47 +33,39 @@ public class RingOfFuror extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_FUROR;
-		buffClass = Furor.class;
 	}
 
-	//9.0501% more attack speed per level (almost exactly 2x speed at +7)
-	private static final float SPD_FACTOR = 1.09051f;
-
-	public static float attackSpeedMultiplier(int bonus){
-		return (float)Math.pow(SPD_FACTOR, bonus);
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					Messages.decimalFormat("#.##", 100f * ((1.1f + soloVisualBonus()*0.00225f) - 1f)));
+			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						Messages.decimalFormat("#.##", 100f * ((1.1f + combinedBuffedBonus(Dungeon.hero)*0.00225f) - 1f)));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 9.051f));
+		}
 	}
 
-	public static float attackSpeedMultiplier(Char target){
-		return attackSpeedMultiplier(getBuffedBonus(target, Furor.class));
+	public String upgradeStat1(long level){
+		if (cursed && cursedKnown) level = Math.min(-1, level-3);
+		return Messages.decimalFormat("#.##", 100f * ((1.1f + level*0.00225f) - 1f)) + "%";
 	}
 
 	@Override
 	protected RingBuff buff( ) {
 		return new Furor();
 	}
-
-	public class Furor extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (attackSpeedMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (attackSpeedMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(attackSpeedMultiplier(1)-1f)));
-		}
+	
+	public static float attackDelayMultiplier(Char target ){
+        float multiplier = 1f;
+        if (getBuffedBonus(target, Furor.class) > 0) multiplier = 1.1f;
+        if (getBuffedBonus(target, Furor.class) > 1) multiplier += getBuffedBonus(target, Furor.class)*0.00225;
+        return multiplier;
 	}
 
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (attackSpeedMultiplier(level+1)-1f)) + "%";
+	public class Furor extends RingBuff {
 	}
 }

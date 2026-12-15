@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,25 +24,17 @@
 
 package com.watabou.utils;
 
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
 import com.watabou.noosa.Game;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.io.*;
+import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -115,6 +110,10 @@ public class Bundle {
 
 	public float getFloat( String key ) {
 		return (float)data.optDouble( key, 0.0 );
+	}
+
+	public double getDouble( String key ) {
+		return data.optDouble( key, 0.0 );
 	}
 
 	public String getString( String key ) {
@@ -338,6 +337,14 @@ public class Bundle {
 		}
 	}
 
+	public void put( String key, double value ) {
+		try {
+			data.put( key, value );
+		} catch (JSONException e) {
+			Game.reportException(e);
+		}
+	}
+
 	public void put( String key, String value ) {
 		try {
 			data.put( key, value );
@@ -410,6 +417,18 @@ public class Bundle {
 	}
 
 	public void put( String key, float[] array ) {
+		try {
+			JSONArray jsonArray = new JSONArray();
+			for (int i=0; i < array.length; i++) {
+				jsonArray.put( i, array[i] );
+			}
+			data.put( key, jsonArray );
+		} catch (JSONException e) {
+			Game.reportException(e);
+		}
+	}
+
+	public void put( String key, double[] array ) {
 		try {
 			JSONArray jsonArray = new JSONArray();
 			for (int i=0; i < array.length; i++) {
@@ -513,7 +532,20 @@ public class Bundle {
 			}
 			String jsonString = jsonBuilder.toString();
 
-			Object json = new JSONTokener(jsonString).nextValue();
+			Object json;
+			try {
+				json = new JSONTokener(jsonString).nextValue();
+			} catch (Exception e){
+				//TODO support for v1.1.X saves has been dropped, can probably remove this soon
+				//if the string can't be tokenized, it may be written by v1.1.X, which used libGDX JSON.
+				// Some of these are written in a 'minified' format, some have duplicate keys.
+				// We read them in with the libGDX JSON code, fix duplicates, write as full JSON
+				// and then try to read again with org.json
+				Game.reportException(e);
+				JsonValue gdxJSON = new JsonReader().parse(jsonString);
+				killDuplicateKeysInLibGDXJSON(gdxJSON);
+				json = new JSONTokener(gdxJSON.prettyPrint(JsonWriter.OutputType.json, 0)).nextValue();
+			}
 			reader.close();
 
 			//if the data is an array, put it in a fresh object with the default key
@@ -521,14 +553,28 @@ public class Bundle {
 				json = new JSONObject().put( DEFAULT_KEY, json );
 			}
 
-			if (!(json instanceof JSONObject)){
-				throw new JSONException("Malformed JSON Object: " + jsonString);
-			}
-
 			return new Bundle( (JSONObject) json );
 		} catch (Exception e) {
 			Game.reportException(e);
 			throw new IOException();
+		}
+	}
+
+	private static void killDuplicateKeysInLibGDXJSON(JsonValue val){
+		HashSet<String> keys = new HashSet<>();
+		while(val != null) {
+			if (val.name != null && keys.contains(val.name)){
+				//delete the duplicate key
+				val.prev.next = val.next;
+				if (val.next != null) val.next.prev = val.prev;
+				val.parent.size--;
+			} else {
+				keys.add(val.name);
+				if (val.child != null){
+					killDuplicateKeysInLibGDXJSON(val.child);
+				}
+			}
+			val = val.next;
 		}
 	}
 

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,7 +25,12 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+
+import static com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth.genConsumableDrop;
 
 public class Javelin extends MissileWeapon {
 
@@ -31,7 +39,15 @@ public class Javelin extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT_STAB;
 		hitSoundPitch = 1f;
 		
-		tier = 4;
+		internalTier = tier = 4;
 	}
-	
+
+    @Override
+    protected void rangedHit(Char enemy, int cell) {
+        super.rangedHit(enemy, cell);
+        if (enemy == null || !enemy.isAlive()){
+            Item item = genConsumableDrop(buffedLvl() * buffedLvl() + 2);
+            if (item != null) Dungeon.level.drop(item, cell).sprite.drop();
+        }
+    }
 }

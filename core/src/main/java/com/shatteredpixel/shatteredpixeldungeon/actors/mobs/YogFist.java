@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -78,6 +78,33 @@ public abstract class YogFist extends Mob {
 
 		properties.add(Property.BOSS);
 		properties.add(Property.DEMONIC);
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 3750;
+                defenseSkill = 89;
+                EXP = 150;
+                break;
+            case 2:
+                HP = HT = 50000;
+                defenseSkill = 324;
+                EXP = 1800;
+                break;
+            case 3:
+                HP = HT = 3000000;
+                defenseSkill = 1100;
+                EXP = 50000;
+                break;
+            case 4:
+                HP = HT = 600000000;
+                defenseSkill = 16500;
+                EXP = 9000000;
+                break;
+			case 5:
+				HP = HT = 30000000000L;
+				defenseSkill = 0;
+				EXP = 9000000000L;
+				break;
+        }
 	}
 
 	private float rangedCooldown;
@@ -111,18 +138,18 @@ public abstract class YogFist extends Mob {
 
 	private boolean invulnWarned = false;
 
-	protected boolean isNearYog(){
+	public static boolean isNearYog(int pos){
 		int yogPos = Dungeon.level.exit() + 3*Dungeon.level.width();
 		return Dungeon.level.distance(pos, yogPos) <= 4;
 	}
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		if (isNearYog() && !invulnWarned){
+		if (isNearYog(pos) && !invulnWarned){
 			invulnWarned = true;
 			GLog.w(Messages.get(this, "invuln_warn"));
 		}
-		return isNearYog() || super.isInvulnerable(effect);
+		return isNearYog(pos) || super.isInvulnerable(effect);
 	}
 
 	@Override
@@ -146,10 +173,10 @@ public abstract class YogFist extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
-		int preHP = HP;
+	public void damage(long dmg, Object src) {
+		long preHP = HP;
 		super.damage(dmg, src);
-		int dmgTaken = preHP - HP;
+		long dmgTaken = preHP - HP;
 
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 		if (dmgTaken > 0 && lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
@@ -177,17 +204,38 @@ public abstract class YogFist extends Mob {
 
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 160;
+            case 2: return 525;
+            case 3: return 1300;
+            case 4: return 20000;
+			case 5: return 275000;
+        }
 		return 36;
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 18, 36 );
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(86, 121);
+            case 2: return Dungeon.NormalLongRange(375, 580);
+            case 3: return Dungeon.NormalLongRange(2800, 4500);
+            case 4: return Dungeon.NormalLongRange(350000, 460000);
+			case 5: return Dungeon.NormalLongRange(6000000, 12500000);
+        }
+		return Dungeon.NormalLongRange( 18, 36 );
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 15);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(50, 89);
+            case 2: return Dungeon.NormalLongRange(250, 430);
+            case 3: return Dungeon.NormalLongRange(1750, 3200);
+            case 4: return Dungeon.NormalLongRange(370000, 480000);
+			case 5: return Dungeon.NormalLongRange(8000000, 16500000);
+        }
+		return Dungeon.NormalLongRange(0, 15);
 	}
 
 	{
@@ -323,7 +371,7 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
+		public void damage(long dmg, Object src) {
 			int grassCells = 0;
 			for (int i : PathFinder.NEIGHBOURS9) {
 				if (Dungeon.level.map[pos+i] == Terrain.FURROWED_GRASS
@@ -339,21 +387,6 @@ public abstract class YogFist extends Mob {
 			}
 
 			super.damage(dmg, src);
-		}
-
-		@Override
-		public int incomingDOT() {
-			if (!needsIncomingDOTUpdate){
-				return cachedIncomingDOT;
-			}
-			int total = super.incomingDOT();
-			//we have special immunity rules to burning, so account for that here
-			Burning b = buff(Burning.class);
-			if (b != null){
-				total -= b.totalIncomingDMG();
-			}
-			cachedIncomingDOT = total;
-			return total;
 		}
 
 		@Override
@@ -410,7 +443,7 @@ public abstract class YogFist extends Mob {
 			GameScene.add(Blob.seed(pos, 0, ToxicGas.class));
 
 			if (Dungeon.level.water[pos] && HP < HT) {
-				sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(HT/50), FloatingText.HEALING);
+				sprite.showStatusWithIcon(CharSprite.POSITIVE, Long.toString(HT/50), FloatingText.HEALING);
 				HP = Math.min(HT, HP + HT/50);
 			}
 
@@ -418,7 +451,7 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
+		public void damage(long dmg, Object src) {
 			if (!isInvulnerable(src.getClass())
 					&& !(src instanceof Bleeding)
 					&& buff(Sickle.HarvestBleedTracker.class) == null){
@@ -431,8 +464,8 @@ public abstract class YogFist extends Mob {
 					b = new Bleeding();
 				}
 				b.announced = false;
-				b.attachTo(this);
 				b.set(dmg*.6f);
+				b.attachTo(this);
 				sprite.showStatus(CharSprite.WARNING, Messages.titleCase(b.name()) + " " + (int)b.level());
 			} else{
 				super.damage(dmg, src);
@@ -446,7 +479,7 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public int attackProc( Char enemy, int damage ) {
+		public long attackProc( Char enemy, long damage ) {
 			damage = super.attackProc( enemy, damage );
 
 			if (Random.Int( 2 ) == 0) {
@@ -473,16 +506,23 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public int damageRoll() {
-			return Random.NormalIntRange( 22, 44 );
+		public long damageRoll() {
+            switch (Dungeon.cycle) {
+                case 1: return Dungeon.NormalLongRange(121, 145);
+                case 2: return Dungeon.NormalLongRange(489, 675);
+                case 3: return Dungeon.NormalLongRange(3100, 5412);
+                case 4: return Dungeon.NormalLongRange(435000, 540000);
+				case 5: return Dungeon.NormalLongRange(8500000, 17500000);
+            }
+			return Dungeon.NormalLongRange( 22, 44 );
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
+		public void damage(long dmg, Object src) {
 			if (!isInvulnerable(src.getClass()) && !(src instanceof Viscosity.DeferedDamage)){
 				dmg = Math.round( dmg * resist( src.getClass() ));
 				if (dmg >= 0) {
-					Buff.affect(this, Viscosity.DeferedDamage.class).extend(dmg);
+					Buff.affect(this, Viscosity.DeferedDamage.class).prolong(dmg);
 					sprite.showStatus(CharSprite.WARNING, Messages.get(Viscosity.class, "deferred", dmg));
 				}
 			} else{
@@ -524,7 +564,15 @@ public abstract class YogFist extends Mob {
 			Char enemy = this.enemy;
 			if (hit( this, enemy, true )) {
 
-				enemy.damage( Random.NormalIntRange(10, 20), new LightBeam() );
+                long dmg = Dungeon.NormalLongRange(10, 20);
+                switch (Dungeon.cycle){
+                    case 1: dmg = Dungeon.NormalLongRange(90, 131); break;
+                    case 2: dmg = Dungeon.NormalLongRange(200, 389); break;
+                    case 3: dmg = Dungeon.NormalLongRange(2300, 3000); break;
+                    case 4: dmg = Dungeon.NormalLongRange(170000, 250000); break;
+					case 5: dmg = Dungeon.NormalLongRange(3250000, 7200000); break;
+                }
+                enemy.damage(dmg, new LightBeam() );
 				Buff.prolong( enemy, Blindness.class, Blindness.DURATION/2f );
 
 				if (!enemy.isAlive() && enemy == Dungeon.hero) {
@@ -541,10 +589,10 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
-			int beforeHP = HP;
+		public void damage(long dmg, Object src) {
+			long beforeHP = HP;
 			super.damage(dmg, src);
-			if (isAlive() && beforeHP > HT/2 && HP <= HT/2){
+			if (isAlive() && beforeHP > HT/2 && HP < HT/2){
 				HP = HT/2;
 				Buff.prolong( Dungeon.hero, Blindness.class, Blindness.DURATION*1.5f );
 				int i;
@@ -590,7 +638,15 @@ public abstract class YogFist extends Mob {
 			Char enemy = this.enemy;
 			if (hit( this, enemy, true )) {
 
-				enemy.damage( Random.NormalIntRange(10, 20), new DarkBolt() );
+                long dmg = Dungeon.NormalLongRange(10, 20);
+                switch (Dungeon.cycle){
+                    case 1: dmg = Dungeon.NormalLongRange(90, 131); break;
+                    case 2: dmg = Dungeon.NormalLongRange(200, 389); break;
+                    case 3: dmg = Dungeon.NormalLongRange(2300, 3000); break;
+                    case 4: dmg = Dungeon.NormalLongRange(175000, 250000); break;
+					case 5: dmg = Dungeon.NormalLongRange(3250000, 7200000); break;
+                }
+                enemy.damage(dmg, new DarkBolt() );
 
 				Light l = enemy.buff(Light.class);
 				if (l != null){
@@ -611,10 +667,10 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
-			int beforeHP = HP;
+		public void damage(long dmg, Object src) {
+			long beforeHP = HP;
 			super.damage(dmg, src);
-			if (isAlive() && beforeHP > HT/2 && HP <= HT/2){
+			if (isAlive() && beforeHP > HT/2 && HP < HT/2){
 				HP = HT/2;
 				Light l = Dungeon.hero.buff(Light.class);
 				if (l != null){

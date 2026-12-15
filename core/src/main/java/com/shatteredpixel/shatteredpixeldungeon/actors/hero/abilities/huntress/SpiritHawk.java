@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -181,12 +181,12 @@ public class SpiritHawk extends ArmorAbility {
 		}
 
 		@Override
-		public int damageRoll() {
-			return Random.NormalIntRange(5, 10);
+		public long damageRoll() {
+			return Dungeon.NormalLongRange(5, 10);
 		}
 
 		@Override
-		public int attackProc(Char enemy, int damage) {
+		public long attackProc(Char enemy, long damage) {
 			damage = super.attackProc( enemy, damage );
 			switch (Dungeon.hero.pointsInTalent(Talent.GO_FOR_THE_EYES)){
 				case 1:
@@ -232,7 +232,7 @@ public class SpiritHawk extends ArmorAbility {
 		}
 
 		@Override
-		protected void spend(float time) {
+        public void spend(float time) {
 			super.spend(time);
 			timeRemaining -= time;
 		}

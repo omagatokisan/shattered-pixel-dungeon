@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,12 +23,10 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -59,6 +57,34 @@ public class CrystalGuardian extends Mob{
 
 		properties.add(Property.INORGANIC);
 		properties.add(Property.MINIBOSS);
+
+		switch (Dungeon.cycle){
+			case 1:
+				HP = HT = 835;
+				defenseSkill = 45;
+				EXP = 52;
+				break;
+			case 2:
+				HP = HT = 8760;
+				defenseSkill = 210;
+				EXP = 515;
+				break;
+			case 3:
+				HP = HT = 195000;
+				defenseSkill = 620;
+				EXP = 5100;
+				break;
+			case 4:
+				HP = HT = 22500000;
+				defenseSkill = 4750;
+				EXP = 195000;
+				break;
+			case 5:
+				HP = HT = 2900000000L;
+				defenseSkill = 59500;
+				EXP = 48000000;
+				break;
+		}
 	}
 
 	private boolean recovering = false;
@@ -70,12 +96,8 @@ public class CrystalGuardian extends Mob{
 	@Override
 	protected boolean act() {
 		if (recovering){
-			if (buff(PinCushion.class) != null){
-				buff(PinCushion.class).detach();
-			}
-			processSwarmIntel(false);
 			throwItems();
-			HP = Math.min(HT, HP+5);
+			HP = Math.min(HT, HP+(Math.max(1, HP/20)));
 			if (Dungeon.level.heroFOV[pos]) {
 				sprite.showStatusWithIcon(CharSprite.POSITIVE, "5", FloatingText.HEALING);
 			}
@@ -90,12 +112,26 @@ public class CrystalGuardian extends Mob{
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 10, 16 );
+	public long damageRoll() {
+		switch (Dungeon.cycle) {
+			case 1: return Dungeon.NormalLongRange(60, 70);
+			case 2: return Dungeon.NormalLongRange(280, 350);
+			case 3: return Dungeon.NormalLongRange(1300, 1475);
+			case 4: return Dungeon.NormalLongRange(20000, 45000);
+			case 5: return Dungeon.NormalLongRange(2200000, 3800000);
+		}
+		return Dungeon.NormalLongRange( 10, 16 );
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+		switch (Dungeon.cycle){
+			case 1: return 85;
+			case 2: return 335;
+			case 3: return 800;
+			case 4: return 4600;
+			case 5: return 65000;
+		}
 		return 20;
 	}
 
@@ -112,8 +148,15 @@ public class CrystalGuardian extends Mob{
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 10);
+	public long cycledDrRoll() {
+		switch (Dungeon.cycle){
+			case 1: return Dungeon.NormalLongRange(30, 60);
+			case 2: return Dungeon.NormalLongRange(100, 270);
+			case 3: return Dungeon.NormalLongRange(570, 1300);
+			case 4: return Dungeon.NormalLongRange(16000, 42000);
+			case 5: return Dungeon.NormalLongRange(2500000, 4000000);
+		}
+		return Dungeon.NormalLongRange(0, 10);
 	}
 
 	@Override
@@ -122,27 +165,10 @@ public class CrystalGuardian extends Mob{
 	}
 
 	@Override
-	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
-		//if enemy is hero, and they aren't currently fighting the spire, -100 points
-		if (enemy == Dungeon.hero){
-			boolean spireNear = false;
-			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])){
-				if (m instanceof CrystalSpire && m.HP != m.HT && Dungeon.level.distance(pos, m.pos) <= 8){
-					spireNear = true;
-				}
-			}
-			if (!spireNear){
-				Statistics.questScores[2] -= 100;
-			}
-		}
-		return super.attack(enemy, dmgMulti, dmgBonus, accMulti);
-	}
-
-	@Override
-	public int defenseProc(Char enemy, int damage) {
+	public long defenseProc(Char enemy, long damage) {
 		if (recovering){
-			//this triggers before blocking, so the dmg as block-bypassing
-			sprite.showStatusWithIcon(CharSprite.NEGATIVE, Integer.toString(damage), FloatingText.PHYS_DMG_NO_BLOCK);
+			if (sprite != null)
+				sprite.showStatus(CharSprite.NEGATIVE, Long.toString(damage));
 			HP = Math.max(1, HP-damage);
 			damage = -1;
 		}

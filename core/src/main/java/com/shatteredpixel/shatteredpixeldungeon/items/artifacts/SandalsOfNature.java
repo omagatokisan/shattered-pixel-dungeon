@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,22 +37,10 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
-import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Icecap;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Starflower;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
+import com.shatteredpixel.shatteredpixeldungeon.plants.*;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -64,6 +55,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 
 public class SandalsOfNature extends Artifact {
@@ -189,12 +181,12 @@ public class SandalsOfNature extends Artifact {
 	@Override
 	public String name() {
 		if (level() == 0)   return super.name();
-		else                return Messages.get(this, "name_" + level());
+		else                return Messages.get(this, "name_" + Math.min(3, level()));
 	}
 
 	@Override
 	public String desc() {
-		String desc = Messages.get(this, "desc_" + (level()+1));
+		String desc = Messages.get(this, "desc_" + (Math.min(level()+1, 4)));
 
 		if ( isEquipped ( Dungeon.hero ) ) {
 			desc += "\n\n";
@@ -235,12 +227,6 @@ public class SandalsOfNature extends Artifact {
 				&& (level() < 3 || curSeedEffect != item.getClass());
 	}
 
-	@Override
-	public void resetForTrinity(int visibleLevel) {
-		super.reset();
-		curSeedEffect = null;
-	}
-
 	private static final String SEEDS = "seeds";
 	private static final String CUR_SEED_EFFECT = "cur_seed_effect";
 
@@ -254,11 +240,8 @@ public class SandalsOfNature extends Artifact {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
-		seeds.clear();
 		if (bundle.contains(SEEDS) && bundle.getClassArray(SEEDS) != null) {
-			for (Class<?> seed : bundle.getClassArray(SEEDS)) {
-				if (seed != null) seeds.add(seed);
-			}
+			Collections.addAll(seeds, bundle.getClassArray(SEEDS));
 		}
 		curSeedEffect = bundle.getClass(CUR_SEED_EFFECT);
 
@@ -271,9 +254,9 @@ public class SandalsOfNature extends Artifact {
 		public void charge() {
 			if (cursed || target.buff(MagicImmune.class) != null) return;
 			if (charge < chargeCap){
-				//0.5 charge per grass at +0, up to 1.5 at +10
-				float chargeGain = (3f + 2*level())/6f;
-				chargeGain *= rechargeSpeedMultiplier(target);
+				//0.5 charge per grass at +0, up to 1 at +10
+				float chargeGain = (3f + level())/6f;
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 				partialCharge += Math.max(0, chargeGain);
 				while (partialCharge >= 1){
 					charge++;
@@ -313,11 +296,10 @@ public class SandalsOfNature extends Artifact {
 				Sample.INSTANCE.play( Assets.Sounds.PLANT );
 				hero.busy();
 				hero.spend( Actor.TICK );
-				//needs 3/5/7 seeds to upgrade to +3/+6/+10
-				if (seeds.size() >= 3+(level()*2)){
+				if (seeds.size() >= 3+(level()*3)){
 					seeds.clear();
 					upgrade();
-					Catalog.countUses(SandalsOfNature.class, level() == 3 ? 4 : 3);
+
 					if (level() >= 1 && level() <= 3) {
 						GLog.p( Messages.get(SandalsOfNature.class, "levelup") );
 					}
@@ -330,7 +312,7 @@ public class SandalsOfNature extends Artifact {
 		}
 	};
 
-	public CellSelector.Listener cellSelector = new CellSelector.Listener(){
+	protected CellSelector.Listener cellSelector = new CellSelector.Listener(){
 
 		@Override
 		public void onSelect(Integer cell) {
@@ -352,10 +334,6 @@ public class SandalsOfNature extends Artifact {
 					plant.activate(Actor.findChar(cell));
 					Sample.INSTANCE.play(Assets.Sounds.PLANT);
 					Sample.INSTANCE.playDelayed(Assets.Sounds.TRAMPLE, 0.25f, 1, Random.Float( 0.96f, 1.05f ) );
-
-					if (Actor.findChar(cell) != null){
-						artifactProc(Actor.findChar(cell), visiblyUpgraded(), seedChargeReqs.get(curSeedEffect));
-					}
 
 					charge -= seedChargeReqs.get(curSeedEffect);
 					Talent.onArtifactUsed(Dungeon.hero);

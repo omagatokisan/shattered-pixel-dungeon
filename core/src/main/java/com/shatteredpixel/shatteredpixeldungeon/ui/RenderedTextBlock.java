@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +24,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
-import com.shatteredpixel.shatteredpixeldungeon.messages.ArabicUtils;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -54,13 +56,9 @@ public class RenderedTextBlock extends Component {
 	public static final int LEFT_ALIGN = 1;
 	public static final int CENTER_ALIGN = 2;
 	public static final int RIGHT_ALIGN = 3;
-
 	private int alignment = LEFT_ALIGN;
-
-	//set when Arabic characters are detected
-	public boolean rightToLeft = false;
-
-	public RenderedTextBlock(int size) {
+	
+	public RenderedTextBlock(int size){
 		this.size = size;
 	}
 
@@ -70,21 +68,11 @@ public class RenderedTextBlock extends Component {
 	}
 
 	public void text(String text){
-		//we persist the text here before editing it for displaying
 		this.text = text;
 
-		//if text contains Arabic characters, we need to perform various conversions on it
-		if (text != null && ArabicUtils.containsARChars(text)) {
-			rightToLeft = true;
-			text = ArabicUtils.convertTextBlockForDisplay(text);
-		} else {
-			rightToLeft = false;
-		}
-
 		if (text != null && !text.equals("")) {
-
-			//if we're RTL we have to split on words because of word reversing
-			tokens = Game.platform.splitforTextBlock(text, multiline || rightToLeft);
+			
+			tokens = Game.platform.splitforTextBlock(text, multiline);
 			
 			build();
 		}
@@ -131,17 +119,15 @@ public class RenderedTextBlock extends Component {
 		words = new ArrayList<>();
 		boolean highlighting = false;
 		for (String str : tokens){
-
-			//if highlighting is enabled, '_' or '**' is used to toggle highlighting on or off
-			// the actual symbols are not rendered
-			if ((str.equals("_") || str.equals("**")) && highlightingEnabled){
+			
+			if (str.equals("_") && highlightingEnabled){
 				highlighting = !highlighting;
 			} else if (str.equals("\n")){
 				words.add(NEWLINE);
 			} else if (str.equals(" ")){
 				words.add(SPACE);
 			} else {
-				RenderedText word = new RenderedText(str, size, ArabicUtils.containsARChars(str));
+				RenderedText word = new RenderedText(str, size);
 				
 				if (highlighting) word.hardlight(hightlightColor);
 				else if (color != -1) word.hardlight(color);
@@ -248,8 +234,7 @@ public class RenderedTextBlock extends Component {
 
 				//this is so that words split only by highlighting are still grouped in layout
 				//Chinese/Japanese always render every character separately without spaces however
-				while (Messages.lang() != Languages.CHI_SMPL && Messages.lang() != Languages.CHI_TRAD
-						&& Messages.lang() != Languages.JAPANESE
+				while (Messages.lang() != Languages.CHINESE
 						&& j < words.size() && words.get(j) != SPACE && words.get(j) != NEWLINE){
 					fullWidth += words.get(j).width() - 0.667f;
 					j++;
@@ -293,16 +278,6 @@ public class RenderedTextBlock extends Component {
 						text.x += width() - lineWidth;
 						PixelScene.align(text);
 					}
-				}
-			}
-		}
-
-		if (rightToLeft){
-			for (ArrayList<RenderedText> line : lines) {
-				for (RenderedText text : line) {
-					float ofs = text.x - this.x;
-					text.x = this.x + this.width() - ofs - text.width();
-					PixelScene.align(text);
 				}
 			}
 		}

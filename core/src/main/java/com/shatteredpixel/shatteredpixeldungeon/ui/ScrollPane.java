@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,11 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.watabou.input.GameAction;
-import com.watabou.input.KeyBindings;
-import com.watabou.input.KeyEvent;
-import com.watabou.input.PointerEvent;
-import com.watabou.input.ScrollEvent;
+import com.watabou.input.*;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
@@ -158,8 +157,6 @@ public class ScrollPane extends Component {
 		return content;
 	}
 
-	//TODO might be nice to have pointer down and up here too!
-	// this would allow sub-elements to behave more like real buttons
 	public void onClick( float x, float y ) {
 	}
 
@@ -182,17 +179,17 @@ public class ScrollPane extends Component {
 
 		@Override
 		protected void onPointerUp( PointerEvent event ) {
-			if (event == curEvent && dragging) {
+			if (dragging) {
+
 				dragging = false;
 				thumb.am = THUMB_ALPHA;
-				curEvent = null; //cancel here so onClick is skipped
-			}
-		}
 
-		@Override
-		protected void onClick(PointerEvent event) {
-			PointF p = content.camera.screenToCamera((int) event.current.x, (int) event.current.y);
-			ScrollPane.this.onClick(p.x, p.y);
+			} else {
+
+				PointF p = content.camera.screenToCamera( (int) event.current.x, (int) event.current.y );
+				ScrollPane.this.onClick( p.x, p.y );
+
+			}
 		}
 
 		private boolean dragging = false;

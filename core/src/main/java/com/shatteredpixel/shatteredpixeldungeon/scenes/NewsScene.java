@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,21 +29,14 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.services.news.News;
 import com.shatteredpixel.shatteredpixeldungeon.services.news.NewsArticle;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
+import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
-import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.RectF;
 
 import java.util.ArrayList;
 
@@ -62,37 +55,34 @@ public class NewsScene extends PixelScene {
 
 		int w = Camera.main.width;
 		int h = Camera.main.height;
-		RectF insets = getCommonInsets();
-
-		TitleBackground BG = new TitleBackground(w, h);
-		add(BG);
-
-		w -= insets.left + insets.right;
-		h -= insets.top + insets.bottom;
 
 		int fullWidth = PixelScene.landscape() ? 202 : 100;
-		int left = (int)insets.left + (w - fullWidth)/2;
+		int left = (w - fullWidth)/2;
+
+		Archs archs = new Archs();
+		archs.setSize(w, h);
+		add(archs);
 
 		ExitButton btnExit = new ExitButton();
-		btnExit.setPos(insets.left + w - btnExit.width(), insets.top);
+		btnExit.setPos(w - btnExit.width(), 0);
 		add(btnExit);
 
 		IconTitle title = new IconTitle( Icons.NEWS.get(), Messages.get(this, "title"));
 		title.setSize(200, 0);
 		title.setPos(
-				insets.left + (w - title.reqWidth()) / 2f,
-				insets.top + (20 - title.height()) / 2f
+				(w - title.reqWidth()) / 2f,
+				(20 - title.height()) / 2f
 		);
 		align(title);
 		add(title);
 
-		float top = 18 + insets.top;
+		float top = 18;
 
 		displayingNoArticles = !News.articlesAvailable();
 		if (displayingNoArticles || Messages.lang() != Languages.ENGLISH) {
 
 			Component newsInfo = new NewsInfo();
-			newsInfo.setRect(left, top, fullWidth, 0);
+			newsInfo.setRect(left, 20, fullWidth, 0);
 			add(newsInfo);
 
 			top = newsInfo.bottom();
@@ -102,7 +92,7 @@ public class NewsScene extends PixelScene {
 		if (!displayingNoArticles) {
 			ArrayList<NewsArticle> articles = News.articles();
 
-			float articleSpace = h - top - 2 + insets.top;
+			float articleSpace = h - top - 2;
 			int rows = articles.size();
 			if (PixelScene.landscape()){
 				rows /= 2;
@@ -144,18 +134,6 @@ public class NewsScene extends PixelScene {
 		} else {
 			top += 20;
 		}
-
-		StyledButton btnSite = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(this, "read_more")){
-			@Override
-			protected void onClick() {
-				super.onClick();
-				ShatteredPixelDungeon.platform.openURI("https://ShatteredPixel.com");
-			}
-		};
-		btnSite.icon(Icons.get(Icons.NEWS));
-		btnSite.textColor(Window.TITLE_COLOR);
-		btnSite.setRect(left, top, fullWidth, BTN_HEIGHT);
-		add(btnSite);
 
 	}
 
@@ -259,24 +237,11 @@ public class NewsScene extends PixelScene {
 	private static class ArticleButton extends StyledButton {
 
 		NewsArticle article;
-
-		BitmapText date;
-
 		public ArticleButton(NewsArticle article) {
 			super(Chrome.Type.GREY_BUTTON_TR, article.title, 6);
 			this.article = article;
 
 			icon(News.parseArticleIcon(article));
-			long lastRead = SPDSettings.newsLastRead();
-			if (lastRead > 0 && article.date.getTime() > lastRead) {
-				textColor(Window.SHPX_COLOR);
-			}
-
-			date = new BitmapText( News.parseArticleDate(article), pixelFont);
-			date.scale.set(PixelScene.align(0.5f));
-			date.hardlight( 0x888888 );
-			date.measure();
-			add(date);
 		}
 
 		@Override
@@ -286,40 +251,54 @@ public class NewsScene extends PixelScene {
 			icon.x = x + bg.marginLeft() + (16-icon.width())/2f;
 			PixelScene.align(icon);
 			text.setPos(x + bg.marginLeft() + 18, text.top());
-
-			if (date != null) {
-				date.x = x + width - bg.marginRight() - date.width() + 1;
-				date.y = y + height - bg.marginBottom() - date.height() + 2.5f;
-				align(date);
-			}
 		}
 
 		@Override
 		protected void onClick() {
 			super.onClick();
 			textColor(Window.WHITE);
-			if (article.date.getTime() > SPDSettings.newsLastRead()){
-				SPDSettings.newsLastRead(article.date.getTime());
-			}
 			ShatteredPixelDungeon.scene().addToFront(new WndArticle(article));
 		}
 	}
 
 	private static class WndArticle extends WndTitledMessage {
 
-		public WndArticle(NewsArticle article ) {
-			super(News.parseArticleIcon(article), article.title, article.summary);
+		protected static int maxHeight() {
+			return (int) (PixelScene.uiCamera.height * 0.8);
+		}
 
-			RedButton link = new RedButton(Messages.get(NewsScene.class, "read_more")){
-				@Override
-				protected void onClick() {
-					super.onClick();
-					ShatteredPixelDungeon.platform.openURI(article.URL);
-				}
-			};
-			link.setRect(0, height + 2, width, BTN_HEIGHT);
-			add(link);
-			resize(width, (int) link.bottom());
+		ScrollPane sp;
+
+		public WndArticle(NewsArticle article ) {
+			Component titlebar = new IconTitle(News.parseArticleIcon(article), article.title);
+			int width = WIDTH_MIN;
+
+			titlebar.setRect(0, 0, width, 0);
+			add(titlebar);
+
+			RenderedTextBlock text = PixelScene.renderTextBlock(6);
+			text.text(article.summary, width);
+			text.setPos(titlebar.left(), titlebar.bottom() + 2 * GAP);
+
+			while (PixelScene.landscape()
+					&& text.bottom() > (PixelScene.MIN_HEIGHT_L - 10)
+					&& width < 220) {
+				width += 20;
+				titlebar.setRect(0, 0, width, 0);
+				text.setPos( titlebar.left(), titlebar.bottom() + 2*GAP );
+				text.maxWidth(width);
+
+				titlebar.setSize(width, titlebar.height());
+				text.setPos(titlebar.left(), titlebar.bottom() + 2 * GAP);
+			}
+			Component comp = new Component();
+			comp.add(text);
+			text.setPos(0, GAP);
+			comp.setSize(text.width(), text.height() + GAP * 2);
+			resize(width, (int) Math.min((int) comp.bottom() + 2 + titlebar.height() + GAP, maxHeight()));
+
+			add(sp = new ScrollPane(comp));
+			sp.setRect(titlebar.left(), titlebar.bottom() + GAP, comp.width(), Math.min((int) comp.bottom() + 2, maxHeight() - titlebar.bottom() - GAP));
 		}
 
 

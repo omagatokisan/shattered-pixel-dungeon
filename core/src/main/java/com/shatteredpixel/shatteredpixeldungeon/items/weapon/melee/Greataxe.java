@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,12 +30,16 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
 
 public class Greataxe extends MeleeWeapon {
 
@@ -40,18 +47,19 @@ public class Greataxe extends MeleeWeapon {
 		image = ItemSpriteSheet.GREATAXE;
 		hitSound = Assets.Sounds.HIT_SLASH;
 		hitSoundPitch = 1f;
+        defaultAction = AC_THROW;
 
-		tier = 5;
+		internalTier = tier = 5;
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  5*(tier+4) +    //45 base, up from 30
-				lvl*(tier+1);   //scaling unchanged
+	public long max(long lvl) {
+		return  7*(tier()+4) +    //63 base, up from 36
+				lvl*(tier()+2);   //+7
 	}
 
 	@Override
-	public int STRReq(int lvl) {
+	public int STRReq(long lvl) {
 		int req = STRReq(tier+1, lvl); //20 base strength req, up from 18
 		if (masteryPotionBonus){
 			req -= 2;
@@ -59,6 +67,29 @@ public class Greataxe extends MeleeWeapon {
 		return req;
 	}
 
+    @Override
+    protected void onThrow(int cell) {
+        super.onThrow(cell);
+        int enemyCount = 0;
+        for (int i : PathFinder.NEIGHBOURS9){
+
+            if (!Dungeon.level.solid[cell + i]
+                    && !Dungeon.level.pit[cell + i]
+                    && Actor.findChar(cell + i) != null
+                    && Actor.findChar(cell + i).alignment == Char.Alignment.ENEMY) {
+                KindOfWeapon equipped = Dungeon.hero.belongings.weapon;
+                Dungeon.hero.belongings.weapon = this;
+                boolean hit = Dungeon.hero.attack( Actor.findChar(cell + i) );
+                Invisibility.dispel();
+
+                Dungeon.hero.belongings.weapon = equipped;
+                enemyCount++;
+
+                CellEmitter.get(cell + i).burst(Speck.factory(Speck.SCREAM), 2);
+            }
+        }
+        Dungeon.hero.spendAndNext( delayFactor(Dungeon.hero) );
+    }
 	@Override
 	public String targetingPrompt() {
 		return Messages.get(this, "prompt");
@@ -96,7 +127,7 @@ public class Greataxe extends MeleeWeapon {
 				AttackIndicator.target(enemy);
 
 				//+(15+(2*lvl)) damage, roughly +60% base damage, +55% scaling
-				int dmgBoost = augment.damageFactor(15 + 2*buffedLvl());
+				long dmgBoost = augment.damageFactor(15 + 2*buffedLvl());
 
 				if (hero.attack(enemy, 1, dmgBoost, Char.INFINITE_ACCURACY)){
 					Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
@@ -116,7 +147,7 @@ public class Greataxe extends MeleeWeapon {
 
 	@Override
 	public String abilityInfo() {
-		int dmgBoost = levelKnown ? 15 + 2*buffedLvl() : 15;
+		long dmgBoost = levelKnown ? 15 + 2*buffedLvl() : 15;
 		if (levelKnown){
 			return Messages.get(this, "ability_desc", augment.damageFactor(min()+dmgBoost), augment.damageFactor(max()+dmgBoost));
 		} else {
@@ -124,8 +155,8 @@ public class Greataxe extends MeleeWeapon {
 		}
 	}
 
-	public String upgradeAbilityStat(int level){
-		int dmgBoost = 15 + 2*level;
+	public String upgradeAbilityStat(long level){
+		long dmgBoost = 15 + 2*level;
 		return augment.damageFactor(min(level)+dmgBoost) + "-" + augment.damageFactor(max(level)+dmgBoost);
 	}
 }

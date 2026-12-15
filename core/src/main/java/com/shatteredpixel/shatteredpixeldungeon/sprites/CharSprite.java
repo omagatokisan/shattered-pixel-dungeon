@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,17 +27,9 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.effects.DarkBlock;
-import com.shatteredpixel.shatteredpixeldungeon.effects.EmoIcon;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
-import com.shatteredpixel.shatteredpixeldungeon.effects.GlowBlock;
-import com.shatteredpixel.shatteredpixeldungeon.effects.IceBlock;
-import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TorchHalo;
+import com.shatteredpixel.shatteredpixeldungeon.effects.*;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.HolyExpParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SnowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -58,7 +53,6 @@ import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
 import java.nio.Buffer;
-import java.util.HashSet;
 
 public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip.Listener {
 	
@@ -83,12 +77,11 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected float shadowHeight    = 0.25f;
 	protected float shadowOffset    = 0.25f;
 
-	public boolean visibleOutOfFFOV = false;
-
 	public enum State {
-		BURNING, LEVITATING, INVISIBLE, PARALYSED, FROZEN, ILLUMINATED, CHILLED, DARKENED, MARKED, HEALING, SHIELDED, HEARTS, GLOWING, AURA
+		BURNING, LEVITATING, INVISIBLE, PARALYSED, FROZEN, ILLUMINATED, CHILLED, DARKENED, MARKED, HEALING, SHIELDED, RAGESHIELDED, HEARTS, LONGSWORD
 	}
-	
+	private int stunStates = 0;
+
 	protected Animation idle;
 	protected Animation run;
 	protected Animation attack;
@@ -106,15 +99,16 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected Emitter levitation;
 	protected Emitter healing;
 	protected Emitter hearts;
-	
+	protected Emitter holyexp;
+
 	protected IceBlock iceBlock;
 	protected DarkBlock darkBlock;
-	protected GlowBlock glowBlock;
 	protected TorchHalo light;
 	protected ShieldHalo shield;
 	protected AlphaTweener invisible;
+	protected RageHalo rageShield;
 	protected Flare aura;
-	
+
 	protected EmoIcon emo;
 	protected CharHealthIndicator health;
 
@@ -137,7 +131,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	
 	@Override
 	public void play(Animation anim) {
-		//Shouldn't interrupt the dying animation
+		//Shouldn't interrupt the dieing animation
 		if (curAnim == null || curAnim != die) {
 			super.play(anim);
 		}
@@ -175,7 +169,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 	//used for just updating a sprite based on a given character, not linking them or placing in the game
 	public void linkVisuals( Char ch ){
-		//do nothing by default
+		//do nothin by default
 	}
 	
 	public PointF worldToCamera( int cell ) {
@@ -203,9 +197,8 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			}
 			float x = destinationCenter().x;
 			float y = destinationCenter().y - height()/2f;
-			int pos = DungeonTilemap.worldToTile(x, y + height(), Dungeon.level.width());
 			if (ch != null) {
-				FloatingText.show( x, y, pos, text, color, icon, true );
+				FloatingText.show( x, y, ch.pos, text, color, icon, true );
 			} else {
 				FloatingText.show( x, y, -1, text, color, icon, true );
 			}
@@ -227,7 +220,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 		isMoving = true;
 		
-		if (visible && Dungeon.level.water[from] && ch != null && !ch.flying) {
+		if (visible && Dungeon.level.water[from] && !ch.flying) {
 			GameScene.ripple( from );
 		}
 
@@ -252,35 +245,52 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			motion.stop(false);
 		}
 	}
-	
+
+	// putting animation changes in here will guarentee that each gets to play, but the default is that they override each other.
+	// didn't expect to have to rewrite this in order to get what I want...
+	// set is used to emulate current behavior vs the delayed behavior.
+	// note that doing this also overrides auto-ending so you might want to deal with that.
+	public void doAfterAnim(Callback callback) { doAfterAnim(callback,false); }
+	protected void doAfterAnim(Callback callback, boolean set) {
+		if(animCallback != null) { // which means something is playing
+			Callback curCallback = animCallback;
+			animCallback = () -> { // this allows me to effectively stack callbacks while keeping sequence of events intact.
+				curCallback.call();
+				callback.call();
+			};
+		}
+		else if (set) animCallback = callback; // this is the internal behavior.
+		else callback.call(); // this is the public behavior.
+	}
+
 	public void attack( int cell ) {
 		attack( cell, null );
 	}
-	
+
 	public synchronized void attack( int cell, Callback callback ) {
 		animCallback = callback;
 		turnTo( ch.pos, cell );
-		play( attack );
+		play(attack);
 	}
-	
+
 	public void operate( int cell ) {
 		operate( cell, null );
 	}
-	
+
 	public synchronized void operate( int cell, Callback callback ) {
 		animCallback = callback;
 		turnTo( ch.pos, cell );
-		play( operate );
+		play(operate);
 	}
-	
+
 	public void zap( int cell ) {
 		zap( cell, null );
 	}
-	
+
 	public synchronized void zap( int cell, Callback callback ) {
 		animCallback = callback;
 		turnTo( ch.pos, cell );
-		play( zap );
+		play(zap);
 	}
 	
 	public void turnTo( int from, int to ) {
@@ -310,7 +320,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 	public void die() {
 		sleeping = false;
-		processStateRemoval( State.PARALYSED );
+		remove( State.PARALYSED );
 		play( die );
 
 		hideEmo();
@@ -343,6 +353,10 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			Splash.at( center(), color, n );
 		}
 	}
+
+	public void bloodBurstA( PointF from, long damage ) {
+		bloodBurstA(from, (int)Math.min(Integer.MAX_VALUE, damage));
+	}
 	
 	public void bloodBurstA( PointF from, int damage ) {
 		if (visible) {
@@ -360,137 +374,89 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		ra = ba = ga = 1f;
 		flashTime = FLASH_INTERVAL;
 	}
-
-	private final HashSet<State> stateAdditions = new HashSet<>();
-
+	
 	public void add( State state ) {
-		//instant as it just changes an animation property that will get read later
-		if (state == State.PARALYSED){
-			paused = true;
-		} else {
-			synchronized (State.class) {
-				stateRemovals.remove(state);
-				stateAdditions.add(state);
-			}
-		}
-	}
-
-	private int auraColor = 0;
-	private int auraRays = 0;
-
-	//Aura needs color and ray count data too
-	public void aura( int color, int nRays ){
-		add(State.AURA);
-		auraColor = color;
-		auraRays = nRays;
-	}
-
-	protected synchronized void processStateAddition( State state ) {
 		switch (state) {
 			case BURNING:
-				if (burning != null) burning.on = false;
 				burning = emitter();
-				burning.pour(FlameParticle.FACTORY, 0.06f);
+				burning.pour( FlameParticle.FACTORY, 0.06f );
 				if (visible) {
-					Sample.INSTANCE.play(Assets.Sounds.BURNING);
+					Sample.INSTANCE.play( Assets.Sounds.BURNING );
+				}
+				break;
+			case LONGSWORD:
+				holyexp = emitter();
+				holyexp.pour( HolyExpParticle.FACTORY, 0.0575f );
+				if (visible) {
+					Sample.INSTANCE.play( Assets.Sounds.BURNING );
 				}
 				break;
 			case LEVITATING:
-				if (levitation != null) levitation.on = false;
 				levitation = emitter();
-				levitation.pour(Speck.factory(Speck.JET), 0.02f);
+				levitation.pour( Speck.factory( Speck.JET ), 0.02f );
 				break;
 			case INVISIBLE:
-				if (invisible != null) invisible.killAndErase();
-				invisible = new AlphaTweener(this, 0.4f, 0.4f);
-				if (parent != null) {
+				if (invisible != null) {
+					invisible.killAndErase();
+				}
+				invisible = new AlphaTweener( this, 0.4f, 0.4f );
+				if (parent != null){
 					parent.add(invisible);
 				} else
-					alpha(0.4f);
+					alpha( 0.4f );
 				break;
 			case PARALYSED:
 				paused = true;
 				break;
 			case FROZEN:
-				if (iceBlock != null) iceBlock.killAndErase();
-				iceBlock = IceBlock.freeze(this);
+				iceBlock = IceBlock.freeze( this );
 				break;
 			case ILLUMINATED:
-				if (light != null) light.putOut();
-				GameScene.effect(light = new TorchHalo(this));
+				GameScene.effect( light = new TorchHalo( this ) );
 				break;
 			case CHILLED:
-				if (chilled != null) chilled.on = false;
 				chilled = emitter();
 				chilled.pour(SnowParticle.FACTORY, 0.1f);
 				break;
 			case DARKENED:
-				if (darkBlock != null) darkBlock.killAndErase();
-				darkBlock = DarkBlock.darken(this);
+				darkBlock = DarkBlock.darken( this );
 				break;
 			case MARKED:
-				if (marked != null) marked.on = false;
 				marked = emitter();
 				marked.pour(ShadowParticle.UP, 0.1f);
 				break;
 			case HEALING:
-				if (healing != null) healing.on = false;
 				healing = emitter();
 				healing.pour(Speck.factory(Speck.HEALING), 0.5f);
 				break;
 			case SHIELDED:
-				if (shield != null) shield.killAndErase();
+				if (shield != null) {
+					shield.killAndErase();
+				}
 				GameScene.effect(shield = new ShieldHalo(this));
 				break;
+            case RAGESHIELDED:
+                GameScene.effect( rageShield = new RageHalo( this ));
+                break;
 			case HEARTS:
-				if (hearts != null) hearts.on = false;
 				hearts = emitter();
 				hearts.pour(Speck.factory(Speck.HEART), 0.5f);
 				break;
-			case GLOWING:
-				if (glowBlock != null) glowBlock.killAndErase();
-				glowBlock = GlowBlock.lighten(this);
-				break;
-			case AURA:
-				if (aura != null)   aura.killAndErase();
-				float size = Math.max(width(), height());
-				size = Math.max(size+4, 16);
-				aura = new Flare(auraRays, size);
-				aura.angularSpeed = 90;
-				aura.color(auraColor, true);
-				aura.visible = visible;
-
-				if (parent != null) {
-					aura.show(this, 0);
-				}
-				break;
 		}
 	}
-
-	private final HashSet<State> stateRemovals = new HashSet<>();
-
+	
 	public void remove( State state ) {
-		//instant as it just changes an animation property that will get read later
-		if (state == State.PARALYSED){
-			paused = false;
-		} else {
-			synchronized (State.class) {
-				stateAdditions.remove(state);
-				stateRemovals.add(state);
-			}
-		}
-	}
-
-	public void clearAura(){
-		remove(State.AURA);
-	}
-
-	protected synchronized void processStateRemoval( State state ) {
 		switch (state) {
 			case BURNING:
 				if (burning != null) {
 					burning.on = false;
 					burning = null;
+				}
+				break;
+			case LONGSWORD:
+				if (holyexp != null) {
+					holyexp.on = false;
+					holyexp = null;
 				}
 				break;
 			case LEVITATING:
@@ -504,7 +470,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 					invisible.killAndErase();
 					invisible = null;
 				}
-				alpha(1f);
+				alpha( 1f );
 				break;
 			case PARALYSED:
 				paused = false;
@@ -518,11 +484,10 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			case ILLUMINATED:
 				if (light != null) {
 					light.putOut();
-					light = null;
 				}
 				break;
 			case CHILLED:
-				if (chilled != null) {
+				if (chilled != null){
 					chilled.on = false;
 					chilled = null;
 				}
@@ -534,67 +499,72 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 				}
 				break;
 			case MARKED:
-				if (marked != null) {
+				if (marked != null){
 					marked.on = false;
 					marked = null;
 				}
 				break;
 			case HEALING:
-				if (healing != null) {
+				if (healing != null){
 					healing.on = false;
 					healing = null;
 				}
 				break;
 			case SHIELDED:
-				if (shield != null) {
+				if (shield != null){
 					shield.putOut();
 				}
 				break;
 			case HEARTS:
-				if (hearts != null) {
+				if (hearts != null){
 					hearts.on = false;
 					hearts = null;
 				}
 				break;
-			case GLOWING:
-				if (glowBlock != null){
-					glowBlock.darken();
-					glowBlock = null;
-				}
-				break;
-			case AURA:
-				if (aura != null){
-					aura.killAndErase();
-					aura = null;
-				}
-				break;
+            case RAGESHIELDED:
+                if (rageShield != null){
+                    rageShield.putOut();
+                }
+                break;
 		}
 	}
-	
+
+	public void aura( int color ){
+		if (aura != null){
+			aura.killAndErase();
+		}
+		float size = Math.max(width(), height());
+		size = Math.max(size+4, 16);
+		aura = new Flare(5, size);
+		aura.angularSpeed = 90;
+		aura.color(color, true);
+		aura.visible = visible;
+
+		if (parent != null) {
+			aura.show(this, 0);
+		}
+	}
+
+	public void clearAura(){
+		if (aura != null){
+			aura.killAndErase();
+			aura = null;
+		}
+	}
+
 	@Override
 	public void update() {
 		if (paused && ch != null && curAnim != null && !curAnim.looped && !finished){
 			listener.onComplete(curAnim);
 			finished = true;
 		}
-		
+
 		super.update();
-		
+
 		if (flashTime > 0 && (flashTime -= Game.elapsed) <= 0) {
 			resetColor();
 		}
-
-		synchronized (State.class) {
-			for (State s : stateAdditions) {
-				processStateAddition(s);
-			}
-			stateAdditions.clear();
-			for (State s : stateRemovals) {
-				processStateRemoval(s);
-			}
-			stateRemovals.clear();
-		}
-
+		
 		if (burning != null) {
 			burning.visible = visible;
 		}
@@ -604,36 +574,28 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		if (iceBlock != null) {
 			iceBlock.visible = visible;
 		}
-		if (light != null) {
-			light.visible = visible;
-		}
 		if (chilled != null) {
 			chilled.visible = visible;
-		}
-		if (darkBlock != null) {
-			darkBlock.visible = visible;
 		}
 		if (marked != null) {
 			marked.visible = visible;
 		}
-		if (healing != null) {
+		if (healing != null){
 			healing.visible = visible;
 		}
-		if (hearts != null) {
+		if (hearts != null){
 			hearts.visible = visible;
 		}
-		//shield fx updates its own visibility
-		if (aura != null) {
-			if (aura.parent == null) {
+		if (holyexp != null) {
+			holyexp.visible = visible;
+		}
+		if (aura != null){
+			if (aura.parent == null){
 				aura.show(this, 0);
 			}
 			aura.visible = visible;
 			aura.point(center());
 		}
-		if (glowBlock != null){
-			glowBlock.visible =visible;
-		}
-
 		if (sleeping) {
 			showSleep();
 		} else {
@@ -696,27 +658,6 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			}
 		}
 	}
-
-	public void showInvestigate() {
-		synchronized (EmoIcon.class) {
-			if (!(emo instanceof EmoIcon.Investigate)) {
-				if (emo != null) {
-					emo.killAndErase();
-				}
-				emo = new EmoIcon.Investigate(this);
-				emo.visible = visible;
-			}
-		}
-	}
-
-	public void hideInvestigate() {
-		synchronized (EmoIcon.class) {
-			if (emo instanceof EmoIcon.Investigate) {
-				emo.killAndErase();
-				emo = null;
-			}
-		}
-	}
 	
 	public void showLost() {
 		synchronized (EmoIcon.class) {
@@ -755,7 +696,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		hideEmo();
 		
 		for( State s : State.values()){
-			processStateRemoval(s);
+			remove(s);
 		}
 		
 		if (health != null){
@@ -791,7 +732,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 				dirty = false;
 			}
 
-			NoosaScript script = NoosaScript.get();
+			NoosaScript script = script();
 
 			texture.bind();
 
@@ -830,7 +771,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 				motion.killAndErase();
 				motion = null;
-				if (ch != null) ch.onMotionComplete();
+				ch.onMotionComplete();
 
 				GameScene.sortMobSprites();
 				notifyAll();

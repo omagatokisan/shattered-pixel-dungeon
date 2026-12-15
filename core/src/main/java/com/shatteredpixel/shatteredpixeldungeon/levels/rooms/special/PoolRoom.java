@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -111,25 +114,16 @@ public class PoolRoom extends SpecialRoom {
 		}
 
 		//1 floor set higher in probability, never cursed
-		switch (Random.Int(5)){
-			case 0: case 1: default:
-				prize = Generator.randomWeapon((Dungeon.depth / 5) + 1);
-				if (((Weapon)prize).hasCurseEnchant()){
-					((Weapon) prize).enchant(null);
-				}
-				break;
-			case 2:
-				prize = Generator.randomMissile((Dungeon.depth / 5) + 1);
-				if (((Weapon)prize).hasCurseEnchant()){
-					((Weapon) prize).enchant(null);
-				}
-				break;
-			case 3: case 4:
-				prize = Generator.randomArmor((Dungeon.depth / 5) + 1);
-				if (((Armor)prize).hasCurseGlyph()){
-					((Armor) prize).inscribe(null);
-				}
-				break;
+		if (Random.Int(2) == 0) {
+			prize = Generator.randomWeapon((Dungeon.depth / 5) + 1);
+			if (((Weapon)prize).hasCurseEnchant()){
+				((Weapon) prize).enchant(null);
+			}
+		} else {
+			prize = Generator.randomArmor((Dungeon.depth / 5) + 1);
+			if (((Armor)prize).hasCurseGlyph()){
+				((Armor) prize).inscribe(null);
+			}
 		}
 		prize.cursed = false;
 		prize.cursedKnown = true;

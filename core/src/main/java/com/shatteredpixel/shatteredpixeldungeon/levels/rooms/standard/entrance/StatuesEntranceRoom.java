@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,9 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StatuesRoom;
-import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet;
-import com.watabou.utils.Point;
-import com.watabou.utils.Rect;
+import com.watabou.utils.PathFinder;
 
 public class StatuesEntranceRoom extends StatuesRoom {
 
@@ -46,48 +44,19 @@ public class StatuesEntranceRoom extends StatuesRoom {
 	public void paint(Level level) {
 		super.paint(level);
 
-		int entrance = -1;
-		if (width() >= 11 || height() >= 11){
-			Point c = center();
-			entrance = level.pointToCell(c);
+		int entrance = level.pointToCell(center());
 
-			Carpet carpet = new Carpet();
-			Rect carpetRect = new Rect(c.x-1, c.y-1, c.x+1, c.y+1);
-			if (width()%2 == 0){
-				if (c.x < (left+right)/2f){
-					carpetRect.right++;
-				} else {
-					carpetRect.left--;
-				}
-			}
-			if (height()%2 == 0){
-				if (c.y < (top+bottom)/2f){
-					carpetRect.bottom++;
-				} else {
-					carpetRect.top--;
-				}
-			}
+		if (width() <= 10 && height()<= 10){
+			Painter.fill(level, this, 3, Terrain.EMPTY_SP);
+		}
 
-			for (Point p : carpetRect.getPoints()){
-				if (level.map[level.pointToCell(p)] != Terrain.STATUE ){
-					Painter.set(level, p, Terrain.EMPTY_DECO);
-				}
-			}
-
-			carpet.setRect(carpetRect.left, carpetRect.top, carpetRect.width()+1, carpetRect.height()+1);
-			carpet.overrideTile(entrance, level, Carpet.CITY_ENTRANCE);
-			level.customTiles.add(0, carpet); //so other carpets are on top of it
-		} else {
-			//already have an entrance placed in this case
-			for ( Point p : getPoints()){
-				if (level.map[level.pointToCell(p)] == Terrain.ENTRANCE){
-					entrance = level.pointToCell(p);
-					break;
-				}
+		for (int i : PathFinder.NEIGHBOURS8){
+			if (level.map[entrance + i] != Terrain.STATUE_SP) {
+				Painter.set(level, entrance + i, Terrain.EMPTY_SP);
 			}
 		}
 
-		Painter.set( level, entrance, Terrain.ENTRANCE );
+		Painter.set( level, entrance, Terrain.ENTRANCE_SP );
 		level.transitions.add(new LevelTransition(level, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
 
 	}

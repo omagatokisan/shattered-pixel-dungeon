@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,25 +37,19 @@ public class Bolas extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT;
 		hitSoundPitch = 1f;
 		
-		tier = 3;
+		internalTier = tier = 3;
 		baseUses = 5;
-	}
-
-	@Override
-	public int min(int lvl) {
-		return  2 * (tier-1) +                  //4 base, down from 6
-				0*lvl;                          //0 scaling, down from 1
-	}
-
-	@Override
-	public int max(int lvl) {
-		return  3 * tier +                      //9 base, down from 15
-				(tier-1)*lvl;                   //2 scaling, down from 3
 	}
 	
 	@Override
-	public int proc( Char attacker, Char defender, int damage ) {
-		Buff.prolong( defender, Cripple.class, Cripple.DURATION/2 );
+	public long max(long lvl) {
+		return  5L * tier() +                      //9 base, down from 15
+				(tier == 1 ? 3*lvl : tier()*lvl*2); //scaling unchanged
+	}
+	
+	@Override
+	public long proc( Char attacker, Char defender, long damage ) {
+		Buff.prolong( defender, Cripple.class, Cripple.DURATION );
 		return super.proc( attacker, defender, damage );
 	}
 }

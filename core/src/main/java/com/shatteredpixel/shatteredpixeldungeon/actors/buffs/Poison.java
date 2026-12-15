@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,9 +36,9 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 
-public class Poison extends Buff implements Hero.Doom, Buff.DOTbuff {
+public class Poison extends Buff implements Hero.Doom {
 	
-	protected float left;
+	protected double left;
 	
 	private static final String LEFT	= "left";
 
@@ -54,21 +57,15 @@ public class Poison extends Buff implements Hero.Doom, Buff.DOTbuff {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
-		left = bundle.getFloat( LEFT );
+		left = bundle.getDouble( LEFT );
 	}
 	
-	public void set( float duration ) {
+	public void set( double duration ) {
 		this.left = Math.max(duration, left);
-		if (target != null) target.needsIncomingDOTUpdate = true;
 	}
 
-	public void extend( float duration ) {
+	public void extend( double duration ) {
 		this.left += duration;
-		if (target != null) target.needsIncomingDOTUpdate = true;
-	}
-
-	public void delay( float turns ){
-		spend(turns);
 	}
 	
 	@Override
@@ -82,7 +79,7 @@ public class Poison extends Buff implements Hero.Doom, Buff.DOTbuff {
 	}
 
 	public String iconTextDisplay(){
-		return Integer.toString((int) left);
+		return Long.toString((long) left);
 	}
 
 	@Override
@@ -100,25 +97,15 @@ public class Poison extends Buff implements Hero.Doom, Buff.DOTbuff {
 	}
 
 	@Override
-	public void detach() {
-		target.needsIncomingDOTUpdate = true;
-		super.detach();
-	}
-
-	@Override
 	public boolean act() {
 		if (target.isAlive()) {
-
-			// effectively reduces dmg by 1 for every 3 duration
-			// 1, 1, 2, 2, 2, 3, 3, 3, 4
-			// 1, 1, 1, 2, 2, 2, 3, 3, 3
-			target.damage( (int)((left-1) / 3) + 1, this );
+			
+			target.damage( (long) (left / 3) + 1, this );
 			spend( TICK );
 			
 			if ((left -= TICK) <= 0) {
 				detach();
 			}
-			target.needsIncomingDOTUpdate = true;
 			
 		} else {
 			
@@ -127,15 +114,6 @@ public class Poison extends Buff implements Hero.Doom, Buff.DOTbuff {
 		}
 		
 		return true;
-	}
-
-	@Override
-	public int totalIncomingDMG() {
-		int total = 0;
-		for (int i = (int)Math.ceil(left); i > 0; i--){
-			total += i/3 + 1;
-		}
-		return total;
 	}
 
 	@Override

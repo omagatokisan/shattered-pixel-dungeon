@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -46,7 +49,24 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 public class Eye extends Mob {
-	
+
+	public static int experience(){
+		switch (Dungeon.cycle){
+			case 0: default:
+				return 13;
+			case 1:
+				return 93;
+			case 2:
+				return 780;
+			case 3:
+				return 18000;
+			case 4:
+				return 6000000;
+			case 5:
+				return 320000000;
+		}
+	}
+
 	{
 		spriteClass = EyeSprite.class;
 		
@@ -54,7 +74,7 @@ public class Eye extends Mob {
 		defenseSkill = 20;
 		viewDistance = Light.DISTANCE;
 		
-		EXP = 13;
+		EXP = experience();
 		maxLvl = 26;
 		
 		flying = true;
@@ -65,21 +85,64 @@ public class Eye extends Mob {
 		lootChance = 1f;
 
 		properties.add(Property.DEMONIC);
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 1093;
+                defenseSkill = 85;
+                break;
+            case 2:
+                HP = HT = 18965;
+                defenseSkill = 280;
+                break;
+            case 3:
+                HP = HT = 750000;
+                defenseSkill = 900;
+                break;
+            case 4:
+                HP = HT = 290000000;
+                defenseSkill = 14000;
+                break;
+			case 5:
+				HP = HT = 6500000000L;
+				defenseSkill = 135000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(20, 30);
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(86, 106);
+            case 2: return Dungeon.NormalLongRange(360, 487);
+            case 3: return Dungeon.NormalLongRange(2600, 3641);
+            case 4: return Dungeon.NormalLongRange(179000, 290000);
+			case 5: return Dungeon.NormalLongRange(5750000, 9000000);
+        }
+		return Dungeon.NormalLongRange(20, 30);
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 143;
+            case 2: return 450;
+            case 3: return 1100;
+            case 4: return 16000;
+			case 5: return 210000;
+        }
 		return 30;
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 10);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(40, 74);
+            case 2: return Dungeon.NormalLongRange(178, 334);
+            case 3: return Dungeon.NormalLongRange(1750, 2800);
+            case 4: return Dungeon.NormalLongRange(200000, 300000);
+			case 5: return Dungeon.NormalLongRange(6000000, 12500000);
+        }
+		return Dungeon.NormalLongRange(0, 10);
 	}
 	
 	private Ballistica beam;
@@ -150,7 +213,7 @@ public class Eye extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(long dmg, Object src) {
 		if (beamCharged) dmg /= 4;
 		super.damage(dmg, src);
 	}
@@ -160,7 +223,7 @@ public class Eye extends Mob {
 		flying = false;
 		super.die(cause);
 	}
-	
+
 	//used so resistances can differentiate between melee and magical attacks
 	public static class DeathGaze{}
 
@@ -190,10 +253,16 @@ public class Eye extends Mob {
 			}
 
 			if (hit( this, ch, true )) {
-				int dmg = Random.NormalIntRange( 30, 50 );
+                long dmg = Dungeon.NormalLongRange(30, 50);
+                switch (Dungeon.cycle){
+                    case 1: dmg = Dungeon.NormalLongRange(168, 231); break;
+                    case 2: dmg = Dungeon.NormalLongRange(510, 824); break;
+                    case 3: dmg = Dungeon.NormalLongRange(3750, 5200); break;
+                    case 4: dmg = Dungeon.NormalLongRange(200000, 560000); break;
+					case 5: dmg = Dungeon.NormalLongRange(8000000, 12500000); break;
+                }
 				dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-
-				ch.damage( dmg, new DeathGaze() );
+                ch.damage(dmg, new DeathGaze() );
 
 				if (Dungeon.level.heroFOV[pos]) {
 					ch.sprite.flash();

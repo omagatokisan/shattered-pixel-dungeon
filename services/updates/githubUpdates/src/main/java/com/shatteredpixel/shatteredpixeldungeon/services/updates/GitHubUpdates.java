@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -28,10 +31,9 @@ import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.DeviceCompat;
 
+import javax.net.ssl.SSLProtocolException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import javax.net.ssl.SSLProtocolException;
 
 public class GitHubUpdates extends UpdateService {
 
@@ -60,7 +62,7 @@ public class GitHubUpdates extends UpdateService {
 		}
 
 		Net.HttpRequest httpGet = new Net.HttpRequest(Net.HttpMethods.GET);
-		httpGet.setUrl("https://api.github.com/repos/00-Evan/shattered-pixel-dungeon/releases");
+		httpGet.setUrl("https://api.github.com/repos/TrashboxBobylev/Experienced-Pixel-Dungeon-Redone/releases");
 		httpGet.setHeader("Accept", "application/vnd.github.v3+json");
 
 		Gdx.net.sendHttpRequest(httpGet, new Net.HttpResponseListener() {
@@ -82,11 +84,11 @@ public class GitHubUpdates extends UpdateService {
 								continue;
 
 							// or that are betas when we haven't opted in
-							} else if (!includeBetas && b.getBoolean("prerelease")){
+							} else if (!includeBetas && !b.getBoolean("prerelease")){
 								continue;
 
 							// or that aren't compatible
-							} else if (DeviceCompat.isAndroid()){
+							} else if (DeviceCompat.isDesktop()){
 								Matcher minAndroid = minAndroidPattern.matcher(b.getString("body"));
 								if (minAndroid.find() && DeviceCompat.getPlatformVersion() < Integer.parseInt(minAndroid.group(1))){
 									continue;

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,57 +43,57 @@ public class RoundShield extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT;
 		hitSoundPitch = 1f;
 
-		tier = 3;
+		internalTier = tier = 3;
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  Math.round(3f*(tier+1)) +   //12 base, down from 20
-				lvl*(tier-1);               //+2 per level, down from +4
+	public long max(long lvl) {
+		return  Math.round(3.5d*(tier()+1)) +     //14 base, down from 24
+				lvl*(tier());                   //+3 per level, down from +5
 	}
 
 	@Override
-	public int defenseFactor( Char owner ) {
+	public long defenseFactor( Char owner ) {
 		return DRMax();
 	}
 
-	public int DRMax(){
+	public long DRMax(){
 		return DRMax(buffedLvl());
 	}
 
 	//4 extra defence, plus 1 per level
-	public int DRMax(int lvl){
-		return 4 + lvl;
+	public long DRMax(long lvl){
+		return (tier()+1)+(tier()-1)*lvl;
 	}
 	
 	public String statsInfo(){
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", 4+buffedLvl());
+			return Messages.get(this, "stats_desc", (tier()+1)+(tier()-1)*buffedLvl());
 		} else {
-			return Messages.get(this, "typical_stats_desc", 4);
+			return Messages.get(this, "typical_stats_desc", (tier()+1));
 		}
 	}
 
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
-		RoundShield.guardAbility(hero, 5+buffedLvl(), this);
+		RoundShield.guardAbility(hero, 5+buffedLvl()/200, this);
 	}
 
 	@Override
 	public String abilityInfo() {
 		if (levelKnown){
-			return Messages.get(this, "ability_desc", 5+buffedLvl());
+			return Messages.get(this, "ability_desc", 5+buffedLvl()/200);
 		} else {
 			return Messages.get(this, "typical_ability_desc", 5);
 		}
 	}
 
 	@Override
-	public String upgradeAbilityStat(int level) {
-		return Integer.toString(5 + level);
+	public String upgradeAbilityStat(long level) {
+		return Long.toString(5 + level);
 	}
 
-	public static void guardAbility(Hero hero, int duration, MeleeWeapon wep){
+	public static void guardAbility(Hero hero, long duration, MeleeWeapon wep){
 		wep.beforeAbilityUsed(hero, null);
 		Buff.prolong(hero, GuardTracker.class, duration).hasBlocked = false;
 		hero.sprite.operate(hero.pos);
@@ -131,13 +134,13 @@ public class RoundShield extends MeleeWeapon {
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
-			bundle.put(BLOCKED, hasBlocked);
+			hasBlocked = bundle.getBoolean(BLOCKED);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			hasBlocked = bundle.getBoolean(BLOCKED);
+			bundle.put(BLOCKED, hasBlocked);
 		}
 	}
 }

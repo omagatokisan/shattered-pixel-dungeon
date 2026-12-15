@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
@@ -36,10 +40,10 @@ import com.watabou.utils.Bundle;
 public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 
 	public int object = 0;
-	public float percentDmgBonus = 0;
+	public int level = 0;
 
 	private static final String OBJECT    = "object";
-	private static final String BONUS    = "bonus";
+	private static final String LEVEL    = "level";
 
 	public static final float DURATION = 4f;
 
@@ -47,15 +51,17 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 		type = buffType.POSITIVE;
 	}
 
-	public void set(int object, float bonus){
+	public void set(int object, int level){
 		this.object = object;
-		this.percentDmgBonus = bonus;
-		SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
-		if (bow != null) {
-			ActionIndicator.setAction(this);
-		}
+		this.level = level;
 	}
 
+	@Override
+	public boolean attachTo(Char target) {
+		ActionIndicator.setAction(this);
+		return super.attachTo(target);
+	}
+	
 	@Override
 	public void detach() {
 		super.detach();
@@ -66,14 +72,14 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( OBJECT, object );
-		bundle.put( BONUS, percentDmgBonus );
+		bundle.put( LEVEL, level );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		object = bundle.getInt( OBJECT );
-		percentDmgBonus = bundle.getFloat( BONUS );
+		level = bundle.getInt( LEVEL );
 	}
 
 	@Override
@@ -131,8 +137,10 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 		if (cell == -1) return;
 		
 		bow.sniperSpecial = true;
-		bow.sniperSpecialBonusDamage = percentDmgBonus;
-		
+		Buff.detach(target, Preparation.class);
+		if (Dungeon.hero.subClass == HeroSubClass.SNIPER)
+			bow.sniperSpecialBonusDamage = level*0.33f;
+
 		arrow.cast(hero, cell);
 		detach();
 		

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,21 +24,19 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.fishingrods.FishingRod;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.MagicalInfusion;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatshield;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -52,37 +50,44 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Reflection;
 
 public class WndUpgrade extends Window {
 
-	private static final int WIDTH = 120;
+	private static final int WIDTH = 180;
 
-	private static final float COL_1 = WIDTH/4f;
-	private static final float COL_2 = 5*WIDTH/8f;
-	private static final float COL_3 = 7*WIDTH/8f;
+	private static final float COL_1 = WIDTH/6f;
+	private static final float COL_2 = 3*WIDTH/6f;
+	private static final float COL_3 = 5*WIDTH/6f;
 
 	private static final int GAP	= 2;
 	private static final int ITEMSLOT_SIZE = 18;
 
 	private Item upgrader;
 	private boolean force;
+	private long amount;
 
 	private RedButton btnUpgrade;
 	private RedButton btnCancel;
 
 	public WndUpgrade( Item upgrader, Item toUpgrade, boolean force){
+		this(upgrader, toUpgrade, force, 1);
+	}
+
+	public WndUpgrade( Item upgrader, Item toUpgrade, boolean force, long amount){
 
 		this.upgrader = upgrader;
 		this.force = force;
+		this.amount = amount;
 
 		IconTitle title = new IconTitle( new ItemSprite(upgrader), Messages.get(this, "title") );
 
 		title.setRect(0, 0, WIDTH, 0);
 		add(title);
 
-		int quantity = upgrader.quantity();
+		long quantity = Math.max(amount, upgrader.quantity());
 		Item moreUpgradeItem = Dungeon.hero.belongings.getItem(upgrader.getClass());
 
 		if (moreUpgradeItem != null && moreUpgradeItem != upgrader){
@@ -101,8 +106,8 @@ public class WndUpgrade extends Window {
 
 		// *** Computing current and next level to display ***
 
-		int levelFrom = toUpgrade.isIdentified() ? toUpgrade.level() : 0;
-		int levelTo = levelFrom + 1;
+		long levelFrom = toUpgrade.isIdentified() ? toUpgrade.level() : 0;
+		long levelTo = levelFrom + amount;
 
 		if (toUpgrade instanceof Wand && ((Wand) toUpgrade).resinBonus > 0){
 			levelTo--;
@@ -113,7 +118,7 @@ public class WndUpgrade extends Window {
 				|| (toUpgrade instanceof Wand && ((Wand) toUpgrade).curseInfusionBonus);
 
 		if (curseInfused){
-			if (toUpgrade.trueLevel()/6 < (toUpgrade.trueLevel()+1)/6){
+			if (toUpgrade.trueLevel()/6 < (toUpgrade.trueLevel()+amount)/6){
 				//new level bracket for curse infusion bonus
 				levelTo++;
 			}
@@ -183,11 +188,13 @@ public class WndUpgrade extends Window {
 			t2.hardlight(ItemSlot.UPGRADED);
 		}
 		t1.measure();
+		scaleDown(t1, 0.012f*(63 - Long.numberOfLeadingZeros(levelFrom)));
 		t1.x = COL_2 + ITEMSLOT_SIZE/2f - t1.width();
 		t1.y = bg1.y + ITEMSLOT_SIZE - t1.baseLine() - 1;
 		add(t1);
 
 		t2.measure();
+		scaleDown(t2, 0.012f*(63 - Long.numberOfLeadingZeros(levelTo)));
 		t2.x = COL_3 + ITEMSLOT_SIZE/2f - t2.width();
 		t2.y = bg2.y + ITEMSLOT_SIZE - t2.baseLine() - 1;
 		add(t2);
@@ -202,21 +209,6 @@ public class WndUpgrade extends Window {
 			bottom = fillFields(Messages.get(this, "damage"),
 					aug.damageFactor(((Weapon) toUpgrade).min(levelFrom)) + "-" + aug.damageFactor(((Weapon) toUpgrade).max(levelFrom)),
 					aug.damageFactor(((Weapon) toUpgrade).min(levelTo)) + "-" + aug.damageFactor(((Weapon) toUpgrade).max(levelTo)),
-					bottom);
-		}
-
-		if (toUpgrade instanceof Crossbow){
-			bottom = fillFields(Messages.get(this, "dart_damage"),
-					((Crossbow) toUpgrade).dartMin(levelFrom) + "-" + ((Crossbow) toUpgrade).dartMax(levelFrom),
-					((Crossbow) toUpgrade).dartMin(levelTo) + "-" + ((Crossbow) toUpgrade).dartMax(levelTo),
-					bottom);
-		}
-
-		//bleeding (tomahawk)
-		if (toUpgrade instanceof Tomahawk){
-			bottom = fillFields(Messages.get(this, "bleeding"),
-					Math.round(((Tomahawk) toUpgrade).minBleed(levelFrom)) + "-" + Math.round(((Tomahawk) toUpgrade).maxBleed(levelFrom)),
-					Math.round(((Tomahawk) toUpgrade).minBleed(levelTo)) + "-" + Math.round(((Tomahawk) toUpgrade).maxBleed(levelTo)),
 					bottom);
 		}
 
@@ -255,26 +247,32 @@ public class WndUpgrade extends Window {
 					bottom);
 		} else if (toUpgrade instanceof Armor) {
 			bottom = fillFields(Messages.get(this, "weight"),
-					Integer.toString((((Armor) toUpgrade).STRReq(levelFrom))),
-					Integer.toString((((Armor) toUpgrade).STRReq(levelTo))),
+					Long.toString((((Armor) toUpgrade).STRReq(levelFrom))),
+					Long.toString((((Armor) toUpgrade).STRReq(levelTo))),
+					bottom);
+		}
+
+		//fishing efficiency
+		if (toUpgrade instanceof FishingRod){
+			bottom = fillFields(Messages.get(toUpgrade, "upgrade_fishing_efficiency"),
+					((FishingRod) toUpgrade).upgradeStat1(levelFrom),
+					((FishingRod) toUpgrade).upgradeStat1(levelTo),
+					bottom);
+			bottom = fillFields(Messages.get(toUpgrade, "upgrade_fishing_fortune"),
+					((FishingRod) toUpgrade).upgradeStat2(levelFrom),
+					((FishingRod) toUpgrade).upgradeStat2(levelTo),
 					bottom);
 		}
 
 		//durability
 		if (toUpgrade instanceof MissileWeapon){
-			int uses1, uses2;
-			uses1 = (int) Math.ceil(100f / ((MissileWeapon) toUpgrade).durabilityPerUse(levelFrom));
-			uses2 = (int) Math.ceil(100f / ((MissileWeapon) toUpgrade).durabilityPerUse(levelTo));
+			//missile weapons are always IDed currently, so we always use true level
+			int uses1 = (int)Math.ceil(100f/((MissileWeapon) toUpgrade).durabilityPerUse());
+			int uses2 = (int)Math.ceil(300f/((MissileWeapon) toUpgrade).durabilityPerUse());
 			bottom = fillFields(Messages.get(this, "durability"),
-					uses1 > 100 ? "∞" : Integer.toString(uses1),
-					uses2 > 100 ? "∞" : Integer.toString(uses2),
+					uses1 >= 100 ? "∞" : Integer.toString(uses1),
+					uses2 >= 100 ? "∞" : Integer.toString(uses2),
 					bottom);
-
-			bottom = fillFields(Messages.get(this, "quantity"),
-					Integer.toString(toUpgrade.quantity()),
-					Integer.toString(((MissileWeapon) toUpgrade).defaultQuantity()),
-					bottom);
-
 		}
 
 		//we use a separate reference for wand properties so that mage's staff can include them
@@ -307,10 +305,10 @@ public class WndUpgrade extends Window {
 
 		//max charges
 		if (wand instanceof Wand){
-			int chargeboost = levelFrom + (toUpgrade instanceof MagesStaff ? 1 : 0);
+			long chargeboost = levelFrom + (toUpgrade instanceof MagesStaff ? 1 : 0);
 			bottom = fillFields(Messages.get(this, "charges"),
-					Integer.toString(Math.min(10, ((Wand) wand).initialCharges() + chargeboost)),
-					Integer.toString(Math.min(10, ((Wand) wand).initialCharges() + chargeboost + 1)),
+					Long.toString(((Wand) wand).initialCharges() + chargeboost),
+					Long.toString(((Wand) wand).initialCharges() + chargeboost + amount),
 					bottom);
 		}
 
@@ -341,13 +339,13 @@ public class WndUpgrade extends Window {
 		//visual separators for each column
 		ColorBlock sep = new ColorBlock(1, 1, 0xFF222222);
 		sep.size(1, bottom - message.bottom());
-		sep.x = WIDTH/2f;
+		sep.x = WIDTH/3f;
 		sep.y = message.bottom() + GAP;
 		add(sep);
 
 		sep = new ColorBlock(1, 1, 0xFF222222);
 		sep.size(1, bottom - message.bottom());
-		sep.x = 3*WIDTH/4f;
+		sep.x = 2*WIDTH/3f;
 		sep.y = message.bottom() + GAP;
 		add(sep);
 
@@ -373,12 +371,8 @@ public class WndUpgrade extends Window {
 					lossChance = Math.min(100, 10 * (int) Math.pow(2, levelFrom - 6));
 				} else {
 					lossChance = Math.min(100, 10 * (int) Math.pow(2, levelFrom - 4));
-					if (Dungeon.hero != null && Dungeon.hero.heroClass != HeroClass.WARRIOR && Dungeon.hero.hasTalent(Talent.RUNIC_TRANSFERENCE)){
-						if (levelFrom < 5+Dungeon.hero.pointsInTalent(Talent.RUNIC_TRANSFERENCE)){
-							lossChance = 0;
-						}
-					}
 				}
+				lossChance = -1;
 
 				if (lossChance >= 10) {
 					String warn;
@@ -404,7 +398,7 @@ public class WndUpgrade extends Window {
 					|| (toUpgrade instanceof Armor && ((Armor) toUpgrade).hasCurseGlyph()))
 					&& toUpgrade.cursedKnown) {
 
-				if (toUpgrade.cursed && (toUpgrade instanceof MeleeWeapon && ((Weapon) toUpgrade).hasCurseEnchant())
+				if (toUpgrade.cursed && (toUpgrade instanceof Weapon && ((Weapon) toUpgrade).hasCurseEnchant())
 						|| (toUpgrade instanceof Armor && ((Armor) toUpgrade).hasCurseGlyph())){
 					bottom = addMessage(Messages.get(this, "cursed_weaken"), CharSprite.POSITIVE, bottom);
 				} else {
@@ -422,10 +416,6 @@ public class WndUpgrade extends Window {
 			bottom = addMessage(Messages.get(this, "resin"), CharSprite.WARNING, bottom);
 		}
 
-		if (toUpgrade instanceof MissileWeapon && ((MissileWeapon) toUpgrade).extraThrownLeft){
-			bottom = addMessage(Messages.get(this, "thrown_dust"), CharSprite.WARNING, bottom);
-		}
-
 		// *** Buttons for confirming/cancelling ***
 
 		btnUpgrade = new RedButton(Messages.get(this, "upgrade")){
@@ -438,20 +428,25 @@ public class WndUpgrade extends Window {
 				Item upgraded = toUpgrade;
 				if (upgrader instanceof ScrollOfUpgrade){
 					((ScrollOfUpgrade) upgrader).readAnimation();
-					upgraded = ((ScrollOfUpgrade) upgrader).upgradeItem(toUpgrade);
+					upgraded = ((ScrollOfUpgrade) upgrader).upgradeItem(toUpgrade, amount);
 					Sample.INSTANCE.play( Assets.Sounds.READ );
 				} else if (upgrader instanceof MagicalInfusion){
 					((MagicalInfusion) upgrader).useAnimation();
 					upgraded = ((MagicalInfusion) upgrader).upgradeItem(toUpgrade);
 				}
 
-				if (!force) upgrader.detach(Dungeon.hero.belongings.backpack);
+				if (!force) {
+					if (upgrader.quantity() <= amount)
+						upgrader.detach(Dungeon.hero.belongings.backpack);
+					else
+						upgrader.quantity(upgrader.quantity()-amount);
+				}
 				Item moreUpgradeItem = Dungeon.hero.belongings.getItem(upgrader.getClass());
 
 				hide();
 
 				if (moreUpgradeItem != null && toUpgrade.isUpgradable()){
-					GameScene.show(new WndUpgrade(moreUpgradeItem, upgraded, false));
+					GameScene.show(new WndUpgrade(moreUpgradeItem, upgraded, false, Math.min(moreUpgradeItem.quantity(), amount)));
 				}
 			}
 		};
@@ -464,7 +459,7 @@ public class WndUpgrade extends Window {
 				super.onClick();
 				hide();
 				if (upgrader instanceof ScrollOfUpgrade) {
-					((ScrollOfUpgrade) upgrader).reShowSelector(force);
+					((ScrollOfUpgrade) upgrader).reShowSelector(force, amount > 1);
 				} else if (upgrader instanceof MagicalInfusion){
 					((MagicalInfusion)upgrader).reShowSelector();
 				}
@@ -497,42 +492,41 @@ public class WndUpgrade extends Window {
 	public void onBackPressed() {
 		super.onBackPressed();
 		if (upgrader instanceof ScrollOfUpgrade) {
-			((ScrollOfUpgrade) upgrader).reShowSelector(force);
+			((ScrollOfUpgrade) upgrader).reShowSelector(force, amount > 1);
 		} else if (upgrader instanceof MagicalInfusion){
 			((MagicalInfusion)upgrader).reShowSelector();
 		}
 	}
 
-	public WndBag.ItemSelector getItemSelector(){
-		if (upgrader instanceof ScrollOfUpgrade) {
-			return ((ScrollOfUpgrade) upgrader).getSelector(force);
-		} else if (upgrader instanceof MagicalInfusion){
-			return ((MagicalInfusion)upgrader).getSelector();
+	private static void scaleDown(Visual numberText, float scaling){
+		if (numberText.width > ITEMSLOT_SIZE){
+			numberText.scale.set(PixelScene.align(1f - scaling));
+		} else {
+			numberText.scale.set(1f);
 		}
-		return null;
 	}
 
 	private float fillFields(String title, String msg1, String msg2, float bottom){
 
 		//the ~ symbol is more commonly used in Chinese
-		if (Messages.lang() == Languages.CHI_SMPL || Messages.lang() == Languages.CHI_TRAD){
+		if (Messages.lang() == Languages.CHINESE){
 			msg1 = msg1.replace('-', '~');
 			msg2 = msg2.replace('-', '~');
 		}
 
-		RenderedTextBlock ttl = PixelScene.renderTextBlock(6);
+		RenderedTextBlock ttl = PixelScene.renderTextBlock(5);
 		ttl.align(RenderedTextBlock.CENTER_ALIGN);
 		ttl.text(title, WIDTH/2);
 		ttl.setPos(COL_1 - ttl.width() / 2f, bottom + GAP);
 		PixelScene.align(ttl);
 		add(ttl);
 
-		RenderedTextBlock m1 = PixelScene.renderTextBlock(msg1, 6);
+		RenderedTextBlock m1 = PixelScene.renderTextBlock(msg1, 5);
 		m1.setPos(COL_2 - m1.width() / 2f, ttl.top());
 		PixelScene.align(m1);
 		add(m1);
 
-		RenderedTextBlock m2 = PixelScene.renderTextBlock(msg2, 6);
+		RenderedTextBlock m2 = PixelScene.renderTextBlock(msg2, 5);
 		m2.setPos(COL_3 - m2.width() / 2f, ttl.top());
 		PixelScene.align(m2);
 		add(m2);

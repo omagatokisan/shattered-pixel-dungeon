@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,11 +30,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
@@ -40,11 +41,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Perks;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.WildMagic;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.DivineSense;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.GuidingLight;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -79,9 +78,9 @@ public abstract class Wand extends Item {
 
 	private static final float TIME_TO_ZAP	= 1f;
 	
-	public int maxCharges = initialCharges();
-	public int curCharges = maxCharges;
-	public float partialCharge = 0f;
+	public long maxCharges = initialCharges();
+	public long curCharges = maxCharges;
+	public double partialCharge = 0f;
 	
 	protected Charger charger;
 	
@@ -137,7 +136,7 @@ public abstract class Wand extends Item {
 
 	public abstract void onZap(Ballistica attack);
 
-	public abstract void onHit( MagesStaff staff, Char attacker, Char defender, int damage);
+	public abstract void onHit( MagesStaff staff, Char attacker, Char defender, long damage);
 
 	//not affected by enchantment proc chance changers
 	public static float procChanceMultiplier( Char attacker ){
@@ -178,14 +177,14 @@ public abstract class Wand extends Item {
 		}
 	}
 
-	public void gainCharge( float amt ){
+	public void gainCharge( double amt ){
 		gainCharge( amt, false );
 	}
 
-	public void gainCharge( float amt, boolean overcharge ){
+	public void gainCharge( double amt, boolean overcharge ){
 		partialCharge += amt;
 		while (partialCharge >= 1) {
-			if (overcharge) curCharges = Math.min(maxCharges+(int)amt, curCharges+1);
+			if (overcharge) curCharges = Math.min(maxCharges+(long)amt, curCharges+1);
 			else curCharges = Math.min(maxCharges, curCharges+1);
 			partialCharge--;
 			updateQuickslot();
@@ -202,44 +201,22 @@ public abstract class Wand extends Item {
 		charger.setScaleFactor( chargeScaleFactor );
 	}
 
-	protected void wandProc(Char target, int chargesUsed){
+	protected void wandProc(Char target, long chargesUsed){
 		wandProc(target, buffedLvl(), chargesUsed);
 	}
 
 	//TODO Consider externalizing char awareness buff
-	protected static void wandProc(Char target, int wandLevel, int chargesUsed){
-		if (Dungeon.hero.hasTalent(Talent.ARCANE_VISION)) {
-			int dur = 5 + 5*Dungeon.hero.pointsInTalent(Talent.ARCANE_VISION);
+	protected static void wandProc(Char target, long wandLevel, long chargesUsed){
+		if (Dungeon.hero.heroClass == HeroClass.MAGE) {
+			int dur = 10;
 			Buff.append(Dungeon.hero, TalismanOfForesight.CharAwareness.class, dur).charID = target.id();
 		}
 
 		if (target != Dungeon.hero &&
-				Dungeon.hero.subClass == HeroSubClass.WARLOCK &&
+				Dungeon.hero.isSubclass(HeroSubClass.WARLOCK) &&
 				//standard 1 - 0.92^x chance, plus 7%. Starts at 15%
 				Random.Float() > (Math.pow(0.92f, (wandLevel*chargesUsed)+1) - 0.07f)){
 			SoulMark.prolong(target, SoulMark.class, SoulMark.DURATION + wandLevel);
-		}
-
-		if (Dungeon.hero.subClass == HeroSubClass.PRIEST && target.buff(GuidingLight.Illuminated.class) != null) {
-			target.buff(GuidingLight.Illuminated.class).detach();
-			target.damage(Dungeon.hero.lvl+5, GuidingLight.INSTANCE);
-		}
-
-		if (target.alignment != Char.Alignment.ALLY
-				&& Dungeon.hero.heroClass != HeroClass.CLERIC
-				&& Dungeon.hero.hasTalent(Talent.SEARING_LIGHT)
-				&& Dungeon.hero.buff(Talent.SearingLightCooldown.class) == null){
-			Buff.affect(target, GuidingLight.Illuminated.class);
-			Buff.affect(Dungeon.hero, Talent.SearingLightCooldown.class, 20f);
-		}
-
-		if (target.alignment != Char.Alignment.ALLY
-				&& Dungeon.hero.heroClass != HeroClass.CLERIC
-				&& Dungeon.hero.hasTalent(Talent.SUNRAY)){
-			// 15/25% chance
-			if (Random.Int(20) < 1 + 2*Dungeon.hero.pointsInTalent(Talent.SUNRAY)){
-				Buff.prolong(target, Blindness.class, 4f);
-			}
 		}
 	}
 
@@ -255,10 +232,9 @@ public abstract class Wand extends Item {
 		}
 	}
 	
-	public Item level( int value) {
+	public void level(long value) {
 		super.level( value );
 		updateLevel();
-		return this;
 	}
 	
 	@Override
@@ -272,14 +248,10 @@ public abstract class Wand extends Item {
 		return this;
 	}
 
-	public void setIDReady(){
-		usesLeftToID = -1;
-	}
-
 	public boolean readyToIdentify(){
 		return !isIdentified() && usesLeftToID <= 0;
 	}
-	
+
 	public void onHeroGainExp( float levelPercent, Hero hero ){
 		levelPercent *= Talent.itemIDSpeedFactor(hero, this);
 		if (!isIdentified() && availableUsesToID <= USES_TO_ID/2f) {
@@ -306,7 +278,7 @@ public abstract class Wand extends Item {
 			desc += "\n\n" + Messages.get(Wand.class, "not_cursed");
 		}
 
-		if (Dungeon.hero != null && Dungeon.hero.subClass == HeroSubClass.BATTLEMAGE){
+		if (Dungeon.hero != null && Dungeon.hero.isSubclass(HeroSubClass.BATTLEMAGE)){
 			desc += "\n\n" + Messages.get(this, "bmage_desc");
 		}
 
@@ -314,21 +286,21 @@ public abstract class Wand extends Item {
 	}
 
 	public String statsDesc(){
-		return Messages.get(this, "stats_desc");
+		return Messages.get(this, "stats_desc") + "\n\n" + Messages.get(Wand.class, "charges", curCharges, maxCharges);
 	}
 
-	public String upgradeStat1(int level){
+	public String upgradeStat1(long level){
 		return null;
 	}
 
-	public String upgradeStat2(int level){
+	public String upgradeStat2(long level){
 		return null;
 	}
 
-	public String upgradeStat3(int level){
+	public String upgradeStat3(long level){
 		return null;
 	}
-	
+
 	@Override
 	public boolean isIdentified() {
 		return super.isIdentified() && curChargeKnown;
@@ -337,19 +309,19 @@ public abstract class Wand extends Item {
 	@Override
 	public String status() {
 		if (levelKnown) {
-			return (curChargeKnown ? curCharges : "?") + "/" + maxCharges;
+			return (curChargeKnown ? Messages.format( "%d%%",  Math.round(((curCharges * 1f) / (maxCharges * 1f)) * 100f)) : "?");
 		} else {
 			return null;
 		}
 	}
 	
 	@Override
-	public int level() {
+	public long level() {
 		if (!cursed && curseInfusionBonus){
 			curseInfusionBonus = false;
 			updateLevel();
 		}
-		int level = super.level();
+		long level = super.level();
 		if (curseInfusionBonus) level += 1 + level/6;
 		level += resinBonus;
 		return level;
@@ -386,8 +358,8 @@ public abstract class Wand extends Item {
 	}
 
 	@Override
-	public int buffedLvl() {
-		int lvl = super.buffedLvl();
+	public long buffedLvl() {
+		long lvl = super.buffedLvl();
 
 		if (charger != null && charger.target != null) {
 
@@ -398,9 +370,9 @@ public abstract class Wand extends Item {
 				lvl = Degrade.reduceLevel(lvl);
 			}
 
-			if (charger.target.buff(ScrollEmpower.class) != null){
-				lvl += 2;
-			}
+//			if (charger.target.buff(ScrollEmpower.class) != null){
+//				lvl += 2;
+//			}
 
 			if (curCharges == 1 && charger.target instanceof Hero && ((Hero)charger.target).hasTalent(Talent.DESPERATE_POWER)){
 				lvl += ((Hero)charger.target).pointsInTalent(Talent.DESPERATE_POWER);
@@ -417,6 +389,10 @@ public abstract class Wand extends Item {
 				}
 			}
 
+			if (charger.target.buff(ScrollEmpower.class) != null){
+				lvl += Math.max(1, ((Hero)charger.target).lvl / 5);
+			}
+
 			WandOfMagicMissile.MagicCharge buff = charger.target.buff(WandOfMagicMissile.MagicCharge.class);
 			if (buff != null && buff.level() > lvl){
 				return buff.level();
@@ -426,7 +402,7 @@ public abstract class Wand extends Item {
 	}
 
 	public void updateLevel() {
-		maxCharges = Math.min( initialCharges() + level(), 10 );
+		maxCharges = (level() + initialCharges());
 		curCharges = Math.min( curCharges, maxCharges );
 	}
 	
@@ -434,7 +410,7 @@ public abstract class Wand extends Item {
 		return 2;
 	}
 
-	protected int chargesPerCast() {
+	protected long chargesPerCast() {
 		return 1;
 	}
 	
@@ -465,7 +441,7 @@ public abstract class Wand extends Item {
 					if (usesLeftToID > -1){
 						GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
 					}
-					setIDReady();
+					usesLeftToID = -1;
 				} else {
 					identify();
 					GLog.p(Messages.get(Wand.class, "identify"));
@@ -506,38 +482,20 @@ public abstract class Wand extends Item {
 		//If hero owns wand but it isn't in belongings it must be in the staff
 		if (Dungeon.hero.hasTalent(Talent.EMPOWERED_STRIKE)
 				&& charger != null && charger.target == Dungeon.hero
-				&& !Dungeon.hero.belongings.contains(this)){
+				&& !Dungeon.hero.belongings.contains(this)) {
 
-			Buff.prolong(Dungeon.hero, Talent.EmpoweredStrikeTracker.class, 10f);
-		}
+					Buff.prolong(Dungeon.hero, Talent.EmpoweredStrikeTracker.class, 10f);
+				}
 
 		if (Dungeon.hero.hasTalent(Talent.LINGERING_MAGIC)
 				&& charger != null && charger.target == Dungeon.hero){
 
 			Buff.prolong(Dungeon.hero, Talent.LingeringMagicTracker.class, 5f);
-		}
-
-		if (Dungeon.hero.heroClass != HeroClass.CLERIC
-				&& Dungeon.hero.hasTalent(Talent.DIVINE_SENSE)){
-			Buff.prolong(Dungeon.hero, DivineSense.DivineSenseTracker.class, Dungeon.hero.cooldown()+1);
-		}
-
-		// 10/20/30%
-		if (Dungeon.hero.heroClass != HeroClass.CLERIC
-				&& Dungeon.hero.hasTalent(Talent.CLEANSE)
-				&& Random.Int(10) < Dungeon.hero.pointsInTalent(Talent.CLEANSE)){
-			boolean removed = false;
-			for (Buff b : Dungeon.hero.buffs()) {
-				if (b.type == Buff.buffType.NEGATIVE
-						&& !(b instanceof LostInventory)) {
-					b.detach();
-					removed = true;
-				}
 			}
-			if (removed) new Flare( 6, 32 ).color(0xFF4CD2, true).show( Dungeon.hero.sprite, 2f );
-		}
 
 		Invisibility.dispel();
+
+		if (curUser.isClass(HeroClass.MAGE)) levelKnown = true;
 		updateQuickslot();
 
 		curUser.spendAndNext( TIME_TO_ZAP );
@@ -574,8 +532,8 @@ public abstract class Wand extends Item {
 	}
 
 	@Override
-	public int value() {
-		int price = 75;
+	public long value() {
+		long price = 75;
 		if (cursed && cursedKnown) {
 			price /= 2;
 		}
@@ -622,9 +580,9 @@ public abstract class Wand extends Item {
 
 		updateLevel();
 
-		curCharges = bundle.getInt( CUR_CHARGES );
+		curCharges = bundle.getLong( CUR_CHARGES );
 		curChargeKnown = bundle.getBoolean( CUR_CHARGE_KNOWN );
-		partialCharge = bundle.getFloat( PARTIALCHARGE );
+		partialCharge = bundle.getDouble( PARTIALCHARGE );
 	}
 	
 	@Override
@@ -652,14 +610,14 @@ public abstract class Wand extends Item {
 
 		@Override
 		public void onZap(Ballistica attack) {}
-		public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {}
+		public void onHit(MagesStaff staff, Char attacker, Char defender, long damage) {}
 
 		@Override
 		public String info() {
 			return "";
 		}
 	}
-	
+
 	protected static CellSelector.Listener zapper = new  CellSelector.Listener() {
 		
 		@Override
@@ -680,7 +638,7 @@ public abstract class Wand extends Item {
 				int cell = shot.collisionPos;
 				
 				if (target == curUser.pos || cell == curUser.pos) {
-					if (target == curUser.pos && curUser.hasTalent(Talent.SHIELD_BATTERY)){
+					if (target == curUser.pos && curUser.heroClass == HeroClass.MAGE){
 
 						if (curUser.buff(MagicImmune.class) != null){
 							GLog.w( Messages.get(Wand.class, "no_magic") );
@@ -692,8 +650,7 @@ public abstract class Wand extends Item {
 							return;
 						}
 
-						float shield = curUser.HT * (0.04f*curWand.curCharges);
-						if (curUser.pointsInTalent(Talent.SHIELD_BATTERY) == 2) shield *= 1.5f;
+						float shield = curUser.HT * (0.065f*curWand.curCharges);
 						Buff.affect(curUser, Barrier.class).setShield(Math.round(shield));
 						curUser.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(Math.round(shield)), FloatingText.SHIELDING);
 						curWand.curCharges = 0;
@@ -749,7 +706,7 @@ public abstract class Wand extends Item {
 							}
 						}
 					}
-					
+
 					if (curWand.cursed){
 						if (!curWand.cursedKnown){
 							GLog.n(Messages.get(Wand.class, "curse_discover", curWand.name()));
@@ -808,6 +765,9 @@ public abstract class Wand extends Item {
 
 		float scalingFactor = NORMAL_SCALE_FACTOR;
 
+		public float getScalingChargeAddition() {
+			return SCALING_CHARGE_ADDITION * (Dungeon.hero.perks.contains(Perks.Perk.WAND_PRO) ? 0.75f : 1f);
+		}
 		@Override
 		public boolean attachTo( Char target ) {
 			if (super.attachTo( target )) {
@@ -841,24 +801,14 @@ public abstract class Wand extends Item {
 		}
 
 		private void recharge(){
-			int missingCharges = maxCharges - curCharges;
+			long missingCharges = maxCharges - curCharges;
 			missingCharges = Math.max(0, missingCharges);
 
 			float turnsToCharge = (float) (BASE_CHARGE_DELAY
-					+ (SCALING_CHARGE_ADDITION * Math.pow(scalingFactor, missingCharges)));
+					+ (getScalingChargeAddition() * Math.pow(scalingFactor, missingCharges)));
 
-			if (Regeneration.regenOn()) {
-				float chargeToGain = (1f / turnsToCharge);
-				chargeToGain *= RingOfEnergy.rechargeSpeedMultiplier(target);
-
-				if (target instanceof Hero
-						&& ((Hero) target).heroClass != HeroClass.CLERIC
-						&& ((Hero) target).hasTalent(Talent.LIGHT_READING)){
-					chargeToGain *= 1f + (0.2f * ((Hero) target).pointsInTalent(Talent.LIGHT_READING)/3f);
-				}
-
-				partialCharge += chargeToGain;
-			}
+			if (Regeneration.regenOn())
+				partialCharge += (1f/turnsToCharge) * RingOfEnergy.wandChargeMultiplier(target);
 
 			for (Recharging bonus : target.buffs(Recharging.class)){
 				if (bonus != null && bonus.remainder() > 0f) {

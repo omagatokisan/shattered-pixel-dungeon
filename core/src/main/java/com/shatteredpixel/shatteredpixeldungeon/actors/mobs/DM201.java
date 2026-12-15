@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DM201Sprite;
@@ -42,22 +41,54 @@ public class DM201 extends DM200 {
 		properties.add(Property.IMMOVABLE);
 
 		HUNTING = new Hunting();
+
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 900;
+                EXP = 52;
+                break;
+            case 2:
+                HP = HT = 9845;
+                defenseSkill = 190;
+                EXP = 529;
+                break;
+            case 3:
+                HP = HT = 260000;
+                defenseSkill = 590;
+                EXP = 5400;
+                break;
+            case 4:
+                HP = HT = 32000000;
+                defenseSkill = 4800;
+                EXP = 210000;
+                break;
+			case 5:
+				HP = HT = 3200000000L;
+				defenseSkill = 56500;
+				EXP = 51000000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(69, 91);
+            case 2: return Dungeon.NormalLongRange(321, 412);
+            case 3: return Dungeon.NormalLongRange(1400, 1794);
+            case 4: return Dungeon.NormalLongRange(40000, 75000);
+			case 5: return Dungeon.NormalLongRange(4000000, 7600000);
+        }
 		return Random.NormalIntRange( 15, 25 );
 	}
 
 	private boolean threatened = false;
 
 	@Override
-	public void damage(int dmg, Object src) {
-		if (!(src instanceof Corruption)) {
-			if ((src instanceof Char && !Dungeon.level.adjacent(pos, ((Char) src).pos))
-					|| enemy == null || !Dungeon.level.adjacent(pos, enemy.pos)) {
-				threatened = true;
-			}
+	public void damage(long dmg, Object src) {
+		if ((src instanceof Char && !Dungeon.level.adjacent(pos, ((Char)src).pos))
+				|| enemy == null || !Dungeon.level.adjacent(pos, enemy.pos)){
+			threatened = true;
 		}
 		super.damage(dmg, src);
 	}
@@ -71,10 +102,10 @@ public class DM201 extends DM200 {
 		threatened = false;
 		spend(TICK);
 
-		GameScene.add(Blob.seed(enemy.pos, 15, CorrosiveGas.class).setStrength(8));
+		GameScene.add(Blob.seed(enemy.pos, 15, CorrosiveGas.class).setStrength((Dungeon.escalatingDepth() + 1) / 2));
 		for (int i : PathFinder.NEIGHBOURS8){
 			if (!Dungeon.level.solid[enemy.pos+i]) {
-				GameScene.add(Blob.seed(enemy.pos + i, 5, CorrosiveGas.class).setStrength(8));
+				GameScene.add(Blob.seed(enemy.pos + i, 5, CorrosiveGas.class).setStrength((Dungeon.escalatingDepth() + 1 )/ 2));
 			}
 		}
 
@@ -97,7 +128,6 @@ public class DM201 extends DM200 {
 
 	@Override
 	public void rollToDropLoot() {
-		if (Dungeon.hero.lvl > maxLvl + 2) return;
 
 		super.rollToDropLoot();
 

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -60,36 +60,28 @@ public class AndroidMissingNativesHandler extends Activity {
 			} else {
 				installer = getPackageManager().getInstallerPackageName(getPackageName());
 			}
-			if (installer == null) installer = "???";
 		} catch (Exception e) {
 			installer = "???";
 		}
 
 		TextView text = new TextView(this);
-		String message = "Shattered Pixel Dungeon failed to access some of its internal code and cannot start!\n\n" +
+		String message = "ShatteredPD failed to access some of its internal code and cannot start!\n\n" +
 				"Try downloading the game from an official source if you haven't already. You can also screenshot this debug info and send it to the developer (Evan@ShatteredPixel.com):";
 
 		message += "\n\nPackage: " + getPackageName();
 		message += "\nVersion: " + versionName + " (" + versionCode + ")";
 		message += "\nDevice: " + Build.MODEL;
 		message += "\nInstaller: " + installer;
-
-		if (error != null){
-			Throwable next = error.getCause();
-			while (next != null){
-				error = next;
-				next = error.getCause();
-			}
-			message += "\nError: " + error.getMessage();
-		} else {
-			message += "\nError: ???";
+		while (error.getCause() != null){
+			error = error.getCause();
 		}
+		message += "\nError: " + error.getMessage();
 		text.setText(message);
 		text.setTextSize(16);
 		text.setTextColor(0xFFFFFFFF);
 		text.setTypeface(Typeface.createFromAsset(getAssets(), "fonts/pixel_font.ttf"));
 		text.setGravity(Gravity.CENTER_VERTICAL);
-		text.setPadding(20, 20, 20, 20);
+		text.setPadding(10, 10, 10, 10);
 		setContentView(text);
 
 	}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,9 +41,10 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.WarlockSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
-public class Warlock extends Mob {
+public class Warlock extends Mob implements Callback {
 	
 	private static final float TIME_TO_ZAP	= 1f;
 	
@@ -57,21 +61,69 @@ public class Warlock extends Mob {
 		lootChance = 0.5f;
 
 		properties.add(Property.UNDEAD);
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 840;
+                defenseSkill = 71;
+                EXP = 76;
+                break;
+            case 2:
+                HP = HT = 11212;
+                defenseSkill = 291;
+                EXP = 625;
+                break;
+            case 3:
+                HP = HT = 325000;
+                defenseSkill = 735;
+                EXP = 7100;
+                break;
+            case 4:
+                HP = HT = 89000000;
+                defenseSkill = 6700;
+                EXP = 1200000;
+                break;
+			case 5:
+				HP = HT = 3800000000L;
+				defenseSkill = 80500;
+				EXP = 135000000;
+				break;
+        }
 	}
 	
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(60, 74);
+            case 2: return Dungeon.NormalLongRange(240, 389);
+            case 3: return Dungeon.NormalLongRange(1800, 2300);
+            case 4: return Dungeon.NormalLongRange(40000, 110000);
+			case 5: return Dungeon.NormalLongRange(2400000, 5000000);
+        }
 		return Random.NormalIntRange( 12, 18 );
 	}
 	
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 115;
+            case 2: return 392;
+            case 3: return 960;
+            case 4: return 7600;
+			case 5: return 110000;
+        }
 		return 25;
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 8);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(30, 59);
+            case 2: return Dungeon.NormalLongRange(112, 276);
+            case 3: return Dungeon.NormalLongRange(900, 1600);
+            case 4: return Dungeon.NormalLongRange(40000, 96000);
+			case 5: return Dungeon.NormalLongRange(3400000, 5750000);
+        }
+		return Dungeon.NormalLongRange(0, 8);
 	}
 	
 	@Override
@@ -114,9 +166,15 @@ public class Warlock extends Mob {
 				Sample.INSTANCE.play( Assets.Sounds.DEGRADE );
 			}
 			
-			int dmg = Random.NormalIntRange( 12, 18 );
+			long dmg = Random.NormalIntRange( 12, 18 );
+            switch (Dungeon.cycle) {
+                case 1: dmg = Dungeon.NormalLongRange(64, 83); break;
+                case 2: dmg = Dungeon.NormalLongRange(276, 400); break;
+                case 3: dmg = Dungeon.NormalLongRange(1400, 1621); break;
+                case 4: dmg = Dungeon.NormalLongRange(45000, 130000); break;
+				case 5: dmg = Dungeon.NormalLongRange(2500000, 5100000); break;
+            }
 			dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-
 			enemy.damage( dmg, new DarkBolt() );
 			
 			if (enemy == Dungeon.hero && !enemy.isAlive()) {
@@ -131,6 +189,11 @@ public class Warlock extends Mob {
 	
 	public void onZapComplete() {
 		zap();
+		next();
+	}
+	
+	@Override
+	public void call() {
 		next();
 	}
 

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,7 +35,6 @@ import com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RotHeartSprite;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
 
 public class RotHeart extends Mob {
 
@@ -48,6 +50,20 @@ public class RotHeart extends Mob {
 
 		properties.add(Property.IMMOVABLE);
 		properties.add(Property.MINIBOSS);
+
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 900;
+                defenseSkill = 0;
+                EXP = 35;
+                break;
+            case 2:
+                HP = HT = 11345;
+                defenseSkill = 0;
+                EXP = 300;
+                break;
+
+        }
 		properties.add(Property.STATIC);
 	}
 
@@ -58,7 +74,7 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(long dmg, Object src) {
 		//TODO: when effect properties are done, change this to FIRE
 		if (src instanceof Burning) {
 			destroy();
@@ -69,7 +85,7 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public int defenseProc(Char enemy, int damage) {
+	public long defenseProc(Char enemy, long damage) {
 		//rot heart spreads less gas in enclosed spaces
 		int openNearby = 0;
 		for (int i : PathFinder.NEIGHBOURS8){
@@ -109,8 +125,7 @@ public class RotHeart extends Mob {
 	public void die(Object cause) {
 		super.die(cause);
 		Dungeon.level.drop( new Rotberry.Seed(), pos ).sprite.drop();
-		//assign score here as player may choose to keep the rotberry seed
-		Statistics.questScores[1] += 2000;
+		Statistics.questScores[1] = 2000;
 	}
 
 	@Override
@@ -119,7 +134,7 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
 		return 0;
 	}
 
@@ -129,8 +144,12 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 5);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(8, 28);
+            case 2: return Dungeon.NormalLongRange(100, 184);
+        }
+		return Dungeon.NormalLongRange(0, 5);
 	}
 	
 	{

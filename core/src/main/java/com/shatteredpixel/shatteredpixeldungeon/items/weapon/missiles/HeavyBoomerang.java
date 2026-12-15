@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,31 +43,25 @@ public class HeavyBoomerang extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT_CRUSH;
 		hitSoundPitch = 1f;
 		
-		tier = 4;
+		internalTier = tier = 4;
 		sticky = false;
-		baseUses = 5;
 	}
-
+	
 	@Override
-	public int max(int lvl) {
-		return  4 * tier +                  //16 base, down from 20
-				(tier-1) * lvl;             //3 scaling, down from 4
+	public long max(long lvl) {
+		return  6L * tier() +                  //16 base, down from 20
+				(tier()*2L) * lvl;               //scaling unchanged
 	}
 
-	boolean circlingBack = false;
+	boolean circleBackhit = false;
 
 	@Override
 	protected float adjacentAccFactor(Char owner, Char target) {
-		if (circlingBack){
+		if (circleBackhit){
+			circleBackhit = false;
 			return 1.5f;
 		}
 		return super.adjacentAccFactor(owner, target);
-	}
-
-	@Override
-	public float pickupDelay() {
-		//pickup is instant when circling back
-		return circlingBack ? 0f : super.pickupDelay();
 	}
 
 	@Override
@@ -101,7 +98,7 @@ public class HeavyBoomerang extends MissileWeapon {
 			this.returnPos = returnPos;
 			this.returnDepth = returnDepth;
 			this.returnBranch = returnBranch;
-			left = 5;
+			left = 3;
 		}
 		
 		public int returnPos(){
@@ -131,33 +128,33 @@ public class HeavyBoomerang extends MissileWeapon {
 									new Callback() {
 										@Override
 										public void call() {
-											detach();
-											boomerang.circlingBack = true;
 											if (returnTarget == target){
-												if (!boomerang.spawnedForEffect) {
-													if (!(target instanceof Hero) || !boomerang.doPickUp((Hero) target)) {
-														Dungeon.level.drop(boomerang, returnPos).sprite.drop();
-													}
-												}
-												
-											} else if (returnTarget != null){
-												if (((Hero)target).shoot( returnTarget, boomerang )) {
-													boomerang.decrementDurability();
-												}
-												if (!boomerang.spawnedForEffect && boomerang.durability > 0) {
+												if (target instanceof Hero && boomerang.doPickUp((Hero) target)) {
+													//grabbing the boomerang takes no time
+													((Hero) target).spend(-TIME_TO_PICK_UP);
+												} else {
 													Dungeon.level.drop(boomerang, returnPos).sprite.drop();
 												}
 												
-											} else if (!boomerang.spawnedForEffect) {
+											} else if (returnTarget != null){
+												boomerang.circleBackhit = true;
+												if (((Hero)target).shoot( returnTarget, boomerang )) {
+													boomerang.decrementDurability();
+												}
+												if (boomerang.durability > 0) {
+													Dungeon.level.drop(boomerang, returnPos).sprite.drop();
+												}
+												
+											} else {
 												Dungeon.level.drop(boomerang, returnPos).sprite.drop();
 											}
-											boomerang.circlingBack = false;
 											CircleBack.this.next();
 										}
 									});
 					visual.alpha(0f);
 					float duration = Dungeon.level.trueDistance(thrownPos, returnPos) / 20f;
 					target.sprite.parent.add(new AlphaTweener(visual, 1f, duration));
+					detach();
 					return false;
 				}
 			}

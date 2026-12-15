@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,8 +26,6 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
-import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BloodParticle;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -34,15 +35,14 @@ import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.Callback;
 
 public class BossHealthBar extends Component {
 
 	private Image bar;
 
-	private Image shieldHP;
+	private Image rawShielding;
+	private Image shieldedHP;
 	private Image hp;
-	private Image Dot; //a visual darkening over HP and shield that shows total incoming DOT
 	private BitmapText hpText;
 
 	private Button bossInfo;
@@ -57,8 +57,6 @@ public class BossHealthBar extends Component {
 
 	private static BossHealthBar instance;
 	private static boolean bleeding;
-
-	private boolean large;
 
 	public BossHealthBar() {
 		super();
@@ -75,24 +73,21 @@ public class BossHealthBar extends Component {
 
 	@Override
 	protected void createChildren() {
-		this.large = SPDSettings.interfaceSize() != 0;
-
-		bar = large ? new Image(asset, 0, 16, 128, 30) : new Image(asset, 0, 0, 64, 16);
+		bar = new Image(asset, 0, 0, 64, 16);
 		add(bar);
 
 		width = bar.width;
 		height = bar.height;
 
-		shieldHP = large ? new Image(asset, 0, 55, 96, 9) : new Image(asset, 71, 5, 47, 4);
-		add(shieldHP);
+		rawShielding = new Image(asset, 15, 25, 47, 4);
+		rawShielding.alpha(0.5f);
+		add(rawShielding);
 
-		hp = large ? new Image(asset, 0, 46, 96, 9) : new Image(asset, 71, 0, 47, 4);
+		shieldedHP = new Image(asset, 15, 25, 47, 4);
+		add(shieldedHP);
+
+		hp = new Image(asset, 15, 19, 47, 4);
 		add(hp);
-
-		Dot = large ? new Image(asset, 0, 46, 96, 9) : new Image(asset, 71, 0, 47, 4);
-		Dot.hardlight(0, 0, 0);
-		Dot.alpha(0.25f);
-		add(Dot);
 
 		hpText = new BitmapText(PixelScene.pixelFont);
 		hpText.alpha(0.6f);
@@ -118,16 +113,12 @@ public class BossHealthBar extends Component {
 		add(bossInfo);
 
 		if (boss != null) {
-			buffs = new BuffIndicator(boss, large);
+			buffs = new BuffIndicator(boss, false);
 			BuffIndicator.setBossInstance(buffs);
 			add(buffs);
 		}
 
-		if (boss != null && large) {
-			skull = boss.sprite();
-		} else {
-			skull = new Image(asset, 64, 0, 6, 6);
-		}
+		skull = new Image(asset, 5, 18, 6, 6);
 		add(skull);
 
 		blood = new Emitter();
@@ -143,11 +134,11 @@ public class BossHealthBar extends Component {
 		bar.x = x;
 		bar.y = y;
 
-		hp.x = shieldHP.x = Dot.x = bar.x+(large ? 30 : 15);
-		hp.y = shieldHP.y = Dot.y = bar.y+(large ? 2 : 3);
+		hp.x = shieldedHP.x = rawShielding.x = bar.x+15;
+		hp.y = shieldedHP.y = rawShielding.y = bar.y+3;
 
-		if (!large) hpText.scale.set(PixelScene.align(0.5f));
-		hpText.x = hp.x + (large ? (96-hpText.width())/2f : 1);
+		hpText.scale.set(PixelScene.align(0.5f));
+		hpText.x = hp.x + 1;
 		hpText.y = hp.y + (hp.height - (hpText.baseLine()+hpText.scale.y))/2f;
 		hpText.y -= 0.001f; //prefer to be slightly higher
 		PixelScene.align(hpText);
@@ -155,23 +146,11 @@ public class BossHealthBar extends Component {
 		bossInfo.setRect(x, y, bar.width, bar.height);
 
 		if (buffs != null) {
-			buffs.maxBuffs = 12;
-			if (large) {
-				//little extra width here for a 6th column
-				buffs.setRect(hp.x+1, hp.y + 12, 102, 34);
-			} else {
-				buffs.setRect(hp.x, hp.y + 5, 47, 16);
-			}
+			buffs.setRect(hp.x, hp.y + 5, 47, 8);
 		}
 
-		int paneSize = large ? 30 : 16;
-
-		if (skull.height() > 24 || skull.width() > 24){
-			skull.scale.set(skull.scale.x * PixelScene.align(24f/Math.max(skull.width(), skull.height())));
-		}
-
-		skull.x = bar.x + (paneSize - skull.width())/2f;
-		skull.y = bar.y + (paneSize - skull.height())/2f;
+		skull.x = bar.x+5;
+		skull.y = bar.y+5;
 	}
 
 	@Override
@@ -189,32 +168,17 @@ public class BossHealthBar extends Component {
 				}
 			} else {
 
-				int health = boss.HP;
-				int shield = boss.shielding();
-				int incomingDOT = boss.incomingDOT();
-				int max = boss.HT;
+				long health = boss.HP;
+				long shield = boss.shielding();
+				long max = boss.HT;
 
-				float healthPercent = health/(float)max;
-				float shieldPercent = shield/(float)max;
-				float DOTPercent    = incomingDOT/(float)max;
-
-				if (healthPercent + shieldPercent > 1f){
-					float excess = healthPercent + shieldPercent;
-					healthPercent /= excess;
-					shieldPercent /= excess;
-					DOTPercent    /= excess;
-				}
-
-				hp.scale.x = healthPercent;
-				shieldHP.scale.x = healthPercent + shieldPercent;
-				Dot.scale.x = Math.min(DOTPercent, shieldHP.scale.x);
-				Dot.x = shieldHP.x + shieldHP.width() - Dot.width();
+				hp.scale.x = (float) Math.max( 0, (health-shield)/(double)max);
+				shieldedHP.scale.x = (float) (health/(double)max);
+				rawShielding.scale.x = (float) (shield/(double)max);
 
 				if (bleeding != blood.on){
-					if (bleeding)   skull.tint( 0xcc0000, large ? 0.3f : 0.6f );
+					if (bleeding)   skull.tint( 0xcc0000, 0.6f );
 					else            skull.resetColor();
-					bringToFront(blood);
-					blood.pos(skull);
 					blood.on = bleeding;
 				}
 
@@ -223,61 +187,29 @@ public class BossHealthBar extends Component {
 				} else {
 					hpText.text(health + "+" + shield +  "/" + max);
 				}
-				hpText.measure();
-				hpText.x = hp.x + (large ? (96-hpText.width())/2f : 1);
 
 			}
 		}
 	}
 
 	public static void assignBoss(Mob boss){
-		assignBoss(boss, false);
-	}
-
-	public static void assignBoss(Mob boss, boolean forceSpriteRefresh){
-		if (BossHealthBar.boss == boss && instance != null) {
-			//re-assign sprite if it has changed
-			if (forceSpriteRefresh && instance.large){
-				ShatteredPixelDungeon.runOnRenderThread(new Callback() {
-					@Override
-					public void call() {
-						instance.remove(instance.skull);
-						instance.skull.destroy();
-						instance.skull = boss.sprite();
-						instance.add(instance.skull);
-						instance.layout();
-					}
-				});
-			}
+		if (BossHealthBar.boss == boss) {
 			return;
 		}
 		BossHealthBar.boss = boss;
 		bleed(false);
 		if (instance != null) {
-			ShatteredPixelDungeon.runOnRenderThread(new Callback() {
-				@Override
-				public void call() {
-					instance.visible = instance.active = true;
-					if (boss != null){
-						if (instance.large){
-							if (instance.skull != null){
-								instance.remove(instance.skull);
-								instance.skull.destroy();
-							}
-							instance.skull = boss.sprite();
-							instance.add(instance.skull);
-						}
-						if (instance.buffs != null){
-							instance.remove(instance.buffs);
-							instance.buffs.destroy();
-						}
-						instance.buffs = new BuffIndicator(boss, instance.large);
-						BuffIndicator.setBossInstance(instance.buffs);
-						instance.add(instance.buffs);
-						instance.layout();
-					}
+			instance.visible = instance.active = true;
+			if (boss != null){
+				if (instance.buffs != null){
+					instance.remove(instance.buffs);
+					instance.buffs.destroy();
 				}
-			});
+				instance.buffs = new BuffIndicator(boss, false);
+				BuffIndicator.setBossInstance(instance.buffs);
+				instance.add(instance.buffs);
+				instance.layout();
+			}
 		}
 	}
 	

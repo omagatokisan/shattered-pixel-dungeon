@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,7 +32,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.BadgeBanner;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Tooltip;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Holiday;
@@ -39,26 +41,11 @@ import com.watabou.glwrap.Blending;
 import com.watabou.input.ControllerHandler;
 import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
-import com.watabou.noosa.BitmapText;
+import com.watabou.noosa.*;
 import com.watabou.noosa.BitmapText.Font;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.ColorBlock;
-import com.watabou.noosa.Game;
-import com.watabou.noosa.Gizmo;
-import com.watabou.noosa.Image;
-import com.watabou.noosa.NoosaScript;
-import com.watabou.noosa.Scene;
-import com.watabou.noosa.Visual;
 import com.watabou.noosa.ui.Component;
 import com.watabou.noosa.ui.Cursor;
-import com.watabou.utils.Callback;
-import com.watabou.utils.DeviceCompat;
-import com.watabou.utils.GameMath;
-import com.watabou.utils.PlatformSupport;
-import com.watabou.utils.PointF;
-import com.watabou.utils.RectF;
-import com.watabou.utils.Reflection;
-import com.watabou.utils.Signal;
+import com.watabou.utils.*;
 
 import java.util.ArrayList;
 
@@ -81,6 +68,7 @@ public class PixelScene extends Scene {
 
 	public static int defaultZoom = 0;
 	public static int maxDefaultZoom = 0;
+	public static int maxScreenZoom = 0;
 	public static float minZoom;
 	public static float maxZoom;
 
@@ -104,7 +92,6 @@ public class PixelScene extends Scene {
 		if (!inGameScene && InterlevelScene.lastRegion != -1){
 			InterlevelScene.lastRegion = -1;
 			TextureCache.clear();
-			TitleBackground.reset();
 			//good time to clear holiday cache as well
 			Holiday.clearCachedHoliday();
 		}
@@ -124,14 +111,8 @@ public class PixelScene extends Scene {
 			scaleFactor = 2.5f;
 		}
 
-		//TODO all insets? or just blockers?
-		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
-
-		float w = Game.width - insets.left - insets.right;
-		float h = Game.height - insets.top - insets.bottom;
-
-		maxDefaultZoom = (int)Math.min(w/minWidth, h/minHeight);
-		maxDefaultZoom = Math.max(2, maxDefaultZoom);
+		maxDefaultZoom = (int)Math.min(Game.width/minWidth, Game.height/minHeight);
+		maxScreenZoom = (int)Math.min(Game.dispWidth/minWidth, Game.dispHeight/minHeight);
 		defaultZoom = SPDSettings.scale();
 
 		if (defaultZoom < Math.ceil( Game.density * 2 ) || defaultZoom > maxDefaultZoom){
@@ -167,8 +148,7 @@ public class PixelScene extends Scene {
 			renderedTextPageSize = 1024;
 		}
 		//asian languages have many more unique characters, so increase texture size to anticipate that
-		if (Messages.lang() == Languages.CHI_SMPL || Messages.lang() == Languages.CHI_TRAD ||
-				Messages.lang() == Languages.KOREAN || Messages.lang() == Languages.JAPANESE){
+		if (Messages.lang() == Languages.CHINESE){
 			renderedTextPageSize *= 2;
 		}
 		Game.platform.setupFontGenerators(renderedTextPageSize, SPDSettings.systemFont());
@@ -176,9 +156,6 @@ public class PixelScene extends Scene {
 		Tooltip.resetLastUsedTime();
 
 		Cursor.setCustomCursor(Cursor.Type.DEFAULT, defaultZoom);
-
-		// 0.8/0.91/1/1.11/1.25
-		NoosaScript.brightness(1f/(1f-SPDSettings.brightness()/10f));
 
 	}
 
@@ -336,11 +313,8 @@ public class PixelScene extends Scene {
 	}
 
 	public static RenderedTextBlock renderTextBlock(String text, int size ){
-		//some systems (macOS mainly) require this back buffer check to ensure
-		// that we're working with real pixels, not logical ones
-		float scale = DeviceCompat.getRealPixelScaleX();
-		RenderedTextBlock result = new RenderedTextBlock( text, size*Math.round(defaultZoom*scale));
-		result.zoom(1/(float)Math.round(defaultZoom*scale));
+		RenderedTextBlock result = new RenderedTextBlock( text, size*defaultZoom);
+		result.zoom(1/(float)defaultZoom);
 		return result;
 	}
 
@@ -411,18 +385,6 @@ public class PixelScene extends Scene {
 		magnitude *= SPDSettings.screenShake();
 		Camera.main.shake(magnitude, duration);
 	}
-
-	//returns insets for the common case of all on top/bottom and only blocking on left/right
-	//plus scaled to pixel zoom
-	public RectF getCommonInsets(){
-		RectF all = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
-		RectF blocking = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
-
-		all.left =  blocking.left;
-		all.right = blocking.right;
-
-		return all.scale(1f/defaultZoom);
-	}
 	
 	protected static class Fader extends ColorBlock {
 		
@@ -433,7 +395,7 @@ public class PixelScene extends Scene {
 		private float time;
 
 		private static Fader INSTANCE;
-		
+
 		public Fader( int color, boolean light ) {
 			super( uiCamera.width, uiCamera.height, color );
 			

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,8 +35,8 @@ public class DimensionalSundial extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
+	protected long upgradeEnergyCost() {
+		//6 -> 8(14) -> 10(24) -> 12(36)
 		return 6+2*level();
 	}
 
@@ -45,8 +45,8 @@ public class DimensionalSundial extends Trinket {
 		if (isIdentified()){
 			return Messages.get(this,
 					"stats_desc",
-					(int)(100*(1f - enemySpawnMultiplierDaytime(buffedLvl()))),
-					(int)(100*(enemySpawnMultiplierNighttime(buffedLvl())-1f)));
+					(int)(100*(1f - enemySpawnMultiplierDaytime((int)buffedLvl()))),
+					(int)(100*(enemySpawnMultiplierNighttime((int)buffedLvl())-1f)));
 		} else {
 			return Messages.get(this, "typical_stats_desc",
 					(int)(100*(1f - enemySpawnMultiplierDaytime(0))),

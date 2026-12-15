@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -70,7 +73,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PitfallParticl
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PoisonParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
-import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
@@ -353,8 +355,9 @@ public class CursedWand {
 
 		@Override
 		public boolean valid(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
-			//only trigger this one if cursed zap fx are coming from a wand
-			return super.valid(origin, user, bolt, positiveOnly) && origin instanceof Wand;
+			//we have this limit atm because some wands are coded to depend on their fx logic
+			// and chaos elementals trigger the effect directly, with no FX first
+			return super.valid(origin, user, bolt, positiveOnly) && user instanceof Hero;
 		}
 
 		@Override
@@ -474,7 +477,7 @@ public class CursedWand {
 		public boolean effect(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			final Char target = Actor.findChar( bolt.collisionPos );
 			if (target != null) {
-				int damage = Dungeon.scalingDepth() * 2;
+				long damage = Dungeon.scalingDepth() * 2;
 				Char toHeal, toDamage;
 
 				//can only harm target if positive only
@@ -487,7 +490,7 @@ public class CursedWand {
 				}
 				toHeal.HP = Math.min(toHeal.HT, toHeal.HP + damage/2);
 				toHeal.sprite.emitter().burst(Speck.factory(Speck.HEALING), 3);
-				toHeal.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(damage/2), FloatingText.HEALING );
+				toHeal.sprite.showStatusWithIcon( CharSprite.POSITIVE, Long.toString(damage), FloatingText.HEALING );
 
 				toDamage.damage(damage, new CursedWand());
 				toDamage.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10);
@@ -575,7 +578,7 @@ public class CursedWand {
 				//does not harm allies if positive only
 				if (ch.alignment != Char.Alignment.ALLY || !positiveOnly){
 					//shocking dart damage and a little stun
-					ch.damage(Random.NormalIntRange(5 + Dungeon.scalingDepth() / 4, 10 + Dungeon.scalingDepth() / 4), new Electricity());
+					ch.damage(Dungeon.NormalLongRange(5 + Dungeon.scalingDepth() / 4, 10 + Dungeon.scalingDepth() / 4), new Electricity());
 					if (ch.isAlive()) {
 						Buff.affect(ch, Paralysis.class, Paralysis.DURATION / 2f);
 					} else if (ch == Dungeon.hero){
@@ -626,7 +629,7 @@ public class CursedWand {
 		@Override
 		public boolean effect(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			Char ch = Actor.findChar(bolt.collisionPos);
-			if ((!positiveOnly || (ch instanceof Piranha)) && ch != null && !ch.flying && !Char.hasProp(ch, Char.Property.IMMOVABLE)) {
+			if ((!positiveOnly || (ch instanceof Piranha)) && ch != null && !ch.flying) {
 				Buff.affect(ch, Levitation.class, Levitation.DURATION);
 			} else {
 				Buff.affect(user, Levitation.class, Levitation.DURATION);
@@ -707,7 +710,7 @@ public class CursedWand {
 			if (valid(origin, user, bolt, positiveOnly)){
 				Char ch = Actor.findChar( bolt.collisionPos );
 				Sheep sheep = new Sheep();
-				sheep.initialize(10);
+				sheep.lifespan = 10;
 				sheep.pos = ch.pos;
 				ch.destroy();
 				ch.sprite.killAndErase();
@@ -815,7 +818,7 @@ public class CursedWand {
 						Char ch = Actor.findChar(i);
 						Burning burning = Buff.affect(ch, Burning.class);
 						burning.reignite(ch);
-						int dmg = Random.NormalIntRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
+						long dmg = Dungeon.NormalLongRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
 						ch.damage(dmg, burning);
 					}
 					if (Dungeon.level.flamable[i]){
@@ -895,7 +898,7 @@ public class CursedWand {
 					continue;
 				} else {
 
-					int dmg = Random.NormalIntRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
+					long dmg = Dungeon.NormalLongRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
 					switch (Random.Int(5)){
 						case 0: default:
 							Burning burning = Buff.affect(ch, Burning.class);
@@ -910,7 +913,7 @@ public class CursedWand {
 							break;
 						case 2:
 							Poison poison = Buff.affect(ch, Poison.class);
-							poison.set(4 + Dungeon.scalingDepth() / 2);
+							poison.set(3 + Dungeon.scalingDepth() / 2);
 							ch.damage(dmg, poison);
 							ch.sprite.emitter().burst(PoisonParticle.SPLASH, 20);
 							break;
@@ -1007,7 +1010,6 @@ public class CursedWand {
 		VERY_RARE_EFFECTS.add(new HeroShapeShift());
 		VERY_RARE_EFFECTS.add(new SuperNova());
 		VERY_RARE_EFFECTS.add(new SinkHole());
-		VERY_RARE_EFFECTS.add(new GravityChaos());
 	}
 
 	public static CursedEffect randomVeryRareEffect(){
@@ -1095,11 +1097,12 @@ public class CursedWand {
 		@Override
 		public boolean effect(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			//appears to crash the game (actually just closes it)
-			try {
-				Dungeon.saveAll();
-				if(Messages.lang() != Languages.ENGLISH){
-					//Don't bother doing this joke to none-english speakers, I doubt it would translate.
-					//we still consider the effect valid here though as it's cosmetic anyway
+
+
+				try {
+					Dungeon.saveAll();
+					if(Messages.lang() != Languages.ENGLISH){
+						//Don't bother doing this joke to none-english speakers, I doubt it would translate.//we still consider the effect valid here though as it's cosmetic anyway
 					return false;
 				} else {
 					ShatteredPixelDungeon.runOnRenderThread(
@@ -1144,7 +1147,7 @@ public class CursedWand {
 		public boolean valid(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			if (positiveOnly){
 				return true;
-			} else if (origin == null || origin.unique || user != Dungeon.hero || !Dungeon.hero.belongings.contains(origin)){
+			} else if (origin == null || user != Dungeon.hero || !Dungeon.hero.belongings.contains(origin)){
 				return false;
 			} else {
 				return true;
@@ -1163,12 +1166,7 @@ public class CursedWand {
 			if (origin == null || user != Dungeon.hero || !Dungeon.hero.belongings.contains(origin)){
 				return false;
 			}
-			if (origin.isEquipped(Dungeon.hero) && origin instanceof EquipableItem){
-				origin.cursed = false;
-				((EquipableItem) origin).doUnequip(Dungeon.hero, false);
-			} else {
-				origin.detach(Dungeon.hero.belongings.backpack);
-			}
+			origin.detach(Dungeon.hero.belongings.backpack);
 			Item result;
 			do {
 				result = Generator.randomUsingDefaults(Random.oneOf(Generator.Category.WEAPON, Generator.Category.ARMOR,

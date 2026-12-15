@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,49 +27,18 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
-import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.CityPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CorrosionTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CursingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisarmingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DistortionTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.FlashingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.FrostTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GatewayTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WeakeningTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.*;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ImpSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.PixelParticle;
-import com.watabou.utils.Callback;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
-
-import java.util.ArrayList;
 
 public class CityLevel extends RegularLevel {
 
@@ -100,19 +72,19 @@ public class CityLevel extends RegularLevel {
 	protected int specialRooms(boolean forceMax) {
 		if (forceMax) return 3;
 		//2 to 3, average 2.33
-		return 2 + Random.chances(new float[]{2, 1});
+		return 2 + Dungeon.chances(new float[]{2, 1});
 	}
-
+	
 	@Override
 	public String tilesTex() {
 		return Assets.Environment.TILES_CITY;
 	}
-
+	
 	@Override
 	public String waterTex() {
 		return Assets.Environment.WATER_CITY;
 	}
-
+	
 	@Override
 	protected Painter painter() {
 		return new CityPainter()
@@ -120,7 +92,7 @@ public class CityLevel extends RegularLevel {
 				.setGrass(feeling == Feeling.GRASS ? 0.80f : 0.20f, 3)
 				.setTraps(nTraps(), trapClasses(), trapChances());
 	}
-
+	
 	@Override
 	protected Class<?>[] trapClasses() {
 		return new Class[]{
@@ -136,61 +108,12 @@ public class CityLevel extends RegularLevel {
 				2, 2, 2, 2,
 				1, 1, 1, 1, 1, 1, 1, 1 };
 	}
-
+	
 	@Override
-	public boolean activateTransition(Hero hero, LevelTransition transition) {
-		if (transition.type == LevelTransition.Type.BRANCH_EXIT) {
-
-			if ( Imp.Quest.isOld() || Imp.Quest.isCompleted() || !Imp.Quest.given()
-					|| hero.buff(AscensionChallenge.class) != null
-					|| hero.buff(LostInventory.class) != null){
-				return false;
-			}
-
-			Game.runOnRenderThread(new Callback() {
-				@Override
-				public void call() {
-					GameScene.show( new WndOptions( new ImpSprite(),
-							Messages.titleCase(Messages.get(Imp.class, "name")),
-							Messages.get(Imp.class, "enter_text"),
-							Messages.get(Imp.class, "enter_yes"),
-							Messages.get(Imp.class, "enter_no")){
-						@Override
-						protected void onSelect(int index) {
-							if (index == 0){
-
-								Dungeon.hero.live(); //clears all non-persist buffs, resets hunger/regen
-								hero.HP = hero.HT; //full heal
-
-								EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
-								if (crystal == null) {
-									crystal = new EscapeCrystal();
-								} else {
-									crystal.detachAll(Dungeon.hero.belongings.backpack);
-								}
-								if (crystal.storedItems == null){
-									crystal.storeHeroBelongings(Dungeon.hero);
-								}
-								crystal.collect();
-								hero.belongings.armor = new ClothArmor();
-								hero.belongings.armor.identify();
-								hero.updateHT( false );
-								CityLevel.super.activateTransition(hero, transition);
-							}
-						}
-					} );
-				}
-			});
-			return false;
-
-		} else {
-			return super.activateTransition(hero, transition);
-		}
-	}
-
-	@Override
-	protected ArrayList<Room> initRooms() {
-		return Imp.Quest.spawn(super.initRooms());
+	protected void createMobs() {
+		Imp.Quest.spawn( this );
+		
+		super.createMobs();
 	}
 	
 	@Override
@@ -200,9 +123,6 @@ public class CityLevel extends RegularLevel {
 				return Messages.get(CityLevel.class, "water_name");
 			case Terrain.HIGH_GRASS:
 				return Messages.get(CityLevel.class, "high_grass_name");
-			case Terrain.REGION_DECO:
-			case Terrain.REGION_DECO_ALT:
-				return Messages.get(CityLevel.class, "region_deco_name");
 			default:
 				return super.tileName( tile );
 		}
@@ -219,14 +139,13 @@ public class CityLevel extends RegularLevel {
 			case Terrain.WALL_DECO:
 			case Terrain.EMPTY_DECO:
 				return Messages.get(CityLevel.class, "deco_desc");
+			case Terrain.EMPTY_SP:
+				return Messages.get(CityLevel.class, "sp_desc");
 			case Terrain.STATUE:
 			case Terrain.STATUE_SP:
 				return Messages.get(CityLevel.class, "statue_desc");
 			case Terrain.BOOKSHELF:
 				return Messages.get(CityLevel.class, "bookshelf_desc");
-			case Terrain.REGION_DECO:
-			case Terrain.REGION_DECO_ALT:
-				return Messages.get(CityLevel.class, "region_deco_desc");
 			default:
 				return super.tileDesc( tile );
 		}
@@ -246,67 +165,6 @@ public class CityLevel extends RegularLevel {
 			}
 		}
 	}
-
-	@Override
-	public Group addWallVisuals() {
-		super.addWallVisuals();
-		addCityWallVisuals( this, wallVisuals );
-		return wallVisuals;
-	}
-
-	public static void addCityWallVisuals( Level level, Group group ) {
-		for (int i=0; i < level.length(); i++) {
-			if (level.map[i] == Terrain.REGION_DECO || level.map[i] == Terrain.REGION_DECO_ALT) {
-				group.add( new GreenFlame( i ) );
-			}
-		}
-	}
-
-	public static class GreenFlame extends Emitter {
-
-		private int pos;
-
-		public static final Emitter.Factory factory = new Factory() {
-			@Override
-			public void emit( Emitter emitter, int index, float x, float y ) {
-				GreenFlameParticle p = (GreenFlameParticle)emitter.recycle( GreenFlameParticle.class );
-				p.reset( x, y );
-			}
-			@Override
-			public boolean lightMode() {
-				return true;
-			}
-		};
-
-		public GreenFlame( int pos ) {
-			super();
-
-			this.pos = pos;
-
-			PointF p = DungeonTilemap.raisedTileCenterToWorld( pos );
-			pos( p.x - 2, p.y - 5, 4, 4 );
-
-			pour( factory, 0.1f );
-		}
-
-		@Override
-		public void update() {
-			if (visible = (pos < Dungeon.level.heroFOV.length && Dungeon.level.heroFOV[pos])) {
-				super.update();
-			}
-		}
-
-	}
-
-	public static class GreenFlameParticle extends ElmoParticle {
-
-		public GreenFlameParticle(){
-			super();
-			acc.set( 0, -40 );
-		}
-
-	}
-
 	
 	public static class Smoke extends Emitter {
 		

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,11 +27,8 @@ package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -76,65 +76,36 @@ public class ChaliceOfBlood extends Artifact {
 
 		if (action.equals(AC_PRICK)){
 
-			int minDmg = minPrickDmg();
-			int maxDmg = maxPrickDmg();
+			long damage = (int) (5 + 3*(level()*level()));
 
-			int totalHeroHP = hero.HP + hero.shielding();
+			if (damage > hero.HP*0.75) {
 
-			float deathChance = 0;
-
-			if (totalHeroHP <= maxDmg) {
-				//initial death chance is the number of results that will kill you divided by total possible results
-				//subtract 1 from hero HP as we want to include dmg == hp as a kill
-				deathChance = (maxDmg - (totalHeroHP-1)) / (float) ((maxDmg - minDmg)+1);
-				if (deathChance < 0.5f) {
-					deathChance = (float) Math.pow(2 * deathChance, 2) / 2f;
-				} else if (deathChance < 1f) {
-					deathChance = 1f - deathChance;
-					deathChance = (float) Math.pow(2 * deathChance, 2) / 2f;
-					deathChance = 1f - deathChance;
-				} else {
-					deathChance = 1;
-				}
-			}
-
-			GameScene.show(
-				new WndOptions(new ItemSprite(this),
-						Messages.titleCase(name()),
-						Messages.get(this, "prick_warn", minDmg, maxDmg, Messages.decimalFormat("#.##", 100*deathChance)),
-						Messages.get(this, "yes"),
-						Messages.get(this, "no")) {
-					@Override
-					protected void onSelect(int index) {
-						if (index == 0) {
-							prick(Dungeon.hero);
+				GameScene.show(
+					new WndOptions(new ItemSprite(this),
+							Messages.titleCase(name()),
+							Messages.get(this, "prick_warn"),
+							Messages.get(this, "yes"),
+							Messages.get(this, "no")) {
+						@Override
+						protected void onSelect(int index) {
+							if (index == 0)
+								prick(Dungeon.hero);
 						}
 					}
-				}
-			);
+				);
 
+			} else {
+				prick(hero);
+			}
 		}
-	}
-
-	private int minPrickDmg(){
-		return (int)Math.ceil(3 + 2.5f*(level()*level()));
-	}
-
-	private int maxPrickDmg(){
-		return (int)Math.floor(7 + 3.5f*(level()*level()));
 	}
 
 	private void prick(Hero hero){
-		int damage = Random.NormalIntRange(minPrickDmg(), maxPrickDmg());
+		long damage = (int) (5 + 3*(level()*level()));
 
-		//need to process on-hit effects manually
 		Earthroot.Armor armor = hero.buff(Earthroot.Armor.class);
 		if (armor != null) {
 			damage = armor.absorb(damage);
-		}
-
-		if (hero.buff(MagicImmune.class) != null && hero.buff(HolyWard.HolyArmBuff.class) != null){
-			damage -= hero.subClass == HeroSubClass.PALADIN ? 3 : 1;
 		}
 
 		WandOfLivingEarth.RockArmor rockArmor = hero.buff(WandOfLivingEarth.RockArmor.class);
@@ -146,13 +117,13 @@ public class ChaliceOfBlood extends Artifact {
 
 		hero.sprite.operate( hero.pos );
 		hero.busy();
-		hero.spend(Actor.TICK);
+		hero.spend(3f);
 		GLog.w( Messages.get(this, "onprick") );
 		if (damage <= 0){
 			damage = 1;
 		} else {
 			Sample.INSTANCE.play(Assets.Sounds.CURSED);
-			hero.sprite.emitter().burst( ShadowParticle.CURSE, 4+(damage/10) );
+			hero.sprite.emitter().burst( ShadowParticle.CURSE, (int)(4+(damage/10)) );
 		}
 
 		hero.damage(damage, this);
@@ -195,16 +166,16 @@ public class ChaliceOfBlood extends Artifact {
 		//grants 5 turns of healing up-front, if hero isn't starving
 		if (target.isStarving()) return;
 
-		float healDelay = 10f - (1.33f + level()*0.667f);
+		double healDelay = 10d - (1.33d + level()*0.667d);
 		healDelay /= amount;
-		float heal = 5f/healDelay;
+		double heal = 5d/healDelay;
 		//effectively 0.5/1/1.5/2/2.5 HP per turn at +0/+6/+8/+9/+10
-		if (Random.Float() < heal%1){
+		if (Random.Double() < heal%1){
 			heal++;
 		}
 		if (heal >= 1f && target.HP < target.HT) {
-			target.HP = Math.min(target.HT, target.HP + (int)heal);
-			target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString((int)heal), FloatingText.HEALING);
+			target.HP = Math.min(target.HT, target.HP + (long)heal);
+			target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Long.toString((long)heal), FloatingText.HEALING);
 
 			if (target.HP == target.HT && target instanceof Hero) {
 				((Hero) target).resting = false;
@@ -227,6 +198,8 @@ public class ChaliceOfBlood extends Artifact {
 			else
 				desc += Messages.get(this, "desc_3");
 		}
+
+		desc += Messages.get(this, "hp", level() < 10 ? 1f / (10f - (level()*0.9f)) : (float)((3 * Math.pow(level() - 1, 2) / 243)));
 
 		return desc;
 	}

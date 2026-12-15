@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -252,7 +255,7 @@ public class ItemSlot extends Button {
 		} else if (item instanceof Weapon || item instanceof Armor) {
 
 			if (item.levelKnown){
-				int str = item instanceof Weapon ? ((Weapon)item).STRReq() : ((Armor)item).STRReq();
+				long str = item instanceof Weapon ? ((Weapon)item).STRReq() : ((Armor)item).STRReq();
 				extra.text( Messages.format( TXT_STRENGTH, str ) );
 				if (Dungeon.hero != null && str > Dungeon.hero.STR()) {
 					extra.hardlight( DEGRADED );
@@ -264,7 +267,7 @@ public class ItemSlot extends Button {
 					extra.resetColor();
 				}
 			} else {
-				int str = item instanceof Weapon ? ((Weapon)item).STRReq(0) : ((Armor)item).STRReq(0);
+				long str = item instanceof Weapon ? ((Weapon)item).STRReq(0) : ((Armor)item).STRReq(0);
 				extra.text( Messages.format( TXT_TYPICAL_STR, str ) );
 				extra.hardlight( WARNING );
 			}
@@ -276,12 +279,17 @@ public class ItemSlot extends Button {
 
 		}
 
-		int trueLvl = item.visiblyUpgraded();
-		int buffedLvl = item.buffedVisiblyUpgraded();
+		long trueLvl = item.visiblyUpgraded();
+		long buffedLvl = item.buffedVisiblyUpgraded();
 
 		if (trueLvl != 0 || buffedLvl != 0) {
 			level.text( Messages.format( TXT_LEVEL, buffedLvl ) );
 			level.measure();
+			if (level.width > width - (margin.left + margin.right) * 1.25f){
+				level.scale.set(PixelScene.align(1f - 0.015f*(63 - Long.numberOfLeadingZeros(buffedLvl))));
+			} else {
+				level.scale.set(1f);
+			}
 			if (trueLvl == buffedLvl || buffedLvl <= 0) {
 				if (buffedLvl > 0){
 					if ((item instanceof Weapon && ((Weapon) item).curseInfusionBonus)
@@ -307,13 +315,6 @@ public class ItemSlot extends Button {
 	public void enable( boolean value ) {
 		
 		active = value;
-		//reset properties if was pressed
-		if (!active && pressedButton == this){
-			hotArea.reset();
-			pressedButton = null;
-			clickReady = false;
-			onPointerUp();
-		}
 		
 		float alpha = value ? ENABLED : DISABLED;
 		sprite.alpha( alpha );
@@ -331,18 +332,6 @@ public class ItemSlot extends Button {
 			remove(extra);
 		}
 
-	}
-
-	public void textVisible( boolean visible ){
-		if (visible){
-			add(status);
-			add(extra);
-			add(level);
-		} else {
-			remove(status);
-			remove(extra);
-			remove(level);
-		}
 	}
 
 	public void setMargins( int left, int top, int right, int bottom){

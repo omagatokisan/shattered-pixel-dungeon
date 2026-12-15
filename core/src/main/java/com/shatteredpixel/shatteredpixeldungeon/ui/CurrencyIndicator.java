@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -31,29 +31,21 @@ public class CurrencyIndicator extends Component {
 
 	private static final float TIME	= 2f;
 	
-	private int lastGold = 0;
-	private int lastEnergy = 0;
+	private long lastGold = 0;
+	private long lastEnergy = 0;
 	
 	private BitmapText gold;
 	private BitmapText energy;
 	
 	private float goldTime;
 	private float energyTime;
-
-	public static boolean showGold = false;
 	
 	@Override
 	protected void createChildren() {
 		gold = new BitmapText( PixelScene.pixelFont);
-		gold.text( Integer.toString(lastGold) );
-		gold.measure();
-		gold.hardlight( 0xFFFF00 );
 		add( gold );
 
 		energy = new BitmapText( PixelScene.pixelFont);
-		energy.text( Integer.toString(lastEnergy) );
-		energy.measure();
-		energy.hardlight( 0x44CCFF );
 		add( energy );
 		
 		gold.visible = energy.visible = false;
@@ -61,14 +53,14 @@ public class CurrencyIndicator extends Component {
 	
 	@Override
 	protected void layout() {
-		gold.x = x+1;
-		gold.y = top() + 1;
+		energy.x = x + (width - energy.width()) / 2;
+		energy.y = bottom() - energy.height();
 
-		energy.x = x+1;
-		if (gold.visible) {
-			energy.y = top() + energy.height() - 1;
+		gold.x = x + (width - gold.width()) / 2;
+		if (energy.visible) {
+			gold.y = bottom() - gold.height()- gold.height() + 2;
 		} else {
-			energy.y = top() + 1;
+			gold.y = bottom() - gold.height();
 		}
 	}
 	
@@ -102,8 +94,9 @@ public class CurrencyIndicator extends Component {
 			
 			lastGold = Dungeon.gold;
 			
-			gold.text( Integer.toString(lastGold) );
+			gold.text( Long.toString(lastGold) );
 			gold.measure();
+			gold.hardlight( 0xFFFF00 );
 			
 			gold.visible = true;
 			goldTime = TIME;
@@ -114,22 +107,14 @@ public class CurrencyIndicator extends Component {
 		if (Dungeon.energy != lastEnergy) {
 			lastEnergy = Dungeon.energy;
 
-			energy.text( Integer.toString(lastEnergy) );
+			energy.text( Long.toString(lastEnergy) );
 			energy.measure();
+			energy.hardlight( 0x44CCFF );
 
 			energy.visible = true;
 			energyTime = TIME;
 
 			layout();
 		}
-
-		if (showGold){
-			if (!gold.visible){
-				gold.visible = true;
-				layout();
-			}
-			goldTime = TIME/2;
-		}
-
 	}
 }

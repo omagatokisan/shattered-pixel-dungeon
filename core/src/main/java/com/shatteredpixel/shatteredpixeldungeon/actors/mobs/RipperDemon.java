@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,9 +32,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RipperSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -40,7 +43,6 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
 
 public class RipperDemon extends Mob {
 
@@ -60,6 +62,33 @@ public class RipperDemon extends Mob {
 
 		properties.add(Property.DEMONIC);
 		properties.add(Property.UNDEAD);
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 724;
+                defenseSkill = 86;
+                EXP = 65;
+                break;
+            case 2:
+                HP = HT = 12100;
+                defenseSkill = 300;
+                EXP = 622;
+                break;
+            case 3:
+                HP = HT = 360000;
+                defenseSkill = 810;
+                EXP = 10000;
+                break;
+            case 4:
+                HP = HT = 150000000;
+                defenseSkill = 8700;
+                EXP = 1000000;
+                break;
+			case 5:
+				HP = HT = 4000000000L;
+				defenseSkill = 125500;
+				EXP = 165000000;
+				break;
+        }
 	}
 
 	@Override
@@ -68,12 +97,26 @@ public class RipperDemon extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 15, 25 );
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(79, 91);
+            case 2: return Dungeon.NormalLongRange(270, 440);
+            case 3: return Dungeon.NormalLongRange(2100, 2800);
+            case 4: return Dungeon.NormalLongRange(65000, 180000);
+			case 5: return Dungeon.NormalLongRange(3400000, 8000000);
+        }
+		return Dungeon.NormalLongRange( 15, 25 );
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 120;
+            case 2: return 430;
+            case 3: return 1175;
+            case 4: return 11000;
+			case 5: return 142750;
+        }
 		return 30;
 	}
 
@@ -83,8 +126,15 @@ public class RipperDemon extends Mob {
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 4);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(34, 64);
+            case 2: return Dungeon.NormalLongRange(100, 217);
+            case 3: return Dungeon.NormalLongRange(1200, 2100);
+            case 4: return Dungeon.NormalLongRange(90000, 140000);
+			case 5: return Dungeon.NormalLongRange(4500000, 8000000);
+        }
+		return Dungeon.NormalLongRange(0, 4);
 	}
 
 	private static final String LAST_ENEMY_POS = "last_enemy_pos";
@@ -134,7 +184,6 @@ public class RipperDemon extends Mob {
 	private int leapPos = -1;
 	private float leapCooldown = 0;
 
-	//FIXME a LOT of copypasta here =S
 	public class Hunting extends Mob.Hunting {
 
 		@Override
@@ -142,7 +191,7 @@ public class RipperDemon extends Mob {
 
 			if (leapPos != -1){
 
-				leapCooldown = Random.NormalIntRange(2, 4);
+				leapCooldown = Dungeon.NormalLongRange(2, 4);
 
 				if (rooted){
 					leapPos = -1;
@@ -219,25 +268,15 @@ public class RipperDemon extends Mob {
 			enemySeen = enemyInFOV;
 			if (enemyInFOV && !isCharmedBy( enemy ) && canAttack( enemy )) {
 
-				recentlyAttackedBy.clear();
-				target = enemy.pos;
 				return doAttack( enemy );
 
 			} else {
 
-				//if we cannot attack our target, but were hit by something else that
-				// is visible and attackable or closer, swap targets
-				if (handleRecentAttackers()){
-					return act( true, justAlerted );
-				}
-
 				if (enemyInFOV) {
 					target = enemy.pos;
 				} else if (enemy == null) {
-					sprite.showLost();
 					state = WANDERING;
-					target = ((Mob.Wandering)WANDERING).randomDestination();
-					spend( TICK );
+					target = Dungeon.level.randomDestination( RipperDemon.this );
 					return true;
 				}
 
@@ -266,11 +305,10 @@ public class RipperDemon extends Mob {
 						//get ready to leap
 						leapPos = targetPos;
 						//don't want to overly punish players with slow move or attack speed
-						float delay = GameMath.gate(attackDelay(), (int)Math.ceil(enemy.cooldown()), 3*attackDelay());
-						spend(delay);
+						spend(GameMath.gate(attackDelay(), (int)Math.ceil(enemy.cooldown()), 3*attackDelay()));
 						if (Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[leapPos]){
 							GLog.w(Messages.get(RipperDemon.this, "leap"));
-							GameScene.targetedCell(leapPos, delay);
+							sprite.parent.addToBack(new TargetedCell(leapPos, 0xFF0000));
 							((RipperSprite)sprite).leapPrep( leapPos );
 							Dungeon.hero.interrupt();
 						}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,7 +35,7 @@ public class LootIndicator extends Tag {
 	private ItemSlot slot;
 	
 	private Item lastItem = null;
-	private int lastQuantity = 0;
+	private long lastQuantity = 0;
 	
 	public LootIndicator() {
 		super( 0x185898 );
@@ -47,17 +50,6 @@ public class LootIndicator extends Tag {
 		super.createChildren();
 
 		slot = new ItemSlot() {
-
-			@Override
-			protected void onPointerDown() {
-				if (Dungeon.hero.ready) brightnessWithColor(1.5f);
-			}
-
-			@Override
-			protected void onPointerUp() {
-				if (Dungeon.hero.ready) brightnessWithColor(1f);
-			}
-
 			protected void onClick() {
 				LootIndicator.this.onClick();
 				if (Dungeon.hero.ready && Dungeon.hero.handle(Dungeon.hero.pos)){
@@ -109,7 +101,7 @@ public class LootIndicator extends Tag {
 					heap.type == Heap.Type.SKELETON ? ItemSlot.SKELETON :
 					heap.type == Heap.Type.REMAINS ? ItemSlot.REMAINS :
 					heap.peek();
-				if (item != lastItem || item.quantity() != lastQuantity) {
+				if (item != null && (item != lastItem || item.quantity() != lastQuantity)) {
 					lastItem = item;
 					lastQuantity = item.quantity();
 					

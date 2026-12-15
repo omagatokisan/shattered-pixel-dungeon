@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -72,7 +75,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
-import com.watabou.utils.Random;
 
 import java.util.HashMap;
 
@@ -139,14 +141,14 @@ public class WandOfCorruption extends Wand {
 				Statistics.qualifiedForBossChallengeBadge = false;
 			}
 
-			float corruptingPower = 3 + buffedLvl()/3f;
+			double corruptingPower = (3 + buffedLvl()/3d)*(1+ Dungeon.hero.lvl/150f);
 			
 			//base enemy resistance is usually based on their exp, but in special cases it is based on other criteria
-			float enemyResist;
+			double enemyResist;
 			if (ch instanceof Mimic || ch instanceof Statue){
-				enemyResist = 1 + Dungeon.depth;
+				enemyResist = 1 + Dungeon.escalatingDepth();
 			} else if (ch instanceof Piranha || ch instanceof Bee) {
-				enemyResist = 1 + Dungeon.depth/2f;
+				enemyResist = 1 + Dungeon.escalatingDepth()/2f;
 			} else if (ch instanceof Wraith) {
 				//divide by 5 as wraiths are always at full HP and are therefore ~5x harder to corrupt
 				enemyResist = (1f + Dungeon.scalingDepth()/4f) / 5f;
@@ -176,8 +178,8 @@ public class WandOfCorruption extends Wand {
 			if (corruptingPower > enemyResist){
 				corruptEnemy( enemy );
 			} else {
-				float debuffChance = corruptingPower / enemyResist;
-				if (Random.Float() < debuffChance){
+				float debuffChance = (float) (corruptingPower / enemyResist);
+				if (Dungeon.Float() < debuffChance){
 					debuffEnemy( enemy, MAJOR_DEBUFFS);
 				} else {
 					debuffEnemy( enemy, MINOR_DEBUFFS);
@@ -185,7 +187,7 @@ public class WandOfCorruption extends Wand {
 			}
 
 			wandProc(ch, chargesPerCast());
-			Sample.INSTANCE.play( Assets.Sounds.HIT_MAGIC, 1, 0.8f * Random.Float(0.87f, 1.15f) );
+			Sample.INSTANCE.play( Assets.Sounds.HIT_MAGIC, 1, 0.8f * Dungeon.Float(0.87f, 1.15f) );
 			
 		} else {
 			Dungeon.level.pressCell(bolt.collisionPos);
@@ -208,7 +210,7 @@ public class WandOfCorruption extends Wand {
 		}
 		
 		//all buffs with a > 0 chance are flavor buffs
-		Class<?extends FlavourBuff> debuffCls = (Class<? extends FlavourBuff>) Random.chances(debuffs);
+		Class<?extends FlavourBuff> debuffCls = (Class<? extends FlavourBuff>) Dungeon.chances(debuffs);
 		
 		if (debuffCls != null){
 			Buff.append(enemy, debuffCls, 6 + buffedLvl()*3);
@@ -236,14 +238,14 @@ public class WandOfCorruption extends Wand {
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
-		int level = Math.max( 0, buffedLvl() );
+	public void onHit(MagesStaff staff, Char attacker, Char defender, long damage) {
+		long level = Math.max( 0, buffedLvl() );
 
 		// lvl 0 - 16%
 		// lvl 1 - 28.5%
 		// lvl 2 - 37.5%
 		float procChance = (level+1f)/(level+6f) * procChanceMultiplier(attacker);
-		if (Random.Float() < procChance) {
+		if (Dungeon.Float() < procChance) {
 
 			float powerMulti = Math.max(1f, procChance);
 
@@ -252,13 +254,13 @@ public class WandOfCorruption extends Wand {
 	}
 
 	@Override
-	public String upgradeStat1(int level) {
+	public String upgradeStat1(long level) {
 		return Messages.decimalFormat("#.##", 3f + level/3f);
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
-		return Integer.toString(6 + 3*level);
+	public String upgradeStat2(long level) {
+		return Long.toString(6 + 3*level);
 	}
 
 	@Override

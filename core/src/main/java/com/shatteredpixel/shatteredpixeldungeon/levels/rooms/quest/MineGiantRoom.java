@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -124,7 +124,7 @@ public class MineGiantRoom extends CaveRoom {
 
 			GnollGeomancer g = new GnollGeomancer();
 			g.pos = level.pointToCell(center);
-			Buff.affect(g, GnollGeomancer.RockArmor.class).setShield(50);
+			Buff.affect(g, GnollGeomancer.RockArmor.class).setShield(g.HT/3);
 			level.mobs.add(g);
 
 		} else if (Blacksmith.Quest.Type() == Blacksmith.Quest.FUNGI){

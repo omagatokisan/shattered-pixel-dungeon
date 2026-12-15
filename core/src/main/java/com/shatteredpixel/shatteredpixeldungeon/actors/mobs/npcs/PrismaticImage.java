@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas;
@@ -34,7 +38,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEvasion;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
@@ -42,7 +47,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.PrismaticSprite;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Random;
 
 public class PrismaticImage extends NPC {
 	
@@ -141,7 +145,7 @@ public class PrismaticImage extends NPC {
 		deathTimer = bundle.getInt( TIMER );
 	}
 	
-	public void duplicate( Hero hero, int HP ) {
+	public void duplicate( Hero hero, long HP ) {
 		this.hero = hero;
 		heroID = this.hero.id();
 		this.HP = HP;
@@ -149,11 +153,11 @@ public class PrismaticImage extends NPC {
 	}
 	
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
 		if (hero != null) {
-			return Random.NormalIntRange( 2 + hero.lvl/4, 4 + hero.lvl/2 );
+			return Dungeon.NormalLongRange( 2 + hero.lvl/4, 4 + hero.lvl/2 );
 		} else {
-			return Random.NormalIntRange( 2, 4 );
+			return Dungeon.NormalLongRange( 2, 4 );
 		}
 	}
 	
@@ -185,8 +189,8 @@ public class PrismaticImage extends NPC {
 	}
 	
 	@Override
-	public int drRoll() {
-		int dr = super.drRoll();
+	public long drRoll() {
+		long dr = super.drRoll();
 		if (hero != null){
 			return dr + hero.drRoll();
 		} else {
@@ -195,24 +199,36 @@ public class PrismaticImage extends NPC {
 	}
 	
 	@Override
-	public int defenseProc(Char enemy, int damage) {
+	public long defenseProc(Char enemy, long damage) {
 		if (hero != null && hero.belongings.armor() != null){
 			damage = hero.belongings.armor().proc( enemy, this, damage );
 		}
 		return super.defenseProc(enemy, damage);
 	}
-
+	
 	@Override
-	public int glyphLevel(Class<? extends Armor.Glyph> cls) {
-		if (hero != null){
-			return Math.max(super.glyphLevel(cls), hero.glyphLevel(cls));
-		} else {
-			return super.glyphLevel(cls);
+	public void damage(long dmg, Object src) {
+		
+		//TODO improve this when I have proper damage source logic
+		if (hero != null && hero.belongings.armor() != null && hero.belongings.armor().hasGlyph(AntiMagic.class, this)
+				&& AntiMagic.RESISTS.contains(src.getClass())){
+			dmg -= AntiMagic.drRoll(hero, hero.belongings.armor().buffedLvl());
+			dmg = Math.max(dmg, 0);
 		}
+		
+		super.damage(dmg, src);
 	}
-
+	
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public float speed() {
+		if (hero != null && hero.belongings.armor() != null){
+			return hero.belongings.armor().speedFactor(this, super.speed());
+		}
+		return super.speed();
+	}
+	
+	@Override
+	public long attackProc( Char enemy, long damage ) {
 		
 		if (enemy instanceof Mob) {
 			((Mob)enemy).aggro( this );
@@ -235,6 +251,17 @@ public class PrismaticImage extends NPC {
 		return s;
 	}
 	
+	@Override
+	public boolean isImmune(Class effect) {
+		if (effect == Burning.class
+				&& hero != null
+				&& hero.belongings.armor() != null
+				&& hero.belongings.armor().hasGlyph(Brimstone.class, this)){
+			return true;
+		}
+		return super.isImmune(effect);
+	}
+	
 	{
 		immunities.add( ToxicGas.class );
 		immunities.add( CorrosiveGas.class );
@@ -247,7 +274,7 @@ public class PrismaticImage extends NPC {
 		@Override
 		public boolean act(boolean enemyInFOV, boolean justAlerted) {
 			if (!enemyInFOV){
-				Buff.affect(hero, PrismaticGuard.class).set( PrismaticImage.this );
+				Buff.affect(hero, PrismaticGuard.class).set( HP );
 				destroy();
 				CellEmitter.get(pos).start( Speck.factory(Speck.LIGHT), 0.2f, 3 );
 				sprite.die();

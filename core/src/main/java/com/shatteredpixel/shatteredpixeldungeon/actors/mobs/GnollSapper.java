@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,7 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.GnollSapperSprite;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.GameMath;
@@ -53,6 +52,33 @@ public class GnollSapper extends Mob {
 		HUNTING = new Hunting();
 		WANDERING = new Wandering();
 		state = SLEEPING;
+		switch (Dungeon.cycle){
+			case 1:
+				HP = HT = 480;
+				defenseSkill = 50;
+				EXP = 55;
+				break;
+			case 2:
+				HP = HT = 6010;
+				defenseSkill = 190;
+				EXP = 425;
+				break;
+			case 3:
+				HP = HT = 125500;
+				defenseSkill = 500;
+				EXP = 4000;
+				break;
+			case 4:
+				HP = HT = 11000000;
+				defenseSkill = 3000;
+				EXP = 115000;
+				break;
+			case 5:
+				HP = HT = 1575000000;
+				defenseSkill = 62500;
+				EXP = 41500000;
+				break;
+		}
 	}
 
 	public int spawnPos;
@@ -96,24 +122,45 @@ public class GnollSapper extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
+	public long damageRoll() {
+		switch (Dungeon.cycle) {
+			case 1: return Dungeon.NormalLongRange(24, 36);
+			case 2: return Dungeon.NormalLongRange(120, 145);
+			case 3: return Dungeon.NormalLongRange(480, 615);
+			case 4: return Dungeon.NormalLongRange(3700, 6000);
+			case 5: return Dungeon.NormalLongRange(400000, 1000000);
+		}
 		return Random.NormalIntRange( 1, 6 );
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+		switch (Dungeon.cycle){
+			case 1: return 75;
+			case 2: return 292;
+			case 3: return 720;
+			case 4: return 3865;
+			case 5: return 52750;
+		}
 		return 18;
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(long dmg, Object src) {
 		super.damage(dmg, src);
 		abilityCooldown -= dmg/10f;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 6);
+	public long cycledDrRoll() {
+		switch (Dungeon.cycle){
+			case 1: return Dungeon.NormalLongRange(20, 35);
+			case 2: return Dungeon.NormalLongRange(70, 200);
+			case 3: return Dungeon.NormalLongRange(445, 715);
+			case 4: return Dungeon.NormalLongRange(13500, 28000);
+			case 5: return Dungeon.NormalLongRange(1400000, 1750000);
+		}
+		return Dungeon.NormalLongRange(0, 6);
 	}
 
 	@Override
@@ -197,15 +244,14 @@ public class GnollSapper extends Mob {
 						throwingRockFromPos = aim.sourcePos;
 						throwingRockToPos = aim.collisionPos;
 
-						float delay = GameMath.gate(TICK, (int)Math.ceil(enemy.cooldown()), 3*TICK);
 						Ballistica warnPath = new Ballistica(aim.sourcePos, aim.collisionPos, Ballistica.STOP_SOLID);
 						for (int i : warnPath.subPath(0, warnPath.dist)){
-							GameScene.targetedCell(i, delay);
+							sprite.parent.add(new TargetedCell(i, 0xFF0000));
 						}
 
 						Dungeon.hero.interrupt();
 						abilityCooldown = Random.NormalIntRange(4, 6);
-						spend(delay);
+						spend(GameMath.gate(TICK, (int)Math.ceil(enemy.cooldown()), 3*TICK));
 						return true;
 					} else if (GnollGeomancer.prepRockFallAttack(enemy, GnollSapper.this, 2, true)) {
 						lastAbilityWasRockfall = true;

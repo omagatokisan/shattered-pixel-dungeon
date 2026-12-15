@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,54 +39,37 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.text.DecimalFormat;
 import java.util.HashSet;
 
 public class RingOfElements extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_ELEMENTS;
-		buffClass = Resistance.class;
 	}
 
-	//'elemental' effects are 17.5% weaker per level
-	private static final float RESIST_FACTOR = 0.825f;
-
-	public static float elementalPowerMultiplier( int bonus ){
-		return (float)Math.pow(RESIST_FACTOR, bonus);
-	}
-
-	public static float elementalPowerMultiplier( Char target ){
-		return elementalPowerMultiplier(getBuffedBonus(target, Resistance.class));
-	}
-
-	@Override
-	protected RingBuff buff( ) {
-		return new Resistance();
-	}
-
-	public class Resistance extends RingBuff {}
-
-	@Override
 	public String statsInfo() {
 		if (isIdentified()){
 			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (1f - elementalPowerMultiplier(soloBuffedBonus()))));
-
+					new DecimalFormat("#.###").format(100f * (1f - (0.02f))));
 			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
 				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (1f - elementalPowerMultiplier(combinedBuffedBonus(Dungeon.hero)))));
+						Messages.decimalFormat("#.##", 100f * (1f - (0.02f))));
 			}
-
 			return info;
 		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(1f - elementalPowerMultiplier(1))));
+			return Messages.get(this, "typical_stats", new DecimalFormat("#.###").format(98f));
 		}
 	}
 
-	@Override
-	public String upgradeStat1(int level){
+	public String upgradeStat1(long level){
 		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (1f - elementalPowerMultiplier(level+1))) + "%";
+		return Messages.decimalFormat("#.##", 100f * (1f - (0.02f))) + "%";
+	}
+	
+	@Override
+	protected RingBuff buff( ) {
+		return new Resistance();
 	}
 
 	public static final HashSet<Class> RESISTS = new HashSet<>();
@@ -101,21 +87,31 @@ public class RingOfElements extends Ring {
 
 		RESISTS.addAll( AntiMagic.RESISTS );
 	}
-
+	
 	public static float resist( Char target, Class effect ){
-		float factor = elementalPowerMultiplier(target);
-		if (factor == 1f){
-			return 1f;
-		}
-
+		
 		for (Class c : RESISTS){
 			if (c.isAssignableFrom(effect)){
-				return factor;
+                float multiplier = 1f;
+                if (getBonus(target, Resistance.class) > 0) multiplier = 0.02f;
+                return multiplier;
 			}
 		}
-
+		
 		return 1f;
 	}
 
+	@Override
+	public boolean isUpgradable() {
+		return false;
+	}
 
+	@Override
+	public boolean isIdentified() {
+		return true;
+	}
+
+	public class Resistance extends RingBuff {
+	
+	}
 }

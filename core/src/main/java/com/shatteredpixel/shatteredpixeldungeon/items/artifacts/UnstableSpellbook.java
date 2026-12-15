@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,21 +32,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -61,6 +56,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
+import java.util.Collections;
 
 public class UnstableSpellbook extends Artifact {
 
@@ -83,12 +79,6 @@ public class UnstableSpellbook extends Artifact {
 
 	public UnstableSpellbook() {
 		super();
-
-		setupScrolls();
-	}
-
-	private void setupScrolls(){
-		scrolls.clear();
 
 		Class<?>[] scrollClasses = Generator.Category.SCROLL.classes;
 		float[] probs = Generator.Category.SCROLL.defaultProbsTotal.clone(); //array of primitives, clone gives deep copy.
@@ -129,93 +119,66 @@ public class UnstableSpellbook extends Artifact {
 			else if (charge <= 0)                     GLog.i( Messages.get(this, "no_charge") );
 			else if (cursed)                          GLog.i( Messages.get(this, "cursed") );
 			else {
-				doReadEffect(hero);
+				charge--;
+
+				Scroll scroll;
+				do {
+					scroll = (Scroll) Generator.randomUsingDefaults(Generator.Category.SCROLL);
+				} while (scroll == null
+						//reduce the frequency of these scrolls by half
+						||((scroll instanceof ScrollOfIdentify ||
+							scroll instanceof ScrollOfRemoveCurse ||
+							scroll instanceof ScrollOfMagicMapping) && Random.Int(2) == 0)
+						//cannot roll transmutation
+						|| (scroll instanceof ScrollOfTransmutation));
+				
+				scroll.anonymize();
+				curItem = scroll;
+				curUser = hero;
+
+				//if there are charges left and the scroll has been given to the book
+				if (charge > 0 && !scrolls.contains(scroll.getClass())) {
+					final Scroll fScroll = scroll;
+
+					final ExploitHandler handler = Buff.affect(hero, ExploitHandler.class);
+					handler.scroll = scroll;
+
+					GameScene.show(new WndOptions(new ItemSprite(this),
+							Messages.get(this, "prompt"),
+							Messages.get(this, "read_empowered"),
+							scroll.trueName(),
+							Messages.get(ExoticScroll.regToExo.get(scroll.getClass()), "name")){
+						@Override
+						protected void onSelect(int index) {
+							handler.detach();
+							if (index == 1){
+								Scroll scroll = Reflection.newInstance(ExoticScroll.regToExo.get(fScroll.getClass()));
+								curItem = scroll;
+								charge--;
+								scroll.anonymize();
+								scroll.doRead();
+								Talent.onArtifactUsed(Dungeon.hero);
+							} else {
+								fScroll.doRead();
+								Talent.onArtifactUsed(Dungeon.hero);
+							}
+							updateQuickslot();
+						}
+						
+						@Override
+						public void onBackPressed() {
+							//do nothing
+						}
+					});
+				} else {
+					scroll.doRead();
+					Talent.onArtifactUsed(Dungeon.hero);
+				}
+				updateQuickslot();
 			}
 
 		} else if (action.equals( AC_ADD )) {
 			GameScene.selectItem(itemSelector);
-		}
-	}
-
-	public void doReadEffect(Hero hero){
-		charge--;
-
-		Scroll scroll;
-		do {
-			scroll = (Scroll) Generator.randomUsingDefaults(Generator.Category.SCROLL);
-		} while (scroll == null
-				//reduce the frequency of these scrolls by half
-				||((scroll instanceof ScrollOfIdentify ||
-				scroll instanceof ScrollOfRemoveCurse ||
-				scroll instanceof ScrollOfMagicMapping) && Random.Int(2) == 0)
-				//cannot roll transmutation
-				|| (scroll instanceof ScrollOfTransmutation));
-
-		scroll.anonymize();
-		scroll.talentChance = 0;  //spellbook does not trigger on-scroll talents
-		curItem = scroll;
-		curUser = hero;
-
-		//if there are charges left and the scroll has been given to the book
-		if (charge > 0 && !scrolls.contains(scroll.getClass())) {
-			final Scroll fScroll = scroll;
-
-			final ExploitHandler handler = Buff.affect(hero, ExploitHandler.class);
-			handler.scroll = scroll;
-
-			GameScene.show(new WndOptions(new ItemSprite(this),
-					Messages.get(this, "prompt"),
-					Messages.get(this, "read_empowered"),
-					scroll.trueName(),
-					Messages.get(ExoticScroll.regToExo.get(scroll.getClass()), "name")){
-				@Override
-				protected void onSelect(int index) {
-					handler.detach();
-					if (index == 1){
-						Scroll scroll = Reflection.newInstance(ExoticScroll.regToExo.get(fScroll.getClass()));
-						curItem = scroll;
-						charge--;
-						scroll.anonymize();
-						scroll.talentChance = 0;
-						checkForArtifactProc(curUser, scroll);
-						scroll.doRead();
-						Talent.onArtifactUsed(Dungeon.hero);
-					} else {
-						checkForArtifactProc(curUser, fScroll);
-						fScroll.doRead();
-						Talent.onArtifactUsed(Dungeon.hero);
-					}
-					updateQuickslot();
-				}
-
-				@Override
-				public void onBackPressed() {
-					//do nothing
-				}
-			});
-		} else {
-			checkForArtifactProc(curUser, scroll);
-			scroll.doRead();
-			Talent.onArtifactUsed(Dungeon.hero);
-		}
-
-		updateQuickslot();
-	}
-
-	private void checkForArtifactProc(Hero user, Scroll scroll){
-		//if the base scroll (exotics all match) is an AOE effect, then also trigger illuminate
-		if (scroll instanceof ScrollOfLullaby
-				|| scroll instanceof ScrollOfRetribution || scroll instanceof ScrollOfTerror) {
-			for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
-				if (Dungeon.level.heroFOV[mob.pos]) {
-					artifactProc(mob, visiblyUpgraded(), 1);
-				}
-			}
-		//except rage, which affects everything even if it isn't visible
-		} else if (scroll instanceof ScrollOfRage){
-			for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
-				artifactProc(mob, visiblyUpgraded(), 1);
-			}
 		}
 	}
 
@@ -230,7 +193,6 @@ public class UnstableSpellbook extends Artifact {
 			curUser = Dungeon.hero;
 			curItem = scroll;
 			scroll.anonymize();
-			scroll.talentChance = 0;
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
@@ -280,20 +242,10 @@ public class UnstableSpellbook extends Artifact {
 		chargeCap = (int)((level()+1)*0.6f)+2;
 
 		//for artifact transmutation.
-		while (!scrolls.isEmpty() && scrolls.size() > (levelCap-1-level())) {
+		while (!scrolls.isEmpty() && scrolls.size() > (levelCap-1-level()))
 			scrolls.remove(0);
-		}
 
 		return super.upgrade();
-	}
-
-	@Override
-	public void resetForTrinity(int visibleLevel) {
-		super.resetForTrinity(visibleLevel);
-		setupScrolls();
-		while (!scrolls.isEmpty() && scrolls.size() > (levelCap-1-level())) {
-			scrolls.remove(0);
-		}
 	}
 
 	@Override
@@ -332,10 +284,8 @@ public class UnstableSpellbook extends Artifact {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
 		scrolls.clear();
-		if (bundle.contains(SCROLLS) && bundle.getClassArray(SCROLLS) != null) {
-			for (Class<?> scroll : bundle.getClassArray(SCROLLS)) {
-				if (scroll != null) scrolls.add(scroll);
-			}
+		if (bundle.contains(SCROLLS)) {
+			Collections.addAll(scrolls, bundle.getClassArray(SCROLLS));
 		}
 	}
 
@@ -348,7 +298,7 @@ public class UnstableSpellbook extends Artifact {
 					&& Regeneration.regenOn()) {
 				//120 turns to charge at full, 80 turns to charge at 0/8
 				float chargeGain = 1 / (120f - (chargeCap - charge)*5f);
-				chargeGain *= rechargeSpeedMultiplier(target);
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 				partialCharge += chargeGain;
 
 				while (partialCharge >= 1) {

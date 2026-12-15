@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,12 +26,25 @@ package com.watabou.utils;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.utils.Os;
 import com.badlogic.gdx.utils.SharedLibraryLoader;
 import com.watabou.noosa.Game;
 
 //TODO migrate to platformSupport class
 public class DeviceCompat {
+	
+	public static boolean supportsFullScreen(){
+		switch (Gdx.app.getType()){
+			case Android:
+				//Android 4.4+ supports hiding UI via immersive mode
+				return Gdx.app.getVersion() >= 19;
+			case iOS:
+				//iOS supports hiding UI via drawing into the gesture safe area
+				return Gdx.graphics.getSafeInsetBottom() != 0;
+			default:
+				//TODO implement functionality for other platforms here
+				return true;
+		}
+	}
 
 	//return APi level on Android, major OS version on iOS, 0 on desktop
 	public static int getPlatformVersion(){
@@ -36,15 +52,15 @@ public class DeviceCompat {
 	}
 
 	public static boolean isAndroid(){
-		return SharedLibraryLoader.os == Os.Android;
+		return SharedLibraryLoader.isAndroid;
 	}
 
 	public static boolean isiOS(){
-		return SharedLibraryLoader.os == Os.IOS;
+		return SharedLibraryLoader.isIos;
 	}
 
 	public static boolean isDesktop(){
-		return SharedLibraryLoader.os == Os.Windows || SharedLibraryLoader.os == Os.MacOsX || SharedLibraryLoader.os == Os.Linux;
+		return SharedLibraryLoader.isWindows || SharedLibraryLoader.isMac || SharedLibraryLoader.isLinux;
 	}
 
 	public static boolean hasHardKeyboard(){
@@ -52,22 +68,20 @@ public class DeviceCompat {
 	}
 	
 	public static boolean isDebug(){
-		return Game.version.contains("INDEV");
+		return Game.version.contains("BETA") || Game.version.contains("INDEV");
 	}
-	
+
 	public static void log( String tag, String message ){
 		Gdx.app.log( tag, message );
 	}
 
-	//some devices (macOS mainly) report virtual pixels to Shattered, but sometimes we want real pixel precision
-	//this returns the number of real pixels per virtual pixel in the X dimension...
-	public static float getRealPixelScaleX(){
-		return (Gdx.graphics.getBackBufferWidth() / (float)Game.width );
-	}
-
-	//...and in the Y dimension
-	public static float getRealPixelScaleY(){
-		return (Gdx.graphics.getBackBufferHeight() / (float)Game.height );
+	public static RectF getSafeInsets(){
+		RectF result = new RectF();
+		result.left =   Gdx.graphics.getSafeInsetLeft();
+		result.top =    Gdx.graphics.getSafeInsetTop();
+		result.right =  Gdx.graphics.getSafeInsetRight();
+		result.bottom = Gdx.graphics.getSafeInsetBottom();
+		return result;
 	}
 
 }

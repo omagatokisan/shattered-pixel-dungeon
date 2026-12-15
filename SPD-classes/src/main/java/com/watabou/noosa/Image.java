@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -169,7 +172,7 @@ public class Image extends Visual {
 			dirty = false;
 		}
 
-		NoosaScript script = NoosaScript.get();
+		NoosaScript script = script();
 		
 		texture.bind();
 		
@@ -182,6 +185,10 @@ public class Image extends Visual {
 
 		script.drawQuad( buffer );
 		
+	}
+
+	protected NoosaScript script(){
+		return NoosaScript.get();
 	}
 
 	@Override

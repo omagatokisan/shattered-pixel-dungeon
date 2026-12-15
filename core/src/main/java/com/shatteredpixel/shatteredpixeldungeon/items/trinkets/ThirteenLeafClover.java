@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,25 +32,25 @@ public class ThirteenLeafClover extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+	protected long upgradeEnergyCost() {
+		//6 -> 5(11) -> 7(18) -> 8(26)
+		return Math.round(5+1.67f*level());
 	}
 
 	@Override
 	public String statsDesc() {
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", Math.round(MAX_CHANCE * 100*alterHeroDamageChance(buffedLvl())), Math.round((1f-MAX_CHANCE) * 100*alterHeroDamageChance(buffedLvl())));
+			return Messages.get(this, "stats_desc", (int)(100*combatDistributionInverseChance(buffedLvl())));
 		} else {
-			return Messages.get(this, "typical_stats_desc", Math.round(MAX_CHANCE * 100*alterHeroDamageChance(0)), Math.round((1f-MAX_CHANCE) * 100*alterHeroDamageChance(0)));
+			return Messages.get(this, "typical_stats_desc", (int)(100*combatDistributionInverseChance(0)));
 		}
 	}
 
-	public static float alterHeroDamageChance(){
-		return alterHeroDamageChance(trinketLevel(ThirteenLeafClover.class));
+	public static float combatDistributionInverseChance(){
+		return combatDistributionInverseChance(trinketLevel(ThirteenLeafClover.class));
 	}
 
-	public static float alterHeroDamageChance(int level ){
+	public static float combatDistributionInverseChance( long level ){
 		if (level <= -1){
 			return 0;
 		} else {
@@ -58,14 +58,8 @@ public class ThirteenLeafClover extends Trinket {
 		}
 	}
 
-	private static float MAX_CHANCE = 0.6f;
-
-	public static int alterDamageRoll(int min, int max){
-		if (Random.Float() < MAX_CHANCE){
-			return max;
-		} else {
-			return min;
-		}
+	public static long invCombatRoll( long min, long max){
+		return Random.InvNormalLongRange( min, max );
 	}
 
 }

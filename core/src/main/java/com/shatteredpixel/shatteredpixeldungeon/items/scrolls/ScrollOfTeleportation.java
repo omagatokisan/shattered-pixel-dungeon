@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,14 +36,12 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.treasure.VaultTreasureRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.tweeners.AlphaTweener;
 import com.watabou.utils.BArray;
@@ -73,7 +74,7 @@ public class ScrollOfTeleportation extends Scroll {
 		PathFinder.buildDistanceMap(pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null));
 		if (PathFinder.distance[ch.pos] == Integer.MAX_VALUE
 				|| (!Dungeon.level.passable[pos] && !Dungeon.level.avoid[pos])
-				|| (Actor.findChar(pos) != null && Actor.findChar(pos) != ch)){
+				|| Actor.findChar(pos) != null){
 			if (ch == Dungeon.hero){
 				GLog.w( Messages.get(ScrollOfTeleportation.class, "cant_reach") );
 			}
@@ -97,8 +98,7 @@ public class ScrollOfTeleportation extends Scroll {
 
 	public static boolean teleportChar( Char ch, Class source ) {
 
-		//in locked levels, we must do a pathfind check, so just default to non-regular level logic
-		if (!(Dungeon.level instanceof RegularLevel) || Dungeon.level.locked){
+		if (!(Dungeon.level instanceof RegularLevel)){
 			return teleportInNonRegularLevel( ch, false );
 		}
 
@@ -140,38 +140,30 @@ public class ScrollOfTeleportation extends Scroll {
 	}
 	
 	public static boolean teleportPreferringUnseen( Hero hero ){
-
-		//in locked levels, we must do a pathfind check, so just default to non-regular level logic
-		if (!(Dungeon.level instanceof RegularLevel) || Dungeon.level.locked){
+		
+		if (!(Dungeon.level instanceof RegularLevel)){
 			return teleportInNonRegularLevel( hero, true );
 		}
 		
 		RegularLevel level = (RegularLevel) Dungeon.level;
 		ArrayList<Integer> candidates = new ArrayList<>();
-
-		//iterate though all rooms
+		
 		for (Room r : level.rooms()){
-			//special rooms have extra considerations, as we teleport to their entrance door
-			if (r instanceof SpecialRoom || r instanceof VaultTreasureRoom){
-
-				Room.Door entrance = null;
-				if (r instanceof SpecialRoom)        entrance = ((SpecialRoom) r).entrance();
-				if (r instanceof VaultTreasureRoom)  entrance = ((VaultTreasureRoom) r).entrance();
-				int doorPos = level.pointToCell(entrance);
-				int terr = level.map[doorPos];
-
-				//always skip doors that are locked/blocked
-				if (terr == Terrain.LOCKED_DOOR || terr == Terrain.CRYSTAL_DOOR || terr == Terrain.BARRICADE){
-					continue;
-				//also skip open rooms whose door is in hero FOV
-				//except rooms with a hidden door, they are always considered
-				} else if (terr != Terrain.SECRET_DOOR && hero.fieldOfView[doorPos]){
+			if (r instanceof SpecialRoom){
+				int terr;
+				boolean locked = false;
+				for (Point p : r.getPoints()){
+					terr = level.map[level.pointToCell(p)];
+					if (terr == Terrain.LOCKED_DOOR || terr == Terrain.CRYSTAL_DOOR || terr == Terrain.BARRICADE){
+						locked = true;
+						break;
+					}
+				}
+				if (locked){
 					continue;
 				}
-
 			}
-
-			//otherwise, add all unseen points as a teleport candidate
+			
 			int cell;
 			for (Point p : r.charPlaceablePoints(level)){
 				cell = level.pointToCell(p);
@@ -182,19 +174,15 @@ public class ScrollOfTeleportation extends Scroll {
 		}
 		
 		if (candidates.isEmpty()){
-			//no unseen candidates, so revert to teleporting randomly
 			return teleportChar( hero );
 		} else {
 			int pos = Random.element(candidates);
 			boolean secretDoor = false;
 			int doorPos = -1;
-			Room room = level.room(pos);
-			if (room instanceof SpecialRoom || room instanceof VaultTreasureRoom){
-				Room.Door entrance = null;
-				if (room instanceof SpecialRoom) entrance = ((SpecialRoom) room).entrance();
-				if (room instanceof VaultTreasureRoom) entrance = ((VaultTreasureRoom) room).entrance();
-				if (entrance != null){
-					doorPos = level.pointToCell(entrance);
+			if (level.room(pos) instanceof SpecialRoom){
+				SpecialRoom room = (SpecialRoom) level.room(pos);
+				if (room.entrance() != null){
+					doorPos = level.pointToCell(room.entrance());
 					for (int i : PathFinder.NEIGHBOURS8){
 						if (!room.inside(level.cellToPoint(doorPos + i))
 								&& level.passable[doorPos + i]
@@ -314,21 +302,14 @@ public class ScrollOfTeleportation extends Scroll {
 
 		if (Dungeon.level.heroFOV[pos] || ch == Dungeon.hero ) {
 			ch.sprite.emitter().start(Speck.factory(Speck.LIGHT), 0.2f, 3);
-		} else {
-			if (Camera.main.followTarget() == ch.sprite){
-				//clear the follow in this case as the teleport target is going out of vision
-				Camera.main.panFollow(null, 5f);
-			}
 		}
 	}
 
-	//just plays the VFX for teleporting, without any position changes, does re-press cells though
+	//just plays the VFX for teleporting, without any position changes
 	public static void appearVFX( Char ch ){
 		if (Dungeon.level.heroFOV[ch.pos]){
 			Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 		}
-
-		Dungeon.level.occupyCell(ch);
 
 		if (ch.invisible == 0) {
 			ch.sprite.alpha( 0 );
@@ -341,7 +322,7 @@ public class ScrollOfTeleportation extends Scroll {
 	}
 	
 	@Override
-	public int value() {
+	public long value() {
 		return isKnown() ? 30 * quantity : super.value();
 	}
 }

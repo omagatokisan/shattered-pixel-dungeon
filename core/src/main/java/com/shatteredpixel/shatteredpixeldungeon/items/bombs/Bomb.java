@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -28,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
@@ -53,7 +57,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
-import com.watabou.utils.BArray;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
@@ -77,7 +80,7 @@ public class Bomb extends Item {
 	public Fuse fuse;
 
 	//FIXME using a static variable for this is kinda gross, should be a better way
-	private static boolean lightingFuse = false;
+	public static boolean lightingFuse = false;
 
 	private static final String AC_LIGHTTHROW = "LIGHTTHROW";
 
@@ -88,10 +91,6 @@ public class Bomb extends Item {
 	
 	public boolean explodesDestructively(){
 		return true;
-	}
-
-	protected int explosionRange(){
-		return 1;
 	}
 
 	@Override
@@ -122,78 +121,80 @@ public class Bomb extends Item {
 		if (!Dungeon.level.pit[ cell ] && lightingFuse) {
 			Actor.addDelayed(fuse = createFuse().ignite(this), 2);
 		}
-		super.onThrow( cell );
+		if (Actor.findChar( cell ) != null && !(Actor.findChar( cell ) instanceof Hero) ){
+			ArrayList<Integer> candidates = new ArrayList<>();
+			for (int i : PathFinder.NEIGHBOURS8)
+				if (Dungeon.level.passable[cell + i])
+					candidates.add(cell + i);
+			int newCell = candidates.isEmpty() ? cell : Random.element(candidates);
+			Dungeon.level.drop( this, newCell ).sprite.drop( cell );
+		} else
+			super.onThrow( cell );
 	}
 
 	@Override
-	public boolean doPickUp(Hero hero, int pos) {
+	public boolean doPickUp(Hero hero, int pos, float time) {
 		if (fuse != null) {
 			GLog.w( Messages.get(this, "snuff_fuse") );
-			fuse.snuff();
 			fuse = null;
 		}
-		return super.doPickUp(hero, pos);
+		return super.doPickUp(hero, pos, time);
 	}
 
 	public void explode(int cell){
 		//We're blowing up, so no need for a fuse anymore.
-		if (fuse != null) {
-			fuse.snuff();
-			this.fuse = null;
-		}
+		this.fuse = null;
 
 		Sample.INSTANCE.play( Assets.Sounds.BLAST );
 
 		if (explodesDestructively()) {
-
-			ArrayList<Integer> affectedCells = new ArrayList<>();
-			ArrayList<Char> affectedChars = new ArrayList<>();
+			
+			ArrayList<Char> affected = new ArrayList<>();
 			
 			if (Dungeon.level.heroFOV[cell]) {
 				CellEmitter.center(cell).burst(BlastParticle.FACTORY, 30);
 			}
 			
 			boolean terrainAffected = false;
-			boolean[] explodable = new boolean[Dungeon.level.length()];
-			BArray.not( Dungeon.level.solid, explodable);
-			BArray.or( Dungeon.level.flamable, explodable, explodable);
-			PathFinder.buildDistanceMap( cell, explodable, explosionRange() );
-			for (int i = 0; i < PathFinder.distance.length; i++) {
-				if (PathFinder.distance[i] != Integer.MAX_VALUE) {
-					affectedCells.add(i);
-					Char ch = Actor.findChar(i);
+			for (int n : PathFinder.NEIGHBOURS9) {
+				int c = cell + n;
+				if (c >= 0 && c < Dungeon.level.length()) {
+					if (Dungeon.level.heroFOV[c]) {
+						CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
+					}
+					
+					if (Dungeon.level.flamable[c]) {
+						Dungeon.level.destroy(c);
+						GameScene.updateMap(c);
+						terrainAffected = true;
+					}
+					
+					//destroys items / triggers bombs caught in the blast.
+					Heap heap = Dungeon.level.heaps.get(c);
+					if (heap != null)
+						heap.explode();
+					
+					Char ch = Actor.findChar(c);
 					if (ch != null) {
-						affectedChars.add(ch);
+						affected.add(ch);
 					}
 				}
 			}
-
-			for (int i : affectedCells){
-				if (Dungeon.level.heroFOV[i]) {
-					CellEmitter.get(i).burst(SmokeParticle.FACTORY, 4);
-				}
-
-				if (Dungeon.level.flamable[i]) {
-					Dungeon.level.destroy(i);
-					GameScene.updateMap(i);
-					terrainAffected = true;
-				}
-
-				//destroys items / triggers bombs caught in the blast.
-				Heap heap = Dungeon.level.heaps.get(i);
-				if (heap != null) {
-					heap.explode();
-				}
-			}
 			
-			for (Char ch : affectedChars){
+			for (Char ch : affected){
 
 				//if they have already been killed by another bomb
 				if(!ch.isAlive()){
 					continue;
 				}
 
-				int dmg = Random.NormalIntRange(4 + Dungeon.scalingDepth(), 12 + 3*Dungeon.scalingDepth());
+				long dmg = Dungeon.NormalLongRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
+
+				//those not at the center of the blast take less damage
+				if (ch.pos != cell){
+					dmg = Math.round(dmg*0.67f);
+				}
+
 				dmg -= ch.drRoll();
 
 				if (dmg > 0) {
@@ -214,7 +215,23 @@ public class Bomb extends Item {
 			}
 		}
 	}
-	
+
+	public static long damageRoll() {
+		long dmg = (Dungeon.NormalLongRange(minDamage(), maxDamage()));
+		if (Dungeon.hero.heroClass == HeroClass.ROGUE){
+			dmg *= 2.5f;
+		}
+		return dmg;
+	}
+
+	public static long maxDamage() {
+		return Math.round((10 + Dungeon.scalingDepth() * 2)*Dungeon.fireDamage);
+	}
+
+	public static long minDamage() {
+		return Math.round((5 + Dungeon.scalingDepth())*Dungeon.fireDamage);
+	}
+
 	@Override
 	public boolean isUpgradable() {
 		return false;
@@ -227,7 +244,7 @@ public class Bomb extends Item {
 	
 	@Override
 	public Item random() {
-		switch(Random.Int( 4 )){
+		switch(Dungeon.Int( 4 )){
 			case 0:
 				return new DoubleBomb();
 			default:
@@ -241,19 +258,16 @@ public class Bomb extends Item {
 	}
 
 	@Override
-	public int value() {
-		return 15 * quantity;
+	public long value() {
+		return 20 * quantity;
 	}
 	
 	@Override
 	public String desc() {
-		int depth = Dungeon.hero == null ? 1 : Dungeon.scalingDepth();
-		String desc = Messages.get(this, "desc", 4+depth, 12+3*depth);
-		if (fuse == null) {
-			return desc + "\n\n" + Messages.get(this, "desc_fuse");
-		} else {
-			return desc + "\n\n" + Messages.get(this, "desc_burning");
-		}
+		if (fuse == null)
+			return super.desc()+ "\n\n" + Messages.get(this, "desc_fuse");
+		else
+			return super.desc() + "\n\n" + Messages.get(this, "desc_burning");
 	}
 
 	private static final String FUSE = "fuse";
@@ -292,7 +306,7 @@ public class Bomb extends Item {
 
 			//something caused our bomb to explode early, or be defused. Do nothing.
 			if (bomb.fuse != this){
-				snuff();
+				Actor.remove( this );
 				return true;
 			}
 
@@ -307,7 +321,7 @@ public class Bomb extends Item {
 
 			//can't find our bomb, something must have removed it, do nothing.
 			bomb.fuse = null;
-			snuff();
+			Actor.remove( this );
 			return true;
 		}
 
@@ -315,17 +329,13 @@ public class Bomb extends Item {
 			heap.remove(bomb);
 			Catalog.countUse(bomb.getClass());
 			bomb.explode(heap.pos);
-			snuff();
+			Actor.remove(this);
 		}
 
 		public boolean freeze(){
 			bomb.fuse = null;
-			snuff();
+			Actor.remove(this);
 			return true;
-		}
-
-		public void snuff(){
-			Actor.remove( this );
 		}
 	}
 
@@ -338,10 +348,10 @@ public class Bomb extends Item {
 		}
 
 		@Override
-		public boolean doPickUp(Hero hero, int pos) {
+		public boolean doPickUp(Hero hero, int pos, float time) {
 			Bomb bomb = new Bomb();
 			bomb.quantity(2);
-			if (bomb.doPickUp(hero, pos)) {
+			if (bomb.doPickUp(hero, pos, time)) {
 				//isaaaaac.... (don't bother doing this when not in english)
 				if (SPDSettings.language() == Languages.ENGLISH)
 					hero.sprite.showStatus(CharSprite.NEUTRAL, "1+1 free!");
@@ -361,8 +371,8 @@ public class Bomb extends Item {
 			validIngredients.put(PotionOfLiquidFlame.class,     Firebomb.class);
 			validIngredients.put(ScrollOfRage.class,            Noisemaker.class);
 			
-			validIngredients.put(PotionOfInvisibility.class,    SmokeBomb.class);
-			validIngredients.put(ScrollOfRecharging.class,      FlashBangBomb.class);
+			validIngredients.put(PotionOfInvisibility.class,    Flashbang.class);
+			validIngredients.put(ScrollOfRecharging.class,      ShockBomb.class);
 			
 			validIngredients.put(PotionOfHealing.class,         RegrowthBomb.class);
 			validIngredients.put(ScrollOfRemoveCurse.class,     HolyBomb.class);
@@ -379,8 +389,8 @@ public class Bomb extends Item {
 			bombCosts.put(Firebomb.class,       1);
 			bombCosts.put(Noisemaker.class,     1);
 			
-			bombCosts.put(SmokeBomb.class,      2);
-			bombCosts.put(FlashBangBomb.class,      2);
+			bombCosts.put(Flashbang.class,      2);
+			bombCosts.put(ShockBomb.class,      2);
 
 			bombCosts.put(RegrowthBomb.class,   3);
 			bombCosts.put(HolyBomb.class,       3);
@@ -407,7 +417,7 @@ public class Bomb extends Item {
 		}
 		
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
+		public long cost(ArrayList<Item> ingredients) {
 			for (Item i : ingredients){
 				if (validIngredients.containsKey(i.getClass())){
 					return (bombCosts.get(validIngredients.get(i.getClass())));

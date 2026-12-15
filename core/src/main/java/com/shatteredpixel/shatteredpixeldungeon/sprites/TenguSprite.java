@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -51,8 +54,7 @@ public class TenguSprite extends MobSprite {
 		die = new Animation( 8, false );
 		die.frames( frames, 8, 9, 10, 10, 10, 10, 10, 10 );
 		
-		play( run );
-		isMoving = true;
+		play( run.clone() );
 	}
 
 	@Override
@@ -84,9 +86,7 @@ public class TenguSprite extends MobSprite {
 
 	@Override
 	public void update() {
-		if (paused && !curAnim.looped){
-			updateAnimation();
-		}
+		if (paused) isMoving = false;
 		super.update();
 	}
 

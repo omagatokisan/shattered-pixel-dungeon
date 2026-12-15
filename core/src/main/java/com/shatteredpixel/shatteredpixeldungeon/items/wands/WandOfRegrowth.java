@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -84,7 +87,7 @@ public class WandOfRegrowth extends Wand {
 	}
 
 	@Override
-	public void onZap(Ballistica bolt) {
+    public void onZap(Ballistica bolt) {
 
 		ArrayList<Integer> cells = new ArrayList<>(cone.cells);
 
@@ -93,7 +96,7 @@ public class WandOfRegrowth extends Wand {
 			furrowedChance = (chargesOverLimit+1)/5f;
 		}
 
-		int chrgUsed = chargesPerCast();
+		long chrgUsed = chargesPerCast();
 		int grassToPlace = Math.round((3.67f+buffedLvl()/3f)*chrgUsed);
 
 		//ignore cells which can't have anything grow in them.
@@ -164,7 +167,7 @@ public class WandOfRegrowth extends Wand {
 		if (!cells.isEmpty() && Random.Float() > furrowedChance &&
 				(Random.Int(6) < chrgUsed)){ // 16%/33%/50% chance to spawn a seed pod or dewcatcher
 			int cell = cells.remove(0);
-			Dungeon.level.plant( Random.Int(2) == 0 ? new Seedpod.Seed() : new Dewcatcher.Seed(), cell);
+			Dungeon.level.plant( Dungeon.Int(2) == 0 ? new Seedpod.Seed() : new Dewcatcher.Seed(), cell);
 		}
 
 		if (!cells.isEmpty() && Random.Float() > furrowedChance &&
@@ -200,11 +203,11 @@ public class WandOfRegrowth extends Wand {
 
 	}
 
-	private int chargeLimit( int heroLvl ){
+	private int chargeLimit(long heroLvl ){
 		return chargeLimit(  heroLvl, level() );
 	}
 
-	private int chargeLimit( int heroLvl, int wndLvl ){
+	private int chargeLimit(long heroLvl, long wndLvl ){
 		if (wndLvl >= 10){
 			return Integer.MAX_VALUE;
 		} else {
@@ -216,7 +219,7 @@ public class WandOfRegrowth extends Wand {
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, long damage) {
 		//like pre-nerf vampiric enchantment, except with herbal healing buff, only in grass
 		boolean grass = false;
 		int terr = Dungeon.level.map[attacker.pos];
@@ -229,7 +232,7 @@ public class WandOfRegrowth extends Wand {
 		}
 
 		if (grass) {
-			int level = Math.max(0, staff.buffedLvl());
+			long level = Math.max(0, staff.buffedLvl());
 
 			// lvl 0 - 16%
 			// lvl 1 - 21%
@@ -244,7 +247,7 @@ public class WandOfRegrowth extends Wand {
 	public void fx(Ballistica bolt, Callback callback) {
 
 		// 4/6/8 distance
-		int maxDist = 2 + 2*chargesPerCast();
+		int maxDist = (int) (2 + 2*chargesPerCast());
 
 		cone = new ConeAOE( bolt,
 				maxDist,
@@ -275,18 +278,18 @@ public class WandOfRegrowth extends Wand {
 	}
 
 	@Override
-	protected int chargesPerCast() {
+	protected long chargesPerCast() {
 		if (cursed ||
-				(charger != null && charger.target != null && charger.target.buff(WildMagic.WildMagicTracker.class) != null)){
+				(charger != null && charger.target == null && charger.target.buff(WildMagic.WildMagicTracker.class) != null)){
 			return 1;
 		}
 		//consumes 30% of current charges, rounded up, with a min of 1 and a max of 3.
-		return (int) GameMath.gate(1, (int)Math.ceil(curCharges*0.3f), 3);
+		return (long) GameMath.gate(1, (long)Math.ceil(curCharges*0.3d), 3);
 	}
 
 	@Override
 	public String statsDesc() {
-		String desc = Messages.get(this, "stats_desc", chargesPerCast());
+		String desc = Messages.get(this, "stats_desc", chargesPerCast()) + "\n\n" + Messages.get(Wand.class, "charges", curCharges, maxCharges);
 		if (isIdentified()){
 			int chargeLeft = chargeLimit(Dungeon.hero.lvl) - totChrgUsed;
 			if (chargeLeft < 10000) desc += " " + Messages.get(this, "degradation", Math.max(chargeLeft, 0));
@@ -295,16 +298,16 @@ public class WandOfRegrowth extends Wand {
 	}
 
 	@Override
-	public String upgradeStat1(int level) {
+	public String upgradeStat1(long level) {
 		return Messages.decimalFormat("#.##", 3 + (2+level)/3f);
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
+	public String upgradeStat2(long level) {
 		if (level >= 10){
 			return "∞";
 		} else {
-			return Integer.toString(chargeLimit(Dungeon.hero.lvl, level));
+			return Long.toString(chargeLimit(Dungeon.hero.lvl, level));
 		}
 	}
 
@@ -322,7 +325,7 @@ public class WandOfRegrowth extends Wand {
 	
 	private static final String TOTAL = "totChrgUsed";
 	private static final String OVER = "chargesOverLimit";
-	
+
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
@@ -346,7 +349,7 @@ public class WandOfRegrowth extends Wand {
 		@Override
 		public void activate( Char ch ) {
 
-			int nDrops = Random.NormalIntRange(3, 6);
+			int nDrops = Dungeon.NormalIntRange(3, 6);
 
 			ArrayList<Integer> candidates = new ArrayList<>();
 			for (int i : PathFinder.NEIGHBOURS8){
@@ -386,7 +389,7 @@ public class WandOfRegrowth extends Wand {
 		@Override
 		public void activate( Char ch ) {
 
-			int nSeeds = Random.NormalIntRange(2, 4);
+			int nSeeds = Dungeon.NormalIntRange(2, 4);
 
 			ArrayList<Integer> candidates = new ArrayList<>();
 			for (int i : PathFinder.NEIGHBOURS8){
@@ -426,11 +429,11 @@ public class WandOfRegrowth extends Wand {
 			viewDistance = 1;
 		}
 
-		private int wandLvl = 0;
+		private long wandLvl = 0;
 
-		private void setLevel( int lvl ){
+		private void setLevel( long lvl ){
 			wandLvl = lvl;
-			HP = HT = 25 + 3*lvl;
+			HP = HT = (25 + 3*lvl);
 		}
 
 		public boolean inRange(int pos){
@@ -459,7 +462,7 @@ public class WandOfRegrowth extends Wand {
 		}
 
 		@Override
-		public void damage( int dmg, Object src ) {
+		public void damage( long dmg, Object src ) {
 			//do nothing
 		}
 

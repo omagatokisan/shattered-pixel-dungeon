@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -58,7 +58,6 @@ public class RotGardenRoom extends SpecialRoom {
 		ArrayList<Integer> candidates = new ArrayList<>();
 		boolean[] passable = new boolean[level.length()];
 		int entryPos = level.pointToCell(entrance());
-		int openCells;
 		do {
 			Painter.fill(level, this, 1, Terrain.HIGH_GRASS);
 			for (int i = 0; i < 12; i++) {
@@ -79,11 +78,9 @@ public class RotGardenRoom extends SpecialRoom {
 			//place the heart in a slightly random location sufficiently far from the entrance
 			PathFinder.buildDistanceMap(entryPos, passable);
 			candidates.clear();
-			openCells = 0;
 			for (Point p : getPoints()) {
 				int i = level.pointToCell(p);
 				if (PathFinder.distance[i] != Integer.MAX_VALUE) {
-					openCells++;
 					if (PathFinder.distance[i] >= 7) {
 						candidates.add(i);
 					}
@@ -105,8 +102,7 @@ public class RotGardenRoom extends SpecialRoom {
 				closestPos++;
 			}
 
-		//retry if there are no distanc candidates, or more than ~half the room is closed off
-		} while (candidates.isEmpty() || openCells < 35);
+		} while (candidates.isEmpty());
 		int heartPos = Random.element(candidates);
 		placePlant(level, heartPos, new RotHeart());
 
@@ -126,11 +122,17 @@ public class RotGardenRoom extends SpecialRoom {
 			placePlant(level, pos, new RotLasher());
 		}
 
-		//look for open diagonals near the hard and create open cardinals near them.
+		//If the only open cells next to the heart are a diagonal, open one additional adjacent cell
 		//This is important so that the heart can spread gas
-		for (int i = 0; i < PathFinder.CIRCLE8.length; i+=2){
-			if (level.map[heartPos + PathFinder.CIRCLE8[i]] != Terrain.WALL){
-				Painter.set(level, heartPos + PathFinder.CIRCLE8[i+1], Terrain.HIGH_GRASS);
+		boolean openCardinal = false;
+		for (int i = 1; i < PathFinder.CIRCLE8.length; i+=2){
+			if (level.map[heartPos + PathFinder.CIRCLE8[i]] != Terrain.WALL) openCardinal = true;
+		}
+		if (!openCardinal){
+			for (int i = 0; i < PathFinder.CIRCLE8.length; i+=2){
+				if (level.map[heartPos + PathFinder.CIRCLE8[i]] != Terrain.WALL){
+					Painter.set(level, heartPos + PathFinder.CIRCLE8[i+1], Terrain.HIGH_GRASS);
+				}
 			}
 		}
 

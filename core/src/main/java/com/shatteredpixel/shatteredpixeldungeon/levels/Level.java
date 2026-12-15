@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,7 +32,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SmokeScreen;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WellWater;
@@ -50,32 +52,28 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.DivineSense;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Stasis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.OOFThief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlowParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SacrificialParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.WindParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.OverloadBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfEnchantment;
@@ -186,15 +184,14 @@ public abstract class Level implements Bundlable {
 	public HashMap<Class<? extends Blob>,Blob> blobs;
 	public SparseArray<Plant> plants;
 	public SparseArray<Trap> traps;
-	public ArrayList<CustomTilemap> customTiles;
-	public ArrayList<CustomTilemap> customTerrain;
-	public ArrayList<CustomTilemap> customWalls;
+	public HashSet<CustomTilemap> customTiles;
+	public HashSet<CustomTilemap> customWalls;
 	
 	protected ArrayList<Item> itemsToSpawn = new ArrayList<>();
 
 	protected Group visuals;
 	protected Group wallVisuals;
-	
+
 	public int color1 = 0x004400;
 	public int color2 = 0x88CC44;
 
@@ -210,7 +207,6 @@ public abstract class Level implements Bundlable {
 	private static final String PLANTS		= "plants";
 	private static final String TRAPS       = "traps";
 	private static final String CUSTOM_TILES= "customTiles";
-	private static final String CUSTOM_TERRAIN= "customTerrain";
 	private static final String CUSTOM_WALLS= "customWalls";
 	private static final String MOBS		= "mobs";
 	private static final String BLOBS		= "blobs";
@@ -218,7 +214,6 @@ public abstract class Level implements Bundlable {
 
 	public void create() {
 
-		TargetedCell.cells.clear();
 		Random.pushGenerator( Dungeon.seedCurDepth() );
 
 		//TODO maybe just make this part of RegularLevel?
@@ -256,7 +251,7 @@ public abstract class Level implements Bundlable {
 				Dungeon.LimitedDrops.TRINKET_CATA.drop();
 				addItemToSpawn( new TrinketCatalyst());
 			}
-			
+
 			if (Dungeon.depth > 1) {
 				//50% chance of getting a level feeling
 				//~7.15% chance for each feeling
@@ -286,12 +281,9 @@ public abstract class Level implements Bundlable {
 						break;
 					default:
 						//if-else statements are fine here as only one chance can be above 0 at a time
-						// we pre-generate the floats to ensure Random is called consistently
-						float mossyChance = Random.Float();
-						float trapMechChance = Random.Float();
-						if (mossyChance < MossyClump.overrideNormalLevelChance()){
+						if (Random.Float() < MossyClump.overrideNormalLevelChance()){
 							feeling = MossyClump.getNextFeeling();
-						} else if (trapMechChance < TrapMechanism.overrideNormalLevelChance()) {
+						} else if (Random.Float() < TrapMechanism.overrideNormalLevelChance()) {
 							feeling = TrapMechanism.getNextFeeling();
 						} else {
 							feeling = Feeling.NONE;
@@ -310,9 +302,8 @@ public abstract class Level implements Bundlable {
 			blobs = new HashMap<>();
 			plants = new SparseArray<>();
 			traps = new SparseArray<>();
-			customTiles = new ArrayList<>();
-			customTerrain = new ArrayList<>();
-			customWalls = new ArrayList<>();
+			customTiles = new HashSet<>();
+			customWalls = new HashSet<>();
 			
 		} while (!build());
 		
@@ -366,16 +357,11 @@ public abstract class Level implements Bundlable {
 	public void playLevelMusic(){
 		//do nothing by default
 	}
-	
+
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 
 		version = bundle.getInt( VERSION );
-		
-		//saves from before v3.1.1 are not supported
-		if (version < ShatteredPixelDungeon.v3_1_1){
-			throw new RuntimeException("old save");
-		}
 
 		setSize( bundle.getInt(WIDTH), bundle.getInt(HEIGHT));
 		
@@ -384,9 +370,8 @@ public abstract class Level implements Bundlable {
 		blobs = new HashMap<>();
 		plants = new SparseArray<>();
 		traps = new SparseArray<>();
-		customTiles = new ArrayList<>();
-		customTerrain = new ArrayList<>();
-		customWalls = new ArrayList<>();
+		customTiles = new HashSet<>();
+		customWalls = new HashSet<>();
 		
 		map		= bundle.getIntArray( MAP );
 
@@ -425,12 +410,6 @@ public abstract class Level implements Bundlable {
 			customTiles.add(vis);
 		}
 
-		collection = bundle.getCollection( CUSTOM_TERRAIN );
-		for (Bundlable p : collection) {
-			CustomTilemap vis = (CustomTilemap)p;
-			customTerrain.add(vis);
-		}
-
 		collection = bundle.getCollection( CUSTOM_WALLS );
 		for (Bundlable p : collection) {
 			CustomTilemap vis = (CustomTilemap)p;
@@ -461,22 +440,9 @@ public abstract class Level implements Bundlable {
 				if (mob != null) mobsToSpawn.add(mob);
 			}
 		}
-
-		if (bundle.contains( "respawner" )){
+if (bundle.contains( "respawner" )){
 			respawner = (MobSpawner) bundle.get("respawner");
 		}
-
-		TargetedCell.cells.clear();
-		if (bundle.contains( "targeted_cells" )){
-			collection = bundle.getCollection( "targeted_cells" );
-			for (Bundlable c : collection) {
-				TargetedCell cell = (TargetedCell)c;
-				if (cell != null) {
-					TargetedCell.cells.put(cell.pos, cell);
-				}
-			}
-		}
-
 		buildFlagMaps();
 		cleanWalls();
 
@@ -496,14 +462,12 @@ public abstract class Level implements Bundlable {
 		bundle.put( PLANTS, plants.valueList() );
 		bundle.put( TRAPS, traps.valueList() );
 		bundle.put( CUSTOM_TILES, customTiles );
-		bundle.put( CUSTOM_TERRAIN, customTerrain);
 		bundle.put( CUSTOM_WALLS, customWalls );
 		bundle.put( MOBS, mobs );
 		bundle.put( BLOBS, blobs.values() );
 		bundle.put( FEELING, feeling );
 		bundle.put( "mobs_to_spawn", mobsToSpawn.toArray(new Class[0]));
 		bundle.put( "respawner", respawner );
-		bundle.put( "targeted_cells", TargetedCell.cells.valueList() );
 	}
 	
 	public int tunnelTile() {
@@ -539,11 +503,11 @@ public abstract class Level implements Bundlable {
 			mobsToSpawn = MobSpawner.getMobRotation(Dungeon.depth);
 		}
 
-		return Reflection.newInstance(mobsToSpawn.remove(0));
-	}
-
-	public void rollForChampion(Mob m){
+		Mob m = Reflection.newInstance(mobsToSpawn.remove(0));
+		if (Dungeon.cycle > 0 && Random.Int(222222) == 0)
+			m = Reflection.newInstance(OOFThief.class);
 		ChampionEnemy.rollForChampion(m);
+		return m;
 	}
 
 	abstract protected void createMobs();
@@ -620,23 +584,11 @@ public abstract class Level implements Bundlable {
 		Swiftthistle.TimeBubble timeBubble = Dungeon.hero.buff(Swiftthistle.TimeBubble.class);
 		if (timeBubble != null) timeBubble.disarmPresses();
 
-		//These buffs do not persist between floors
+		//iron stomach and challenge arena do not persist between floors
 		Talent.WarriorFoodImmunity foodImmune = Dungeon.hero.buff(Talent.WarriorFoodImmunity.class);
 		if (foodImmune != null) foodImmune.detach();
 		ScrollOfChallenge.ChallengeArena arena = Dungeon.hero.buff(ScrollOfChallenge.ChallengeArena.class);
 		if (arena != null) arena.detach();
-		Challenge.DuelParticipant duel = Dungeon.hero.buff(Challenge.DuelParticipant.class);
-		if (duel != null) duel.detach();
-		//awareness also doesn't, honestly it's weird that it's a buff
-		Awareness awareness = Dungeon.hero.buff(Awareness.class);
-		if (awareness != null) awareness.detach();
-
-		//stasis doesn't persist between floors if it is holding an immovable ally
-		Char ally = Stasis.getStasisAlly();
-		if (Char.hasProp(ally, Char.Property.IMMOVABLE)){
-			Dungeon.hero.buff(Stasis.StasisBuff.class).act();
-			GLog.w(Messages.get(Stasis.StasisBuff.class, "left_behind"));
-		}
 
 		//spend the hero's partial turns,  so the hero cannot take partial turns between floors
 		Dungeon.hero.spendToWhole();
@@ -716,7 +668,7 @@ public abstract class Level implements Bundlable {
 		return wallVisuals;
 	}
 
-	
+
 	public int mobLimit() {
 		return 0;
 	}
@@ -742,9 +694,13 @@ public abstract class Level implements Bundlable {
 
 	private MobSpawner respawner;
 
+	public MobSpawner spawner(){
+		return new MobSpawner();
+	}
+
 	public Actor addRespawner() {
 		if (respawner == null){
-			respawner = new MobSpawner();
+			respawner = spawner();
 			Actor.addDelayed(respawner, respawnCooldown());
 		} else {
 			Actor.add(respawner);
@@ -760,13 +716,13 @@ public abstract class Level implements Bundlable {
 		if (Statistics.amuletObtained){
 			if (Dungeon.depth == 1){
 				//very fast spawns on floor 1! 0/2/4/6/8/10/12, etc.
-				cooldown = (Dungeon.level.mobCount()) * (TIME_TO_RESPAWN / 25f);
+				cooldown = (Dungeon.level.mobCount()) * (Dungeon.getRespawnTimer() / 25f);
 			} else {
 				//respawn time is 5/5/10/15/20/25/25, etc.
-				cooldown = Math.round(GameMath.gate( TIME_TO_RESPAWN/10f, Dungeon.level.mobCount() * (TIME_TO_RESPAWN / 10f), TIME_TO_RESPAWN / 2f));
+				cooldown = Math.round(GameMath.gate( Dungeon.getRespawnTimer()/10f, Dungeon.level.mobCount() * (Dungeon.getRespawnTimer() / 10f), Dungeon.getRespawnTimer() / 2f));
 			}
 		} else if (Dungeon.level.feeling == Feeling.DARK){
-			cooldown = 2*TIME_TO_RESPAWN/3f;
+			cooldown = 2* Dungeon.getRespawnTimer() /3f;
 		} else {
 			cooldown = TIME_TO_RESPAWN;
 		}
@@ -774,14 +730,12 @@ public abstract class Level implements Bundlable {
 	}
 
 	public boolean spawnMob(int disLimit){
+		if (Dungeon.hero.buff(OverloadBeacon.TemporaryOverload.class) != null)
+			disLimit = 0;
 		PathFinder.buildDistanceMap(Dungeon.hero.pos, BArray.or(passable, avoid, null));
 
 		Mob mob = createMob();
-
-		rollForChampion(mob);
-		if (mob.state != mob.PASSIVE) {
-			mob.state = mob.WANDERING;
-		}
+		mob.state = mob.WANDERING;
 		int tries = 30;
 		do {
 			mob.pos = randomRespawnCell(mob);
@@ -798,7 +752,7 @@ public abstract class Level implements Bundlable {
 			return false;
 		}
 	}
-	
+
 	public int randomRespawnCell( Char ch ) {
 		int cell;
 		int count = 0;
@@ -866,14 +820,14 @@ public abstract class Level implements Bundlable {
 		
 		for (int i=0; i < length(); i++) {
 			int flags = Terrain.flags[map[i]];
-			passable[i]     = (flags & Terrain.PASSABLE) != 0;
-			losBlocking[i]  = (flags & Terrain.LOS_BLOCKING) != 0;
-			flamable[i]     = (flags & Terrain.FLAMABLE) != 0;
-			secret[i]       = (flags & Terrain.SECRET) != 0;
-			solid[i]        = (flags & Terrain.SOLID) != 0;
-			avoid[i]        = (flags & Terrain.AVOID) != 0;
-			water[i]        = (flags & Terrain.LIQUID) != 0;
-			pit[i]          = (flags & Terrain.PIT) != 0;
+			passable[i]		= (flags & Terrain.PASSABLE) != 0;
+			losBlocking[i]	= (flags & Terrain.LOS_BLOCKING) != 0;
+			flamable[i]		= (flags & Terrain.FLAMABLE) != 0;
+			secret[i]		= (flags & Terrain.SECRET) != 0;
+			solid[i]		= (flags & Terrain.SOLID) != 0;
+			avoid[i]		= (flags & Terrain.AVOID) != 0;
+			water[i]		= (flags & Terrain.LIQUID) != 0;
+			pit[i]			= (flags & Terrain.PIT) != 0;
 		}
 
 		for (Blob b : blobs.values()){
@@ -894,15 +848,17 @@ public abstract class Level implements Bundlable {
 			losBlocking[i + width()-1] = solid[i + width()-1] = true;
 		}
 
-		//an open space is large enough to fit large mobs. A space is open when
-		// it is open/passable and there is an open/passable corner with both adjacent cells open/passable.
+		//an open space is large enough to fit large mobs. A space is open when it is not solid
+		// and there is an open corner with both adjacent cells opens
 		for (int i=0; i < length(); i++) {
-			openSpace[i] = false;
-			if ((!solid[i] || passable[i])){
+			if (solid[i]){
+				openSpace[i] = false;
+			} else {
 				for (int j = 1; j < PathFinder.CIRCLE8.length; j += 2){
-					if ((!solid[i+PathFinder.CIRCLE8[(j)%8]] || passable[i+PathFinder.CIRCLE8[(j)%8]])
-							&& (!solid[i+PathFinder.CIRCLE8[(j+1)%8]] || passable[i+PathFinder.CIRCLE8[(j+1)%8]])
-							&& (!solid[i+PathFinder.CIRCLE8[(j+2)%8]] || passable[i+PathFinder.CIRCLE8[(j+2)%8]])){
+					if (solid[i+PathFinder.CIRCLE8[j]]) {
+						openSpace[i] = false;
+					} else if (!solid[i+PathFinder.CIRCLE8[(j+1)%8]]
+							&& !solid[i+PathFinder.CIRCLE8[(j+2)%8]]){
 						openSpace[i] = true;
 						break;
 					}
@@ -910,27 +866,6 @@ public abstract class Level implements Bundlable {
 			}
 		}
 
-	}
-
-	//updates open space both on the cell itself and adjacent cells
-	public void updateOpenSpace(int cell){
-		for (int i : PathFinder.NEIGHBOURS9) {
-			if (insideMap(cell + i)) {
-				if (solid[cell + i]) {
-					openSpace[cell + i] = false;
-				} else {
-					for (int j = 1; j < PathFinder.CIRCLE8.length; j += 2) {
-						if (solid[cell + i + PathFinder.CIRCLE8[j]]) {
-							openSpace[cell + i] = false;
-						} else if (!solid[cell + i + PathFinder.CIRCLE8[(j + 1) % 8]]
-								&& !solid[cell + i + PathFinder.CIRCLE8[(j + 2) % 8]]) {
-							openSpace[cell + i] = true;
-							break;
-						}
-					}
-				}
-			}
-		}
 	}
 
 	public void destroy( int pos ) {
@@ -972,39 +907,38 @@ public abstract class Level implements Bundlable {
 	}
 	
 	public static void set( int cell, int terrain, Level level ) {
-		Painter.set(level, cell, terrain);
+		Painter.set( level, cell, terrain );
 
-		if (terrain != Terrain.TRAP && terrain != Terrain.SECRET_TRAP && terrain != Terrain.INACTIVE_TRAP) {
-			level.traps.remove(cell);
+		if (terrain != Terrain.TRAP && terrain != Terrain.SECRET_TRAP && terrain != Terrain.INACTIVE_TRAP){
+			level.traps.remove( cell );
 		}
-
-		level.updateCellFlags(cell);
-	}
-
-	public void updateCellFlags( int cell ){
-		int terrain = map[cell];
 
 		int flags = Terrain.flags[terrain];
-		passable[cell]      = (flags & Terrain.PASSABLE) != 0;
-		losBlocking[cell]   = (flags & Terrain.LOS_BLOCKING) != 0;
-		flamable[cell]      = (flags & Terrain.FLAMABLE) != 0;
-		secret[cell]        = (flags & Terrain.SECRET) != 0;
-		solid[cell]         = (flags & Terrain.SOLID) != 0;
-		avoid[cell]         = (flags & Terrain.AVOID) != 0;
-		pit[cell]           = (flags & Terrain.PIT) != 0;
-		water[cell]         = terrain == Terrain.WATER;
+		level.passable[cell]		= (flags & Terrain.PASSABLE) != 0;
+		level.losBlocking[cell]	    = (flags & Terrain.LOS_BLOCKING) != 0;
+		level.flamable[cell]		= (flags & Terrain.FLAMABLE) != 0;
+		level.secret[cell]		    = (flags & Terrain.SECRET) != 0;
+		level.solid[cell]			= (flags & Terrain.SOLID) != 0;
+		level.avoid[cell]			= (flags & Terrain.AVOID) != 0;
+		level.pit[cell]			    = (flags & Terrain.PIT) != 0;
+		level.water[cell]			= terrain == Terrain.WATER;
 
-		if (this instanceof SewerLevel){
-			if (map[cell] == Terrain.REGION_DECO || map[cell] == Terrain.REGION_DECO_ALT){
-				flamable[cell] = true;
+		for (int i : PathFinder.NEIGHBOURS9){
+			i = cell + i;
+			if (level.solid[i]){
+				level.openSpace[i] = false;
+			} else {
+				for (int j = 1; j < PathFinder.CIRCLE8.length; j += 2){
+					if (level.solid[i+PathFinder.CIRCLE8[j]]) {
+						level.openSpace[i] = false;
+					} else if (!level.solid[i+PathFinder.CIRCLE8[(j+1)%8]]
+							&& !level.solid[i+PathFinder.CIRCLE8[(j+2)%8]]){
+						level.openSpace[i] = true;
+						break;
+					}
+				}
 			}
 		}
-
-		for (Blob b : blobs.values()){
-			b.onUpdateCellFlags(this, cell);
-		}
-
-		updateOpenSpace(cell);
 	}
 	
 	public Heap drop( Item item, int cell ) {
@@ -1035,7 +969,8 @@ public abstract class Level implements Bundlable {
 				GameScene.add( heap );
 			}
 			
-		} else if (heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST) {
+		} else if (heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST
+			|| heap.type == Heap.Type.FOR_ARENA_SALE) {
 			
 			int n;
 			do {
@@ -1074,7 +1009,7 @@ public abstract class Level implements Bundlable {
 		if (Dungeon.isChallenged(Challenges.NO_HERBALISM)){
 			return null;
 		}
-		
+
 		plant = seed.couch( pos, this );
 		plants.put( pos, plant );
 		
@@ -1124,14 +1059,14 @@ public abstract class Level implements Bundlable {
 	public boolean setCellToWater( boolean includeTraps, int cell ){
 		Point p = cellToPoint(cell);
 
-		//if a custom tilemap is over that cell, check if it allows water
+		//if a custom tilemap is over that cell, don't put water there
 		for (CustomTilemap cust : customTiles){
 			Point custPoint = new Point(p);
 			custPoint.x -= cust.tileX;
 			custPoint.y -= cust.tileY;
 			if (custPoint.x >= 0 && custPoint.y >= 0
 					&& custPoint.x < cust.tileW && custPoint.y < cust.tileH){
-				if (!cust.allowWater(custPoint.x, custPoint.y)){
+				if (cust.image(custPoint.x, custPoint.y) != null){
 					return false;
 				}
 			}
@@ -1172,13 +1107,6 @@ public abstract class Level implements Bundlable {
 			Web.affectChar( ch );
 		}
 
-		if (Blob.volumeAt(ch.pos, SacrificialFire.class) > 0 && ch.buff( SacrificialFire.Marked.class ) == null){
-			if (Dungeon.level.heroFOV[ch.pos]) {
-				CellEmitter.get(ch.pos).burst( SacrificialParticle.FACTORY, 5 );
-			}
-			Buff.prolong( ch, SacrificialFire.Marked.class, SacrificialFire.Marked.DURATION );
-		}
-
 		if (!ch.flying){
 
 			//we call act here instead of detach in case the debuffs haven't managed to deal dmg once yet
@@ -1192,7 +1120,7 @@ public abstract class Level implements Bundlable {
 			}
 
 			if ( (map[ch.pos] == Terrain.GRASS || map[ch.pos] == Terrain.EMBERS)
-					&& ch == Dungeon.hero && Dungeon.hero.hasTalent(Talent.REJUVENATING_STEPS)
+					&& ch == Dungeon.hero && Dungeon.hero.heroClass == HeroClass.HUNTRESS
 					&& ch.buff(Talent.RejuvenatingStepsCooldown.class) == null){
 
 				if (!Regeneration.regenOn()){
@@ -1201,15 +1129,19 @@ public abstract class Level implements Bundlable {
 					set(ch.pos, Terrain.FURROWED_GRASS);
 				} else {
 					set(ch.pos, Terrain.HIGH_GRASS);
-					Buff.count(ch, Talent.RejuvenatingStepsFurrow.class, 3 - Dungeon.hero.pointsInTalent(Talent.REJUVENATING_STEPS));
+					Buff.count(ch, Talent.RejuvenatingStepsFurrow.class, 1);
 				}
 				GameScene.updateMap(ch.pos);
-				Buff.affect(ch, Talent.RejuvenatingStepsCooldown.class, 15f - 5f*Dungeon.hero.pointsInTalent(Talent.REJUVENATING_STEPS));
+				Buff.affect(ch, Talent.RejuvenatingStepsCooldown.class, 5f);
 			}
-			
+
 			if (pit[ch.pos]){
 				if (ch == Dungeon.hero) {
-					Chasm.heroFall(ch.pos);
+					if (Dungeon.depth < 26)
+						Chasm.heroFall(ch.pos);
+					else {
+						ScrollOfTeleportation.teleportToLocation(ch, Dungeon.level.entrance());
+					}
 				} else if (ch instanceof Mob) {
 					Chasm.mobFall( (Mob)ch );
 				}
@@ -1331,10 +1263,9 @@ public abstract class Level implements Bundlable {
 			if (modifiableBlocking == null || modifiableBlocking.length != Dungeon.level.losBlocking.length){
 				modifiableBlocking = new boolean[Dungeon.level.losBlocking.length];
 			}
-
-			//grass is see-through by some specific entities, but not during the fungi quest
+//grass is see-through by some specific entities, but not during the fungi quest
 			if (!(Dungeon.level instanceof  MiningLevel) || Blacksmith.Quest.Type() != Blacksmith.Quest.FUNGI){
-				if ((c instanceof Hero && ((Hero) c).subClass == HeroSubClass.WARDEN)
+				if ((c instanceof Hero && ((Hero) c).isSubclass(HeroSubClass.WARDEN))
 						|| c instanceof YogFist.SoiledFist || c instanceof GnollGeomancer) {
 					if (blocking == null) {
 						System.arraycopy(Dungeon.level.losBlocking, 0, modifiableBlocking, 0, modifiableBlocking.length);
@@ -1436,41 +1367,33 @@ public abstract class Level implements Bundlable {
 			}
 
 			Dungeon.hero.mindVisionEnemies.clear();
-
-			int mindVisRange = 0;
-			if (c.buff(MindVision.class) != null) {
-				mindVisRange = Integer.MAX_VALUE;
-			} else {
-				if (((Hero) c).hasTalent(Talent.HEIGHTENED_SENSES)) {
-					mindVisRange = 1 + ((Hero) c).pointsInTalent(Talent.HEIGHTENED_SENSES);
-				}
-				if (c.buff(DivineSense.DivineSenseTracker.class) != null) {
-					if (((Hero) c).heroClass == HeroClass.CLERIC) {
-						mindVisRange = 4 + 4 * ((Hero) c).pointsInTalent(Talent.DIVINE_SENSE);
-					} else {
-						mindVisRange = 1 + 2 * ((Hero) c).pointsInTalent(Talent.DIVINE_SENSE);
-					}
-				}
-				mindVisRange = Math.max(mindVisRange, EyeOfNewt.mindVisionRange());
-			}
-
-			if (mindVisRange >= 1) {
-
-				//power of many's life link spell allows allies to get divine sense
-				Char ally = PowerOfMany.getPoweredAlly();
-				if (ally != null && ally.buff(DivineSense.DivineSenseTracker.class) == null) {
-					ally = null;
-				}
-
+			if (c.buff( MindVision.class ) != null) {
 				for (Mob mob : mobs) {
-					if ((mob instanceof Mimic && mob.alignment == Char.Alignment.NEUTRAL && ((Mimic) mob).stealthy())
-						|| Char.hasProp(mob, Char.Property.OBJECT)){
+					if (mob instanceof Mimic && mob.alignment == Char.Alignment.NEUTRAL&& ((Mimic) mob).stealthy()){
 						continue;
 					}
-					int p = mob.pos;
-					if (!fieldOfView[p] && (distance(c.pos, p) <= mindVisRange || (ally != null && distance(ally.pos, p) <= mindVisRange))) {
-						for (int i : PathFinder.NEIGHBOURS9) {
-							heroMindFov[mob.pos + i] = true;
+					for (int i : PathFinder.NEIGHBOURS9) {
+						heroMindFov[mob.pos + i] = true;
+					}
+				}
+			} else {
+
+				int mindVisRange = 0;
+				if (((Hero) c).hasTalent(Talent.HEIGHTENED_SENSES)){
+					mindVisRange = 1+((Hero) c).pointsInTalent(Talent.HEIGHTENED_SENSES);
+				}
+				mindVisRange = Math.max(mindVisRange, EyeOfNewt.mindVisionRange());
+
+				if (mindVisRange >= 1) {
+					for (Mob mob : mobs) {
+						if (mob instanceof Mimic && mob.alignment == Char.Alignment.NEUTRAL&& ((Mimic) mob).stealthy()){
+							continue;
+						}
+						int p = mob.pos;
+						if (!fieldOfView[p] && distance(c.pos, p) <= mindVisRange) {
+							for (int i : PathFinder.NEIGHBOURS9) {
+								heroMindFov[mob.pos + i] = true;
+							}
 						}
 					}
 				}
@@ -1485,7 +1408,7 @@ public abstract class Level implements Bundlable {
 
 			for (TalismanOfForesight.CharAwareness a : c.buffs(TalismanOfForesight.CharAwareness.class)){
 				Char ch = (Char) Actor.findById(a.charID);
-				if (ch == null || !ch.isAlive() || Char.hasProp(ch, Char.Property.OBJECT)) {
+				if (ch == null || !ch.isAlive()) {
 					continue;
 				}
 				int p = ch.pos;
@@ -1500,8 +1423,7 @@ public abstract class Level implements Bundlable {
 			for (Mob m : mobs){
 				if (m instanceof WandOfWarding.Ward
 						|| m instanceof WandOfRegrowth.Lotus
-						|| m instanceof SpiritHawk.HawkAlly
-						|| m.buff(PowerOfMany.PowerBuff.class) != null){
+						|| m instanceof SpiritHawk.HawkAlly){
 					if (m.fieldOfView == null || m.fieldOfView.length != length()){
 						m.fieldOfView = new boolean[length()];
 						Dungeon.level.updateFieldOfView( m, m.fieldOfView );
@@ -1534,10 +1456,10 @@ public abstract class Level implements Bundlable {
 
 	}
 
-	public float levelExplorePercent( int depth ){
-		return 0;
+	public boolean isLevelExplored( int depth ){
+		return false;
 	}
-	
+
 	public int distance( int a, int b ) {
 		int ax = a % width();
 		int ay = a / width();
@@ -1550,7 +1472,7 @@ public abstract class Level implements Bundlable {
 		return distance( a, b ) == 1;
 	}
 	
-	//uses Pythagorean theorem for true distance, as if there was no movement grid
+	//uses pythagorean theorum for true distance, as if there was no movement grid
 	public float trueDistance(int a, int b){
 		int ax = a % width();
 		int ay = a / width();
@@ -1559,12 +1481,9 @@ public abstract class Level implements Bundlable {
 		return (float)Math.sqrt(Math.pow(Math.abs( ax - bx ), 2) + Math.pow(Math.abs( ay - by ), 2));
 	}
 
-	//usually just if the base terrain of a cell is solid, but other cases exist too
-	//only check on base terrain, we want to ignore temporary changes from blobs (e.g. light wall)
+	//usually just if a cell is solid, but other cases exist too
 	public boolean invalidHeroPos( int tile ){
-		int flags = Terrain.flags[map[tile]];
-		//not passable and not avoid
-		return (flags & Terrain.PASSABLE) == 0 && (flags & Terrain.AVOID) == 0;
+		return !passable[tile] && !avoid[tile];
 	}
 
 	//returns true if the input is a valid tile within the level
@@ -1616,7 +1535,6 @@ public abstract class Level implements Bundlable {
 			case Terrain.FURROWED_GRASS:
 				return Messages.get(Level.class, "furrowed_grass_name");
 			case Terrain.LOCKED_DOOR:
-			case Terrain.HERO_LKD_DR:
 				return Messages.get(Level.class, "locked_door_name");
 			case Terrain.CRYSTAL_DOOR:
 				return Messages.get(Level.class, "crystal_door_name");
@@ -1667,7 +1585,6 @@ public abstract class Level implements Bundlable {
 			case Terrain.FURROWED_GRASS:
 				return Messages.get(Level.class, "high_grass_desc");
 			case Terrain.LOCKED_DOOR:
-			case Terrain.HERO_LKD_DR:
 				return Messages.get(Level.class, "locked_door_desc");
 			case Terrain.CRYSTAL_DOOR:
 				return Messages.get(Level.class, "crystal_door_desc");

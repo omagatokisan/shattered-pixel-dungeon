@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,29 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
-import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.ChangeInfo;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.Pixel_Dungeon_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.WndChanges;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.WndChangesTabbed;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_1_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_2_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_3_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_4_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_5_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_6_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_7_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_8_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v0_9_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v1_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v2_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v3_X_Changes;
-import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.v4_X_Changes;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.*;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Image;
@@ -57,7 +39,6 @@ import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.Scene;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.RectF;
 
 import java.util.ArrayList;
 
@@ -82,25 +63,17 @@ public class ChangesScene extends PixelScene {
 		int w = Camera.main.width;
 		int h = Camera.main.height;
 
-		RectF insets = getCommonInsets();
-
-		TitleBackground BG = new TitleBackground(w, h);
-		//background added later
-
-		w -= insets.left + insets.right;
-		h -= insets.top + insets.bottom;
-
 		IconTitle title = new IconTitle(Icons.CHANGES.get(), Messages.get(this, "title"));
 		title.setSize(200, 0);
 		title.setPos(
-				insets.left + (w - title.reqWidth()) / 2f,
-				insets.top + (20 - title.height()) / 2f
+				(w - title.reqWidth()) / 2f,
+				(20 - title.height()) / 2f
 		);
 		align(title);
 		add(title);
 
 		ExitButton btnExit = new ExitButton();
-		btnExit.setPos( insets.left + w - btnExit.width(), insets.top );
+		btnExit.setPos( Camera.main.width - btnExit.width(), 0 );
 		add( btnExit );
 
 		NinePatch panel = Chrome.get(Chrome.Type.TOAST);
@@ -110,8 +83,8 @@ public class ChangesScene extends PixelScene {
 
 		if (h >= PixelScene.MIN_HEIGHT_FULL && w >= 300) {
 			panel.size( pw, ph );
-			panel.x = insets.left + (w - pw) / 2f - pw/2 - 1;
-			panel.y = insets.top + 20;
+			panel.x = (w - pw) / 2f - pw/2 - 1;
+			panel.y = 20;
 
 			rightPanel = Chrome.get(Chrome.Type.TOAST);
 			rightPanel.size( pw, ph );
@@ -142,52 +115,34 @@ public class ChangesScene extends PixelScene {
 
 		} else {
 			panel.size( pw, ph );
-			panel.x = insets.left + (w - pw) / 2f;
-			panel.y = insets.top + 20;
+			panel.x = (w - pw) / 2f;
+			panel.y = 20;
 		}
 		align( panel );
 		add( panel );
 		
 		final ArrayList<ChangeInfo> changeInfos = new ArrayList<>();
-
-		if (Messages.lang() != Languages.ENGLISH){
+if (Messages.lang() != Languages.ENGLISH){
 			ChangeInfo langWarn = new ChangeInfo("", true, Messages.get(this, "lang_warn"));
 			langWarn.hardlight(CharSprite.WARNING);
 			changeInfos.add(langWarn);
 		}
-		
+
 		switch (changesSelected){
 			case 0: default:
-				v4_X_Changes.addAllChanges(changeInfos);
+				ExpPDChanges.addAllChanges(changeInfos);
 				break;
 			case 1:
-				v3_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 2:
 				v2_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 3:
 				v1_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 4:
 				v0_9_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 5:
 				v0_8_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 6:
 				v0_7_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 7:
-				v0_6_X_Changes.addAllChanges(changeInfos);
-				break;
-			case 8:
 				v0_5_X_Changes.addAllChanges(changeInfos);
 				v0_4_X_Changes.addAllChanges(changeInfos);
 				v0_3_X_Changes.addAllChanges(changeInfos);
 				v0_2_X_Changes.addAllChanges(changeInfos);
 				v0_1_X_Changes.addAllChanges(changeInfos);
-				Pixel_Dungeon_Changes.addAllChanges(changeInfos);
 				break;
 		}
 
@@ -243,47 +198,39 @@ public class ChangesScene extends PixelScene {
 				panel.innerHeight() + 2);
 		list.scrollTo(0, 0);
 
-		float left = list.left()-4f;
+        RedButton btnEXP = new RedButton("ExpPD"){
+            @Override
+            protected void onClick() {
+                super.onClick();
+                if (changesSelected != 0) {
+                    changesSelected = 0;
+                    ShatteredPixelDungeon.seamlessResetScene();
+                }
+            }
+        };
+        if (changesSelected == 0) btnEXP.textColor(Window.TITLE_COLOR);
+        btnEXP.setRect(list.left()-4f, list.bottom()+5, 70, 14);
+        add(btnEXP);
 
-		if (changesSelected <= 3){
-
-			left = setupChangesSelectionButton(0, "v4.X", left, list.bottom(), 24);
-			left = setupChangesSelectionButton(1, "v3.X", left, list.bottom(), 24);
-			left = setupChangesSelectionButton(2, "v2.X", left, list.bottom(), 24);
-			left = setupChangesSelectionButton(3, "v1.X", left, list.bottom(), 24);
-			left = setupChangesSelectionButton(4, "PreRelease->", left, list.bottom(), 53);
-
-		} else {
-
-			left = setupChangesSelectionButton(3, "<-Release", left, list.bottom(), 40);
-			left = setupChangesSelectionButton(4, "v0.9", left, list.bottom(), 22);
-			left = setupChangesSelectionButton(5, "v0.8", left, list.bottom(), 22);
-			left = setupChangesSelectionButton(6, "v0.7", left, list.bottom(), 22);
-			left = setupChangesSelectionButton(7, "v0.6", left, list.bottom(), 22);
-			left = setupChangesSelectionButton(8, "v0.5-", left, list.bottom(), 23);
-
-		}
-
-		addToBack( BG );
-
-		fadeIn();
-	}
-
-	private float setupChangesSelectionButton(int idx, String text, float left, float top, float width){
-		StyledButton button = new StyledButton(Chrome.Type.GREY_BUTTON_TR, text, 8){
+		RedButton btn0_8 = new RedButton("ShPD"){
 			@Override
 			protected void onClick() {
 				super.onClick();
-				if (changesSelected != idx) {
-					changesSelected = idx;
+				if (changesSelected != 1) {
+					changesSelected = 1;
 					ShatteredPixelDungeon.seamlessResetScene();
 				}
 			}
 		};
-		if (changesSelected != idx) button.textColor( 0xBBBBBB );
-		button.setRect(left, top, width, changesSelected == idx ? 19 : 15);
-		addToBack(button);
-		return button.right()-2;
+		if (changesSelected == 1) btn0_8.textColor(Window.TITLE_COLOR);
+		btn0_8.setRect(btnEXP.right() + 1, btnEXP.top(), 70, 14);
+		add(btn0_8);
+
+		Archs archs = new Archs();
+		archs.setSize( Camera.main.width, Camera.main.height );
+		addToBack( archs );
+
+		fadeIn();
 	}
 
 	private void updateChangesText(Image icon, String title, String... messages){
@@ -325,7 +272,7 @@ public class ChangesScene extends PixelScene {
 			s.addToFront(new WndChangesTabbed(icon, title, messages));
 		}
 	}
-	
+
 	@Override
 	protected void onBackPressed() {
 		ShatteredPixelDungeon.switchNoFade(TitleScene.class);

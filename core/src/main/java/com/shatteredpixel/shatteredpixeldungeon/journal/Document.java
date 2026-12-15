@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -222,10 +225,6 @@ public enum Document {
 	public String title(){
 		return Messages.get( this, name() + ".title");
 	}
-
-	public String discoverHint(){
-		return Messages.get( this, name() + ".discover_hint");
-	}
 	
 	public String pageTitle( String page ){
 		return Messages.get( this, name() + "." + page + ".title");
@@ -372,14 +371,6 @@ public enum Document {
 						doc.pagesStates.put(page, pagesBundle.getInt(page));
 					}
 				}
-			}
-		}
-	}
-
-	public static void unload(){
-		for (Document doc : values()) {
-			for (String page : doc.pagesStates.keySet()){
-				doc.pagesStates.put(page, NOT_FOUND);
 			}
 		}
 	}

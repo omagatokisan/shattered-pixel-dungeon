@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,12 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.IllegalFormatException;
-import java.util.Locale;
+import java.util.*;
 
 /*
 	Simple wrapper class for libGDX I18NBundles.
@@ -71,12 +69,12 @@ public class Messages {
 			Assets.Messages.MISC,
 			Assets.Messages.PLANTS,
 			Assets.Messages.SCENES,
+			Assets.Messages.SERVICES,
 			Assets.Messages.UI,
 			Assets.Messages.WINDOWS
 	};
 
 	static{
-		formatters = new HashMap<>();
 		setup(SPDSettings.language());
 	}
 
@@ -86,27 +84,17 @@ public class Messages {
 
 		//store language and locale info for various string logic
 		Messages.lang = lang;
-		Locale bundleLocal;
 		if (lang == Languages.ENGLISH){
 			locale = Locale.ENGLISH;
-			bundleLocal = Locale.ROOT; //english is source, uses root locale for fetching bundle
 		} else {
 			locale = new Locale(lang.code());
-			bundleLocal = locale;
-			//Currently we use English numerals (0-9) in Arabic, so we want English here
-			if (lang == Languages.ARABIC) locale = Locale.ENGLISH;
 		}
-		formatters.clear();
 
+		//strictly match the language code when fetching bundles however
 		bundles = new ArrayList<>();
+		Locale bundleLocal = new Locale(lang.code());
 		for (String file : prop_files) {
-			if (bundleLocal.getLanguage().equals("id")){
-				//This is a really silly hack to fix some platforms using "id" for indonesian and some using "in" (Android 14- mostly).
-				//So if we detect "id" then we treat "###_in" as the base bundle so that it gets loaded instead of English.
-				bundles.add(I18NBundle.createBundle(Gdx.files.internal(file + "_in"), bundleLocal));
-			} else {
-				bundles.add(I18NBundle.createBundle(Gdx.files.internal(file), bundleLocal));
-			}
+			bundles.add(I18NBundle.createBundle(Gdx.files.internal(file), bundleLocal));
 		}
 	}
 
@@ -168,18 +156,18 @@ public class Messages {
 
 	public static String format( String format, Object...args ) {
 		try {
-			return String.format(locale(), format, args);
+			return String.format(Locale.ENGLISH, format, args);
 		} catch (IllegalFormatException e) {
 			ShatteredPixelDungeon.reportException( new Exception("formatting error for the string: " + format, e) );
 			return format;
 		}
 	}
 
-	private static HashMap<String, DecimalFormat> formatters;
+	private static HashMap<String, DecimalFormat> formatters = new HashMap<>();
 
 	public static String decimalFormat( String format, double number ){
 		if (!formatters.containsKey(format)){
-			formatters.put(format, new DecimalFormat(format, DecimalFormatSymbols.getInstance(locale())));
+			formatters.put(format, new DecimalFormat(format, DecimalFormatSymbols.getInstance(Locale.ENGLISH)));
 		}
 		return formatters.get(format).format(number);
 	}

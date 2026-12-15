@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,7 +46,6 @@ public class MagicalSleep extends Buff {
 				if (target.HP == target.HT) {
 					if (target instanceof  Hero) GLog.i(Messages.get(this, "toohealthy"));
 					detach();
-					return true;
 				} else {
 					if (target instanceof  Hero) GLog.i(Messages.get(this, "fallasleep"));
 				}
@@ -79,14 +81,10 @@ public class MagicalSleep extends Buff {
 
 	@Override
 	public void detach() {
-		if (target.paralysed > 0) {
+		if (target.paralysed > 0)
 			target.paralysed--;
-		}
-		if (target instanceof Hero) {
+		if (target instanceof Hero)
 			((Hero) target).resting = false;
-		} else if (target instanceof Mob && target.alignment == Char.Alignment.ALLY && ((Mob) target).state == ((Mob) target).SLEEPING){
-			((Mob) target).state = ((Mob) target).WANDERING;
-		}
 		super.detach();
 	}
 

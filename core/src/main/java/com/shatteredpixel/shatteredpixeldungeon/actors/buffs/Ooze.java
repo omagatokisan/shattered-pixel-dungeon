@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,8 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
 
-public class Ooze extends Buff implements Buff.DOTbuff {
+public class Ooze extends Buff {
 
 	public static final float DURATION = 20f;
 
@@ -79,12 +83,6 @@ public class Ooze extends Buff implements Buff.DOTbuff {
 	public void set(float left){
 		this.left = left;
 		acted = false;
-		if (target != null) target.needsIncomingDOTUpdate = true;
-	}
-
-	public void extend( float duration ) {
-		left += duration;
-		if (target != null) target.needsIncomingDOTUpdate = true;
 	}
 
 	@Override
@@ -94,13 +92,15 @@ public class Ooze extends Buff implements Buff.DOTbuff {
 			detach();
 		} else if (target.isAlive()) {
 
-			acted = true;
 			if (Dungeon.scalingDepth() > 5) {
 				target.damage(1 + Dungeon.scalingDepth() / 5, this);
+				acted = true;
 			} else if (Dungeon.scalingDepth() == 5){
 				target.damage(1, this); //1 dmg per turn vs Goo
-			} else if ((int)left % 2 == 0) {
+				acted = true;
+			} else if (Random.Int(2) == 0) {
 				target.damage(1, this); //0.5 dmg per turn in sewers
+				acted = true;
 			}
 
 			if (!target.isAlive() && target == Dungeon.hero) {
@@ -118,25 +118,6 @@ public class Ooze extends Buff implements Buff.DOTbuff {
 		if (Dungeon.level.water[target.pos] && !target.flying){
 			detach();
 		}
-		target.needsIncomingDOTUpdate = true;
 		return true;
-	}
-
-	@Override
-	public void detach() {
-		target.needsIncomingDOTUpdate = true;
-		super.detach();
-	}
-
-	@Override
-	public int totalIncomingDMG() {
-		if (Dungeon.scalingDepth() > 5) {
-			int dmg = 1 + Dungeon.scalingDepth() / 5;
-			return (int)(Math.ceil(left)*dmg);
-		} else if (Dungeon.scalingDepth() == 5){
-			return (int)(Math.ceil(left));
-		} else {
-			return (int)(Math.ceil(left)/2);
-		}
 	}
 }

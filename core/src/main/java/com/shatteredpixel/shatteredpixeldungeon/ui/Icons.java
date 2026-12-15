@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,6 +43,7 @@ public enum Icons {
 	PREFS,
 	SHPX,
 	JOURNAL,
+	BOBBY_IS_VERY_STRANGE_PERSON_BECAUSE_HE_TRIES_TO_REFERENCE_HIMSELF_IN_NEW_SHATTERED_CREDITS_SCREEN,
 
 	//grey icons, mainly used for buttons, spacing for 16x16
 	EXIT,
@@ -62,7 +63,6 @@ public enum Icons {
 	RIGHTARROW,
 	CALENDAR,
 	CHEVRON,
-	SHUFFLE,
 
 	//misc larger icons, mainly used for buttons, tabs, and journal, spacing for 16x16
 	TARGET,
@@ -87,6 +87,9 @@ public enum Icons {
 	CATALOG,
 	ALCHEMY,
 	GRASS,
+	ARENA,
+	FINAL_MIMIC,
+	CHEESY_CHEEST,
 
 	STAIRS,
 	STAIRS_CHASM,
@@ -108,7 +111,6 @@ public enum Icons {
 	SLEEP,
 	ALERT,
 	LOST,
-	INVESTIGATE,
 	DEPTH,      //depth icons have three variants, for regular, seeded, daily, and daily replay runs
 	DEPTH_CHASM,
 	DEPTH_WATER,
@@ -118,6 +120,7 @@ public enum Icons {
 	DEPTH_TRAPS,
 	DEPTH_SECRETS,
 	CHAL_COUNT,
+	CYCLE_COUNT,
 	COIN_SML,
 	ENERGY_SML,
 	BACKPACK,
@@ -130,13 +133,11 @@ public enum Icons {
 	LIBGDX,
 	ALEKS,
 	WATA,
-	PUMPKINVOLT,
 	CELESTI,
-	LUMINE,
+	KRISTJAN,
 	CUBE_CODE,
 	PURIGRO,
-	ARCNOR,
-	ALASTAIR;
+	ARCNOR;
 
 	public Image get() {
 		return get( this );
@@ -170,6 +171,10 @@ public enum Icons {
 			case SHPX:
 				icon.frame( icon.texture.uvRectBySize( 119, 0, 16, 16 ) );
 				break;
+			case BOBBY_IS_VERY_STRANGE_PERSON_BECAUSE_HE_TRIES_TO_REFERENCE_HIMSELF_IN_NEW_SHATTERED_CREDITS_SCREEN:
+				icon.frame( icon.texture.uvRectBySize( 238, 110, 18, 18 ) );
+				break;
+
 			case JOURNAL:
 				icon.frame( icon.texture.uvRectBySize( 136, 0, 17, 15 ) );
 				break;
@@ -228,13 +233,7 @@ public enum Icons {
 			case CHEVRON:
 				icon.frame( icon.texture.uvRectBySize( 240, 16, 13, 10 ) );
 				break;
-			case SHUFFLE:
-				icon.frame(icon.texture.uvRectBySize( 240, 32, 15, 12 ) );
-				break;
 
-			case TARGET:
-				icon.frame( icon.texture.uvRectBySize( 0, 32, 16, 16 ) );
-				break;
 			case INFO:
 				icon.frame( icon.texture.uvRectBySize( 16, 32, 14, 14 ) );
 				break;
@@ -290,6 +289,9 @@ public enum Icons {
 			case CATALOG:
 				icon.frame( icon.texture.uvRectBySize( 80, 48, 13, 16 ) );
 				break;
+			case FINAL_MIMIC:
+				icon.frame( icon.texture.uvRectBySize( 208, 112, 9, 8 ) );
+				break;
 			case ALCHEMY:
 				icon.frame( icon.texture.uvRectBySize( 96, 48, 16, 16 ) );
 				break;
@@ -321,6 +323,13 @@ public enum Icons {
 			case STAIRS_SECRETS:
 				icon.frame( icon.texture.uvRectBySize( 112, 64, 15, 16 ) );
 				break;
+			case CHEESY_CHEEST:
+				icon.frame( icon.texture.uvRectBySize( 227, 80, 10, 10 ) );
+				break;
+
+			case TARGET:
+				icon.frame( icon.texture.uvRectBySize( 0, 64, 16, 16 ) );
+				break;
 			case WELL_HEALTH:
 				icon.frame( icon.texture.uvRectBySize( 128, 64, 16, 16 ) );
 				break;
@@ -344,16 +353,13 @@ public enum Icons {
 				icon.frame( icon.texture.uvRectBySize( 0, 88, 7, 5 ) );
 				break;
 			case SLEEP:
-				icon.frame( icon.texture.uvRectBySize( 7, 88, 9, 8 ) );
+				icon.frame( icon.texture.uvRectBySize( 16, 80, 9, 8 ) );
 				break;
 			case ALERT:
-				icon.frame( icon.texture.uvRectBySize( 16, 80, 8, 8 ) );
+				icon.frame( icon.texture.uvRectBySize( 16, 88, 8, 8 ) );
 				break;
 			case LOST:
-				icon.frame( icon.texture.uvRectBySize( 24, 80, 8, 8 ) );
-				break;
-			case INVESTIGATE:
-				icon.frame( icon.texture.uvRectBySize( 16, 88, 8, 8 ) );
+				icon.frame( icon.texture.uvRectBySize( 24, 88, 8, 8 ) );
 				break;
 			case DEPTH:
 				icon.frame( icon.texture.uvRectBySize( 32 + runTypeOfsX(), 80 + runTypeOfsY(), 6, 7 ) );
@@ -403,7 +409,10 @@ public enum Icons {
 			case POTION_BANDOLIER:
 				icon.frame( icon.texture.uvRectBySize( 216, 80, 10, 10 ) );
 				break;
-		
+			case CYCLE_COUNT:
+				icon.frame( icon.texture.uvRectBySize( 224, 112, 9, 10 ) );
+				break;
+
 			case LIBGDX:
 				icon.frame( icon.texture.uvRectBySize( 0, 96, 16, 13 ) );
 				break;
@@ -413,16 +422,13 @@ public enum Icons {
 			case WATA:
 				icon.frame( icon.texture.uvRectBySize( 0, 112, 17, 12 ) );
 				break;
-			case PUMPKINVOLT:
-				icon.frame( icon.texture.uvRectBySize( 17, 112, 14, 15 ) );
-				break;
 
 			//large icons are scaled down to match game's size
 			case CELESTI:
 				icon.frame( icon.texture.uvRectBySize( 32, 96, 32, 32 ) );
 				icon.scale.set(PixelScene.align(0.49f));
 				break;
-			case LUMINE:
+			case KRISTJAN:
 				icon.frame( icon.texture.uvRectBySize( 64, 96, 32, 32 ) );
 				icon.scale.set(PixelScene.align(0.49f));
 				break;
@@ -436,10 +442,6 @@ public enum Icons {
 				break;
 			case CUBE_CODE:
 				icon.frame( icon.texture.uvRectBySize( 160, 96, 27, 30 ) );
-				icon.scale.set(PixelScene.align(0.49f));
-				break;
-			case ALASTAIR:
-				icon.frame( icon.texture.uvRectBySize( 192, 96, 32, 32 ) );
 				icon.scale.set(PixelScene.align(0.49f));
 				break;
 
@@ -477,10 +479,21 @@ public enum Icons {
 				return new ItemSprite(ItemSpriteSheet.SPIRIT_BOW);
 			case DUELIST:
 				return new ItemSprite(ItemSpriteSheet.RAPIER);
-			case CLERIC:
-				return new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME);
-			default:
-				return null;
+			case RAT_KING:
+			return new ItemSprite(ItemSpriteSheet.CHEESE);
+		default:
+			return null;
+		}
+	}
+
+	public static Image get(int branch){
+		switch (branch){
+			case Dungeon.BRANCH_NORMAL: default:
+				return get(Dungeon.level.feeling);
+			case Dungeon.BRANCH_ARENA:
+				return get(COIN_SML);
+			case Dungeon.BRANCH_BLACK:
+				return get(FINAL_MIMIC);
 		}
 	}
 

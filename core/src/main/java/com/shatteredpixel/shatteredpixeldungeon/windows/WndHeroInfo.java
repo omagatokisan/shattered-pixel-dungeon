@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,20 +33,16 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.TalentIcon;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.DeviceCompat;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-
 public class WndHeroInfo extends WndTabbed {
 
 	private HeroInfoTab heroInfo;
-	private TalentInfoTab talentInfo;
+	private PerkyInfoTab perksInfo;
 	private SubclassInfoTab subclassInfo;
 	private ArmorAbilityInfoTab abilityInfo;
 
@@ -70,11 +66,11 @@ public class WndHeroInfo extends WndTabbed {
 			case HUNTRESS:
 				tabIcon = new ItemSprite(ItemSpriteSheet.SPIRIT_BOW, null);
 				break;
+			case RAT_KING:
+				tabIcon = new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING, null);
+				break;
 			case DUELIST:
 				tabIcon = new ItemSprite(ItemSpriteSheet.RAPIER, null);
-				break;
-			case CLERIC:
-				tabIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME, null);
 				break;
 		}
 
@@ -93,16 +89,16 @@ public class WndHeroInfo extends WndTabbed {
 			}
 		});
 
-		talentInfo = new TalentInfoTab(cl);
-		add(talentInfo);
-		talentInfo.setSize(WIDTH, MIN_HEIGHT);
-		finalHeight = (int)Math.max(finalHeight, talentInfo.height());
+		perksInfo = new PerkyInfoTab(cl);
+		add(perksInfo);
+		perksInfo.setSize(WIDTH, MIN_HEIGHT);
+		finalHeight = (int)Math.max(finalHeight, perksInfo.height());
 
 		add( new IconTab( Icons.get(Icons.TALENT) ){
 			@Override
 			protected void select(boolean value) {
 				super.select(value);
-				talentInfo.visible = talentInfo.active = value;
+				perksInfo.visible = perksInfo.active = value;
 			}
 		});
 
@@ -139,7 +135,6 @@ public class WndHeroInfo extends WndTabbed {
 		resize(WIDTH, finalHeight);
 
 		layoutTabs();
-		talentInfo.layout();
 
 		select(0);
 
@@ -148,7 +143,6 @@ public class WndHeroInfo extends WndTabbed {
 	@Override
 	public void offset(int xOffset, int yOffset) {
 		super.offset(xOffset, yOffset);
-		talentInfo.layout();
 	}
 
 	private static class HeroInfoTab extends Component {
@@ -195,16 +189,19 @@ public class WndHeroInfo extends WndTabbed {
 							new ItemSprite(ItemSpriteSheet.GLOVES),
 							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
 					break;
+				case RAT_KING:
+					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING)
+					};
+					break;
 				case DUELIST:
 					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.RAPIER),
 							new ItemSprite(ItemSpriteSheet.WAR_HAMMER),
 							new ItemSprite(ItemSpriteSheet.THROWING_SPIKE),
-							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
-					break;
-				case CLERIC:
-					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME),
-							Icons.TALENT.get(),
-							new ItemSprite(ItemSpriteSheet.CUDGEL),
 							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
 					break;
 			}
@@ -228,7 +225,6 @@ public class WndHeroInfo extends WndTabbed {
 
 				icons[i].x = (20-icons[i].width())/2;
 				icons[i].y = info[i].top() + (info[i].height() - icons[i].height())/2;
-				PixelScene.align(icons[i]);
 
 				pos = info[i].bottom() + 4*MARGIN;
 			}
@@ -238,27 +234,78 @@ public class WndHeroInfo extends WndTabbed {
 		}
 	}
 
-	private static class TalentInfoTab extends Component {
+	private static class PerkyInfoTab extends Component {
 
 		private RenderedTextBlock title;
-		private RenderedTextBlock message;
-		private TalentsPane talentPane;
+		private RenderedTextBlock[] info;
+		private Image[] icons;
 
-		public TalentInfoTab( HeroClass cls ){
+		public PerkyInfoTab(HeroClass cls){
 			super();
-			title = PixelScene.renderTextBlock(Messages.titleCase(Messages.get(WndHeroInfo.class, "talents")), 9);
+			title = PixelScene.renderTextBlock(Messages.titleCase(cls.title()), 9);
 			title.hardlight(TITLE_COLOR);
 			add(title);
 
-			message = PixelScene.renderTextBlock(Messages.get(WndHeroInfo.class, "talents_msg"), 6);
-			add(message);
+			String[] desc_entries = cls.perks_desc().split("\n\n");
 
-			ArrayList<LinkedHashMap<Talent, Integer>> talents = new ArrayList<>();
-			Talent.initClassTalents(cls, talents);
-			talents.get(2).clear(); //we show T3 talents with subclasses
+			info = new RenderedTextBlock[desc_entries.length];
 
-			talentPane = new TalentsPane(TalentButton.Mode.INFO, talents);
-			add(talentPane);
+			for (int i = 0; i < desc_entries.length; i++){
+				info[i] = PixelScene.renderTextBlock(desc_entries[i], 6);
+				add(info[i]);
+			}
+
+			switch (cls){
+				case WARRIOR: default:
+					icons = new Image[]{ new TalentIcon(Talent.HEARTY_MEAL),
+							new TalentIcon(Talent.IMPROVISED_PROJECTILES),
+							new TalentIcon(Talent.STRONGMAN),
+							new TalentIcon(Talent.RUNIC_TRANSFERENCE),
+							new TalentIcon(Talent.SHRUG_IT_OFF)};
+					break;
+				case MAGE:
+					icons = new Image[]{ new TalentIcon(Talent.ENERGIZING_MEAL),
+							new TalentIcon(Talent.SCHOLARS_INTUITION),
+							new TalentIcon(Talent.SHIELD_BATTERY),
+							new TalentIcon(Talent.ARCANE_VISION),
+							new TalentIcon(Talent.INSCRIBED_POWER)};
+					break;
+				case ROGUE:
+					icons = new Image[]{ new TalentIcon(Talent.SILENT_STEPS),
+							new TalentIcon(Talent.WIDE_SEARCH),
+							new TalentIcon(Talent.LIGHT_CLOAK),
+							new TalentIcon(Talent.SHADOW_BLADE),
+							new TalentIcon(Talent.DEATHLY_DURABILITY)};
+					break;
+				case HUNTRESS:
+					icons = new Image[]{ new TalentIcon(Talent.SURVIVALISTS_INTUITION),
+							new TalentIcon(Talent.REJUVENATING_STEPS),
+							new TalentIcon(Talent.HEIGHTENED_SENSES),
+							new TalentIcon(Talent.INVIGORATING_MEAL),
+							new TalentIcon(Talent.FOLLOWUP_STRIKE)};
+					break;
+				case DUELIST:
+					icons = new Image[]{ new TalentIcon(Talent.STRENGTHENING_MEAL),
+							new TalentIcon(Talent.WEAPON_RECHARGING),
+							new TalentIcon(Talent.SWIFT_EQUIP),
+							new TalentIcon(Talent.INVIGORATING_VICTORY),
+							new TalentIcon(Talent.DIRECTED_POWER)
+					};
+					break;
+				case RAT_KING:
+					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING),
+							new ItemSprite(ItemSpriteSheet.ARMOR_RAT_KING)
+					};
+					break;
+			}
+			for (Image im : icons) {
+				add(im);
+			}
+
 		}
 
 		@Override
@@ -266,12 +313,21 @@ public class WndHeroInfo extends WndTabbed {
 			super.layout();
 
 			title.setPos((width-title.width())/2, MARGIN);
-			message.maxWidth((int)width);
-			message.setPos(0, title.bottom()+4*MARGIN);
 
-			talentPane.setRect(0, message.bottom() + 3*MARGIN, width, 85);
+			float pos = title.bottom()+4*MARGIN;
 
-			height = Math.max(height, talentPane.bottom());
+			for (int i = 0; i < info.length; i++){
+				info[i].maxWidth((int)width - 20);
+				info[i].setPos(20, pos);
+
+				icons[i].x = (20-icons[i].width())/2;
+				icons[i].y = info[i].top() + (info[i].height() - icons[i].height())/2;
+
+				pos = info[i].bottom() + 4*MARGIN;
+			}
+
+			height = Math.max(height, pos - 4*MARGIN);
+
 		}
 	}
 

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
-import com.shatteredpixel.shatteredpixeldungeon.messages.ArabicUtils;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -33,22 +32,13 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.services.news.News;
 import com.shatteredpixel.shatteredpixeldungeon.services.updates.Updates;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
-import com.shatteredpixel.shatteredpixeldungeon.ui.GameLog;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
 import com.watabou.input.ControllerHandler;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
-import com.watabou.noosa.NoosaScript;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.Callback;
 import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.Random;
 
@@ -223,7 +213,9 @@ public class WndSettings extends WndTabbed {
 		RenderedTextBlock title;
 		ColorBlock sep1;
 		CheckBox chkFullscreen;
-		CheckBox chkLandscape;
+		OptionSlider optScale;
+		CheckBox chkSaver;
+		RedButton btnOrientation;
 		ColorBlock sep2;
 		OptionSlider optBrightness;
 		OptionSlider optVisGrid;
@@ -239,20 +231,14 @@ public class WndSettings extends WndTabbed {
 			sep1 = new ColorBlock(1, 1, 0xFF000000);
 			add(sep1);
 
-			String fullscreenText = Messages.get(this, "fullscreen");
-			if (DeviceCompat.isAndroid()){
-				fullscreenText = Messages.get(this, "hide_navigation");
-			} else if (DeviceCompat.isiOS()){
-				fullscreenText = Messages.get(this, "hide_gesture");
-			}
-			chkFullscreen = new CheckBox( fullscreenText ) {
+			chkFullscreen = new CheckBox( Messages.get(this, "fullscreen") ) {
 				@Override
 				protected void onClick() {
 					super.onClick();
 					SPDSettings.fullscreen(checked());
 				}
 			};
-			if (Game.platform.supportsFullScreen()){
+			if (DeviceCompat.supportsFullScreen()){
 				chkFullscreen.checked(SPDSettings.fullscreen());
 			} else {
 				chkFullscreen.checked(true);
@@ -260,29 +246,64 @@ public class WndSettings extends WndTabbed {
 			}
 			add(chkFullscreen);
 
-			if (DeviceCompat.isAndroid()) {
-				chkLandscape = new CheckBox(Messages.get(this, "landscape")) {
+			//power saver is being slowly phased out, only show it on old (4.3-) android devices
+			// this is being phased out as the setting is useless on all but very old devices anyway
+			// and support is going to be dropped for 4.3- in the forseeable future
+			if (DeviceCompat.isAndroid() && PixelScene.maxScreenZoom >= 2
+				&& (SPDSettings.powerSaver() || !DeviceCompat.supportsFullScreen())) {
+				chkSaver = new CheckBox(Messages.get(this, "saver")) {
 					@Override
 					protected void onClick() {
 						super.onClick();
-						SPDSettings.landscape(checked());
+						if (checked()) {
+							checked(!checked());
+							ShatteredPixelDungeon.scene().add(new WndOptions(Icons.get(Icons.DISPLAY),
+									Messages.get(DisplayTab.class, "saver"),
+									Messages.get(DisplayTab.class, "saver_desc"),
+									Messages.get(DisplayTab.class, "okay"),
+									Messages.get(DisplayTab.class, "cancel")) {
+								@Override
+								protected void onSelect(int index) {
+									if (index == 0) {
+										checked(!checked());
+										SPDSettings.powerSaver(checked());
+									}
+								}
+							});
+						} else {
+							SPDSettings.powerSaver(checked());
+						}
 					}
 				};
-				chkLandscape.checked(SPDSettings.landscape());
-				add(chkLandscape);
+				chkSaver.checked( SPDSettings.powerSaver() );
+				add( chkSaver );
+			}
+
+			if (DeviceCompat.isAndroid()) {
+				Boolean landscape = SPDSettings.landscape();
+				if (landscape == null){
+					landscape = Game.width > Game.height;
+				}
+				Boolean finalLandscape = landscape;
+				btnOrientation = new RedButton(finalLandscape ?
+						Messages.get(this, "portrait")
+						: Messages.get(this, "landscape")) {
+					@Override
+					protected void onClick() {
+						SPDSettings.landscape(!finalLandscape);
+					}
+				};
+				add(btnOrientation);
 			}
 
 			sep2 = new ColorBlock(1, 1, 0xFF000000);
 			add(sep2);
 
 			optBrightness = new OptionSlider(Messages.get(this, "brightness"),
-					Messages.get(this, "dark"), Messages.get(this, "bright"), -2, 2) {
+					Messages.get(this, "dark"), Messages.get(this, "bright"), -1, 1) {
 				@Override
 				protected void onChange() {
 					SPDSettings.brightness(getSelectedValue());
-					// 0.8/0.91/1/1.11/1.25
-					NoosaScript.brightness(1f/(1f-getSelectedValue()/10f));
-					GameScene.updateFog();
 				}
 			};
 			optBrightness.setSelectedValue(SPDSettings.brightness());
@@ -331,12 +352,28 @@ public class WndSettings extends WndTabbed {
 
 			bottom = sep1.y + 1;
 
-			chkFullscreen.setRect(0, bottom + GAP, width, BTN_HEIGHT);
-			bottom = chkFullscreen.bottom();
+			if (width > 200 && chkSaver != null) {
+				chkFullscreen.setRect(0, bottom + GAP, width/2-1, BTN_HEIGHT);
+				chkSaver.setRect(chkFullscreen.right()+ GAP, bottom + GAP, width/2-1, BTN_HEIGHT);
+				bottom = chkFullscreen.bottom();
+			} else {
+				chkFullscreen.setRect(0, bottom + GAP, width, BTN_HEIGHT);
+				bottom = chkFullscreen.bottom();
 
-			if (chkLandscape != null) {
-				chkLandscape.setRect(0, bottom + GAP, width, BTN_HEIGHT);
-				bottom = chkLandscape.bottom();
+				if (chkSaver != null) {
+					chkSaver.setRect(0, bottom + GAP, width, BTN_HEIGHT);
+					bottom = chkSaver.bottom();
+				}
+			}
+
+			if (btnOrientation != null) {
+				btnOrientation.setRect(0, bottom + GAP, width, BTN_HEIGHT);
+				bottom = btnOrientation.bottom();
+			}
+
+			if (optScale != null){
+				optScale.setRect(0, bottom + GAP, width, SLIDER_HEIGHT);
+				bottom = optScale.bottom();
 			}
 
 			sep2.size(width, 1);
@@ -788,8 +825,6 @@ public class WndSettings extends WndTabbed {
 		CheckBox chkUpdates;
 		CheckBox chkBetas;
 		CheckBox chkWifi;
-		ColorBlock sep2;
-		RedButton btnBackupRestore;
 
 		@Override
 		protected void createChildren() {
@@ -848,25 +883,6 @@ public class WndSettings extends WndTabbed {
 				chkWifi.checked(SPDSettings.WiFi());
 				add(chkWifi);
 			}
-
-			//only shown on Android (iOS has sync, Desktop can access files)
-			if (DeviceCompat.isAndroid()) {
-
-				sep2 = new ColorBlock(1, 1, 0xFF000000);
-				add(sep2);
-
-				btnBackupRestore = new RedButton( Messages.get(this, "backup") ){
-					@Override
-					protected void onClick() {
-						if (ShatteredPixelDungeon.scene() instanceof GameScene) {
-							GameScene.show(new WndError(Messages.get(WndSettings.DataTab.this, "backup_main_menu")));
-						} else {
-							ShatteredPixelDungeon.scene().addToFront(new WndAndroidLocalBackupRestore());
-						}
-					}
-				};
-				add(btnBackupRestore);
-			}
 		}
 
 		@Override
@@ -897,17 +913,6 @@ public class WndSettings extends WndTabbed {
 			if (chkWifi != null){
 				chkWifi.setRect(0, pos + GAP, width, BTN_HEIGHT);
 				pos = chkWifi.bottom();
-			}
-
-			if (sep2 != null){
-				sep2.size(width, 1);
-				sep2.y = pos + GAP;
-				pos = sep2.y + 1;
-			}
-
-			if (btnBackupRestore != null){
-				btnBackupRestore.setRect(0, pos + GAP, width, BTN_HEIGHT);
-				pos = btnBackupRestore.bottom();
 			}
 
 			height = pos;
@@ -1133,14 +1138,7 @@ public class WndSettings extends WndTabbed {
 							}
 							@Override
 							public void afterCreate() {
-								if (langs.get(langIndex) == Languages.ARABIC){
-									ShatteredPixelDungeon.runOnRenderThread(new Callback() {
-										@Override
-										public void call() {
-											ShatteredPixelDungeon.scene().addToFront(new WndArabicWarn());
-										}
-									});
-								}
+								//do nothing
 							}
 						});
 					}
@@ -1237,13 +1235,6 @@ public class WndSettings extends WndTabbed {
 
 						RenderedTextBlock text = PixelScene.renderTextBlock(7);
 						text.maxWidth(w);
-						if (currLang == Languages.ARABIC){
-							for (int i = 0; i < entries.length; i++){
-								entries[i] = ArabicUtils.convertTextBlockForDisplay(entries[i]);
-							}
-							text.rightToLeft = true;
-						}
-
 						text.tokens(entries);
 
 						text.setPos(0, title.bottom() + 4);
@@ -1308,20 +1299,6 @@ public class WndSettings extends WndTabbed {
 				height = txtTranifex.bottom();
 			}
 
-		}
-	}
-
-	public static class WndArabicWarn extends WndTitledMessage{
-
-		public WndArabicWarn() {
-			super(Icons.INFO.get(), "دعم تجريبي للغة العربية!", "تدعم لعبة Shattered Pixel Dungeon الآن اللغة العربية! نظرًا لأن اللغة العربية لغة تُكتب من اليمين إلى اليسار، فقد كانت هناك حاجة إلى بعض وظائف عرض النصوص الجديدة لجعلها تعمل. يجب أن يعمل كل شيء في الغالب، ولكن يُرجى إبلاغي إذا واجهت أي مشاكل! يمكنك تغيير اللغة مرة أخرى إلى الإنجليزية في قائمة الإعدادات");
-
-			RenderedTextBlock text = PixelScene.renderTextBlock( 6 );
-			text.text("_Experimental Arabic Support!_\n\nShattered Pixel Dungeon now supports Arabic! Because Arabic is a right-to-left language, some new text-rendering functionality was needed. Things should work for the most part, but please let me know if you encounter issues! You can switch the language back to English in the settings menu.", width);
-			text.setPos( 0, height + 2*GAP );
-			add( text );
-
-			resize(width, (int) text.bottom());
 		}
 	}
 }

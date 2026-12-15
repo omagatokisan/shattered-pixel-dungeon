@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,6 +26,8 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.input.GameAction;
@@ -134,16 +139,6 @@ public class ActionIndicator extends Tag {
 	}
 
 	@Override
-	protected void onPointerDown() {
-		if (action != null && Dungeon.hero.ready) brightnessWithColor(1.5f);
-	}
-
-	@Override
-	protected void onPointerUp() {
-		if (action != null && Dungeon.hero.ready) brightnessWithColor(1f);
-	}
-
-	@Override
 	protected void onClick() {
 		super.onClick();
 		if (action != null && Dungeon.hero.ready) {
@@ -161,23 +156,35 @@ public class ActionIndicator extends Tag {
 		}
 	}
 
-	public static void setAction(Action action){
-		synchronized (ActionIndicator.class) {
-			ActionIndicator.action = action;
-			refresh();
-		}
+	@Override
+	protected boolean onLongClick() {
+		return findAction(true);
 	}
 
-	public static void clearAction(){
-		clearAction(null);
+	public static boolean setAction(Action action){
+		if(!action.usable() || ActionIndicator.action == action) return false;
+		ActionIndicator.action = action;
+		refresh();
+		return true;
+	}
+
+	// list of action buffs that we should replace it with.
+	private static final Class<?extends Buff>[] actionBuffClasses = new Class[]{Preparation.class, SnipersMark.class, Combo.class, Marked.class, Berserk.class, Momentum.class, MeleeWeapon.Charger.class, MonkEnergy.class};
+	private static boolean findAction(boolean cycle) {
+		if(action == null) cycle = false;
+		int start = -1;
+		if(cycle) while(++start < actionBuffClasses.length && !actionBuffClasses[start].isInstance(action));
+
+		for(int i = (start+1)%actionBuffClasses.length; i != start && i < actionBuffClasses.length; i++) {
+			Buff b = Dungeon.hero.buff(actionBuffClasses[i]);
+			if(b != null && setAction((Action)b)) return true;
+			if(cycle && i+1 == actionBuffClasses.length) i = -1;
+		}
+		return false;
 	}
 
 	public static void clearAction(Action action){
-		synchronized (ActionIndicator.class) {
-			if (action == null || ActionIndicator.action == action) {
-				ActionIndicator.action = null;
-			}
-		}
+		if(ActionIndicator.action == action && !findAction(false)) ActionIndicator.action = null;
 	}
 
 	public static void refresh(){
@@ -209,6 +216,9 @@ public class ActionIndicator extends Tag {
 		int indicatorColor();
 
 		void doAction();
+
+		default boolean usable() { return true; }
+		default boolean isSelectable() { return action != this && usable(); }
 
 	}
 

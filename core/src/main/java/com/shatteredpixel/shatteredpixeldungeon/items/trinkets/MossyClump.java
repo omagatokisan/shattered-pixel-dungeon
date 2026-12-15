@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,15 +37,15 @@ public class MossyClump extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 10(16) -> 15(31) -> 20(51)
-		return 10+5*level();
+	protected long upgradeEnergyCost() {
+		//6 -> 15(21) -> 20(41) -> 25(66)
+		return 15+5*level();
 	}
 
 	@Override
 	public String statsDesc() {
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", (int)(100*overrideNormalLevelChance(buffedLvl())));
+			return Messages.get(this, "stats_desc", (int)(100*overrideNormalLevelChance((int)buffedLvl())));
 		} else {
 			return Messages.get(this, "typical_stats_desc", (int)(100*overrideNormalLevelChance(0)));
 		}
@@ -77,7 +77,7 @@ public class MossyClump extends Trinket {
 			Random.pushGenerator(Dungeon.seed+1);
 				clump.levelFeels.add(true);
 				clump.levelFeels.add(true);
-				clump.levelFeels.add(false);
+				clump.levelFeels.add(true);
 				clump.levelFeels.add(false);
 				clump.levelFeels.add(false);
 				clump.levelFeels.add(false);

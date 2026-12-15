@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -77,16 +80,13 @@ public class PitRoom extends SpecialRoom {
 				case 2:
 					mainLoot = Generator.random(Random.oneOf(
 							Generator.Category.WEAPON,
-							Generator.Category.WEAPON,
-							Generator.Category.MISSILE,
-							Generator.Category.ARMOR,
 							Generator.Category.ARMOR));
 					break;
 			}
 		} while ( mainLoot == null || Challenges.isItemBlocked(mainLoot));
 		level.drop(mainLoot, remains).setHauntedIfCursed().type = Heap.Type.SKELETON;
 		
-		int n = Random.IntRange( 1, 2 );
+		int n = Dungeon.IntRange( 1, 2 );
 		for (int i=0; i < n; i++) {
 			level.drop( prize( level ), remains ).setHauntedIfCursed();
 		}

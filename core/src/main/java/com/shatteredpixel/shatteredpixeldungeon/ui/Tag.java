@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -87,11 +90,6 @@ public class Tag extends Button {
 		this.g = ((color >> 8) & 0xFF) / 255f;
 		this.b = (color & 0xFF) / 255f;
 		bg.hardlight( r, g, b );
-	}
-
-	public void brightnessWithColor( float brightness ){
-		lightness = 0;
-		bg.hardlight( r*brightness, g*brightness, b*brightness );
 	}
 	
 	@Override

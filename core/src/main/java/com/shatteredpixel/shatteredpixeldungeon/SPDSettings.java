@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -49,14 +52,15 @@ public class SPDSettings extends GameSettings {
 	
 	//Display
 	
-	public static final String KEY_FULLSCREEN	= "fullscreen"; //used to hide navbars on mobile
-	public static final String KEY_LANDSCAPE	= "force_landscape";
+	public static final String KEY_FULLSCREEN	= "fullscreen";
+	public static final String KEY_LANDSCAPE	= "landscape";
+	public static final String KEY_POWER_SAVER 	= "power_saver";
 	public static final String KEY_ZOOM			= "zoom";
 	public static final String KEY_BRIGHTNESS	= "brightness";
 	public static final String KEY_GRID 	    = "visual_grid";
 	public static final String KEY_CAMERA_FOLLOW= "camera_follow";
 	public static final String KEY_SCREEN_SHAKE = "screen_shake";
-	
+
 	public static void fullscreen( boolean value ) {
 		put( KEY_FULLSCREEN, value );
 		
@@ -64,18 +68,33 @@ public class SPDSettings extends GameSettings {
 	}
 	
 	public static boolean fullscreen() {
-		return getBoolean( KEY_FULLSCREEN, true );
+		return getBoolean( KEY_FULLSCREEN, DeviceCompat.isDesktop() );
 	}
-
+	
 	public static void landscape( boolean value ){
 		put( KEY_LANDSCAPE, value );
 		((ShatteredPixelDungeon)ShatteredPixelDungeon.instance).updateDisplaySize();
 	}
-
-	public static boolean landscape(){
-		return getBoolean(KEY_LANDSCAPE, false);
+	
+	//can return null because we need to directly handle the case of landscape not being set
+	// as there are different defaults for different devices
+	public static Boolean landscape(){
+		if (contains(KEY_LANDSCAPE)){
+			return getBoolean(KEY_LANDSCAPE, false);
+		} else {
+			return null;
+		}
 	}
 	
+	public static void powerSaver( boolean value ){
+		put( KEY_POWER_SAVER, value );
+		((ShatteredPixelDungeon)ShatteredPixelDungeon.instance).updateDisplaySize();
+	}
+	
+	public static boolean powerSaver(){
+		return getBoolean( KEY_POWER_SAVER, false );
+	}
+
 	public static void zoom( int value ) {
 		put( KEY_ZOOM, value );
 	}
@@ -90,7 +109,7 @@ public class SPDSettings extends GameSettings {
 	}
 	
 	public static int brightness() {
-		return getInt( KEY_BRIGHTNESS, 0, -2, 2 );
+		return getInt( KEY_BRIGHTNESS, 0, -1, 1 );
 	}
 	
 	public static void visualGrid( int value ){
@@ -117,7 +136,7 @@ public class SPDSettings extends GameSettings {
 	public static int screenShake() {
 		return getInt( KEY_SCREEN_SHAKE, 2, 0, 4 );
 	}
-	
+
 	//Interface
 
 	public static final String KEY_UI_SIZE 	    = "full_ui";
@@ -129,8 +148,6 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_SLOTWATERSKIN= "quickslot_waterskin";
 	public static final String KEY_SYSTEMFONT	= "system_font";
 	public static final String KEY_VIBRATION    = "vibration";
-
-	public static final String KEY_GAMES_SORT    = "games_sort";
 
 	//0 = mobile, 1 = mixed (large without inventory in main UI), 2 = large
 	public static void interfaceSize( int value ){
@@ -157,7 +174,7 @@ public class SPDSettings extends GameSettings {
 	public static int scale() {
 		return getInt( KEY_SCALE, 0 );
 	}
-	
+
 	public static void quickSwapper(boolean value ){ put( KEY_QUICK_SWAP, value ); }
 	
 	public static boolean quickSwapper(){ return getBoolean( KEY_QUICK_SWAP, true); }
@@ -189,13 +206,13 @@ public class SPDSettings extends GameSettings {
 	public static boolean quickslotWaterskin(){
 		return getBoolean( KEY_SLOTWATERSKIN, true );
 	}
-
-	public static void systemFont(boolean value){
+public static void systemFont(boolean value){
 		put(KEY_SYSTEMFONT, value);
 	}
 
 	public static boolean systemFont(){
-		return getBoolean(KEY_SYSTEMFONT, Languages.requiresSmoothFont(language()));
+		return getBoolean(KEY_SYSTEMFONT,
+				(language() == Languages.CHINESE));
 	}
 
 	public static void vibration(boolean value){
@@ -205,15 +222,6 @@ public class SPDSettings extends GameSettings {
 	public static boolean vibration(){
 		return getBoolean(KEY_VIBRATION, true);
 	}
-
-	public static String gamesInProgressSort(){
-		return getString(KEY_GAMES_SORT, "level");
-	}
-
-	public static void gamesInProgressSort(String value){
-		put(KEY_GAMES_SORT, value);
-	}
-
 	//Game State
 	
 	public static final String KEY_LAST_CLASS	= "last_class";
@@ -223,9 +231,8 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_INTRO		= "intro";
 
 	public static final String KEY_SUPPORT_NAGGED= "support_nagged";
-	public static final String KEY_VICTORY_NAGGED= "victory_nagged";
-	public static final String KEY_VAULT_INJURE_WARNS = "vault_injure_warns";
-	
+public static final String KEY_VICTORY_NAGGED= "victory_nagged";
+
 	public static void intro( boolean value ) {
 		put( KEY_INTRO, value );
 	}
@@ -282,14 +289,6 @@ public class SPDSettings extends GameSettings {
 		return getBoolean(KEY_VICTORY_NAGGED, false);
 	}
 
-	public static void vaultInjureWarns( int value ) {
-		put( KEY_VAULT_INJURE_WARNS, value );
-	}
-
-	public static int vaultInjureWarns() {
-		return getInt(KEY_VAULT_INJURE_WARNS, 0);
-	}
-
 	//Input
 
 	public static final String KEY_CONTROLLER_SENS  = "controller_sens";
@@ -324,10 +323,8 @@ public class SPDSettings extends GameSettings {
 		put(KEY_NEWS, value);
 	}
 
-	public static boolean newsDefault = true;
-
 	public static boolean news(){
-		return getBoolean(KEY_NEWS, newsDefault);
+		return getBoolean(KEY_NEWS, true);
 	}
 
 	public static void updates(boolean value){
@@ -369,8 +366,8 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_SOUND_FX		= "soundfx";
 	public static final String KEY_SFX_VOL      = "sfx_vol";
 	public static final String KEY_IGNORE_SILENT= "ignore_silent";
-	public static final String KEY_MUSIC_BG     = "music_bg";
-	
+public static final String KEY_MUSIC_BG     = "music_bg";
+
 	public static void music( boolean value ) {
 		Music.INSTANCE.enable( value );
 		put( KEY_MUSIC, value );
@@ -415,15 +412,14 @@ public class SPDSettings extends GameSettings {
 	public static boolean ignoreSilentMode(){
 		return getBoolean( KEY_IGNORE_SILENT, false);
 	}
-
-	public static void playMusicInBackground( boolean value ){
+public static void playMusicInBackground( boolean value ){
 		put( KEY_MUSIC_BG, value);
 	}
 
 	public static boolean playMusicInBackground(){
 		return getBoolean( KEY_MUSIC_BG, true);
 	}
-	
+
 	//Languages
 	
 	public static final String KEY_LANG         = "language";
@@ -442,28 +438,27 @@ public class SPDSettings extends GameSettings {
 	}
 
 	//Window management (desktop only atm)
-	
+
 	public static final String KEY_WINDOW_WIDTH     = "window_width";
 	public static final String KEY_WINDOW_HEIGHT    = "window_height";
 	public static final String KEY_WINDOW_MAXIMIZED = "window_maximized";
-	public static final String KEY_FULLSCREEN_MONITOR = "fullscreen_monitor";
-
+public static final String KEY_FULLSCREEN_MONITOR = "fullscreen_monitor";
 	public static void windowResolution( Point p ){
 		put(KEY_WINDOW_WIDTH, p.x);
 		put(KEY_WINDOW_HEIGHT, p.y);
 	}
-	
+
 	public static Point windowResolution(){
 		return new Point(
 				getInt( KEY_WINDOW_WIDTH, 800, 720, Integer.MAX_VALUE ),
 				getInt( KEY_WINDOW_HEIGHT, 600, 400, Integer.MAX_VALUE )
 		);
 	}
-	
+
 	public static void windowMaximized( boolean value ){
 		put( KEY_WINDOW_MAXIMIZED, value );
 	}
-	
+
 	public static boolean windowMaximized(){
 		return getBoolean( KEY_WINDOW_MAXIMIZED, false );
 	}

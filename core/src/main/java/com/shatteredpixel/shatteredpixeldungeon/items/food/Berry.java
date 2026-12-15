@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,7 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 public class Berry extends Food {
 
 	{
-		image = ItemSpriteSheet.BERRY;
+		image = ItemSpriteSheet.RATION;
 		energy = Hunger.HUNGRY/3f; //100 food value
 
 		bones = false;
@@ -45,8 +45,7 @@ public class Berry extends Food {
 				|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
 				|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
 				|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
-				|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)
-				|| Dungeon.hero.hasTalent(Talent.ENLIGHTENING_MEAL)){
+				|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)){
 			return 0;
 		} else {
 			return 1;
@@ -64,7 +63,7 @@ public class Berry extends Food {
 	}
 
 	@Override
-	public int value() {
+	public long value() {
 		return 5 * quantity;
 	}
 

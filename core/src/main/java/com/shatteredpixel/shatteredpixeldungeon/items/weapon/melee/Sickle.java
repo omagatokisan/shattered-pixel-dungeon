@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,14 +43,14 @@ public class Sickle extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT_SLASH;
 		hitSoundPitch = 1f;
 
-		tier = 2;
+		internalTier = tier = 2;
 		ACC = 0.68f; //32% penalty to accuracy
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  Math.round(6.67f*(tier+1)) +    //20 base, up from 15
-				lvl*(tier+1);                   //scaling unchanged
+	public long max(long lvl) {
+		return  Math.round(6.67d*(tier()+1)) +    //20 base, up from 15
+				lvl*(tier()+1);                   //scaling unchanged
 	}
 
 	@Override
@@ -61,13 +61,13 @@ public class Sickle extends MeleeWeapon {
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
 		//replaces damage with 15+2.5*lvl bleed, roughly 138% avg base dmg, 125% avg scaling
-		int bleedAmt = augment.damageFactor(Math.round(15f + 2.5f*buffedLvl()));
+		long bleedAmt = augment.damageFactor(Math.round(15f + 2.5f*buffedLvl()));
 		Sickle.harvestAbility(hero, target, 0f, bleedAmt, this);
 	}
 
 	@Override
 	public String abilityInfo() {
-		int bleedAmt = levelKnown ? Math.round(15f + 2.5f*buffedLvl()) : 15;
+		long bleedAmt = levelKnown ? Math.round(15f + 2.5f*buffedLvl()) : 15;
 		if (levelKnown){
 			return Messages.get(this, "ability_desc", augment.damageFactor(bleedAmt));
 		} else {
@@ -76,11 +76,11 @@ public class Sickle extends MeleeWeapon {
 	}
 
 	@Override
-	public String upgradeAbilityStat(int level) {
-		return Integer.toString(augment.damageFactor(Math.round(15f + 2.5f*level)));
+	public String upgradeAbilityStat(long level) {
+		return Long.toString(augment.damageFactor(Math.round(15f + 2.5f*level)));
 	}
 
-	public static void harvestAbility(Hero hero, Integer target, float bleedMulti, int bleedBoost, MeleeWeapon wep){
+	public static void harvestAbility(Hero hero, Integer target, float bleedMulti, long bleedBoost, MeleeWeapon wep){
 
 		if (target == null) {
 			return;
@@ -106,7 +106,7 @@ public class Sickle extends MeleeWeapon {
 				wep.beforeAbilityUsed(hero, enemy);
 				AttackIndicator.target(enemy);
 
-				Buff.affect(hero, HarvestBleedTracker.class, 0);
+				Buff.affect(enemy, HarvestBleedTracker.class, 0);
 				if (hero.attack(enemy, bleedMulti, bleedBoost, Char.INFINITE_ACCURACY)){
 					Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
 				}

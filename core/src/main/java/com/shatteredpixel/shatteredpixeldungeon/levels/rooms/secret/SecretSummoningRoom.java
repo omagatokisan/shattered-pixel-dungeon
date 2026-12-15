@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,7 +26,6 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrapMechanism;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -51,20 +53,11 @@ public class SecretSummoningRoom extends SecretRoom {
 		
 		Point center = center();
 		level.drop(Generator.random(), level.pointToCell(center)).setHauntedIfCursed().type = Heap.Type.SKELETON;
-
-		float revealedChance = TrapMechanism.revealHiddenTrapChance();
-		float revealInc = 0;
+		
 		for (Point p : getPoints()){
 			int cell = level.pointToCell(p);
 			if (level.map[cell] == Terrain.SECRET_TRAP){
-				revealInc += revealedChance;
-				if (revealInc >= 1) {
-					level.setTrap(new SummoningTrap().reveal(), cell);
-					Painter.set(level, cell, Terrain.TRAP);
-					revealInc--;
-				} else {
-					level.setTrap(new SummoningTrap().hide(), cell);
-				}
+				level.setTrap(new SummoningTrap().hide(), cell);
 			}
 		}
 		

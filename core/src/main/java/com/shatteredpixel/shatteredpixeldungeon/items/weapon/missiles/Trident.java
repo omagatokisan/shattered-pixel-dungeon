@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,6 +25,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class Trident extends MissileWeapon {
@@ -31,7 +37,14 @@ public class Trident extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT_SLASH;
 		hitSoundPitch = 0.9f;
 		
-		tier = 5;
+		internalTier = tier = 5;
 	}
-	
+
+    @Override
+    public long proc(Char attacker, Char defender, long damage) {
+        Gold gold = (Gold) new Gold().random();
+        gold.quantity(Math.round (gold.quantity()* Dungeon.Float(0.2f, 0.7f)));
+        Dungeon.level.drop(gold, defender.pos).sprite.drop();
+        return super.proc(attacker, defender, damage);
+    }
 }

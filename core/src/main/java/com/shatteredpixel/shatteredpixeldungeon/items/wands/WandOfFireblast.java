@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -31,12 +34,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.WildMagic;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -49,7 +49,6 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
 import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
@@ -63,13 +62,13 @@ public class WandOfFireblast extends DamageWand {
 	}
 
 	//1/2/3 base damage with 1/2/3 scaling based on charges used
-	public int min(int lvl){
+	public long min(long lvl){
 		return (1+lvl) * chargesPerCast();
 	}
 
 	//2/8/18 base damage with 2/4/6 scaling based on charges used
-	public int max(int lvl){
-		switch (chargesPerCast()){
+	public long max(long lvl){
+		switch ((int) chargesPerCast()){
 			case 1: default:
 				return 2 + 2*lvl;
 			case 2:
@@ -108,7 +107,7 @@ public class WandOfFireblast extends DamageWand {
 					Dungeon.level.heaps.get(cell).burn();
 				}
 			} else {
-				GameScene.add( Blob.seed( cell, 1+chargesPerCast(), Fire.class ) );
+				GameScene.add( Blob.seed( cell, (int) Math.min(Integer.MAX_VALUE-1, 1+chargesPerCast()), Fire.class ) );
 			}
 
 			Char ch = Actor.findChar( cell );
@@ -129,17 +128,17 @@ public class WandOfFireblast extends DamageWand {
 				if (Dungeon.level.trueDistance(cell+i, bolt.collisionPos) < Dungeon.level.trueDistance(cell, bolt.collisionPos)
 						&& Dungeon.level.flamable[cell+i]
 						&& Fire.volumeAt(cell+i, Fire.class) == 0){
-					GameScene.add( Blob.seed( cell+i, 1+chargesPerCast(), Fire.class ) );
+					GameScene.add( Blob.seed( cell+i, (int) Math.min(Integer.MAX_VALUE-1, 1+chargesPerCast()), Fire.class ) );
 				}
 			}
 		}
 
 		for ( Char ch : affectedChars ){
 			wandProc(ch, chargesPerCast());
-			ch.damage(damageRoll(), this);
-			if (ch.isActive()) {
+			ch.damage(Math.round(damageRoll()*Dungeon.fireDamage), this);
+			if (ch.isAlive()) {
 				Buff.affect(ch, Burning.class).reignite(ch);
-				switch (chargesPerCast()) {
+				switch ((int) chargesPerCast()) {
 					case 1:
 						break; //no effects
 					case 2:
@@ -154,60 +153,15 @@ public class WandOfFireblast extends DamageWand {
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, long damage) {
+		//acts like blazing enchantment
+		new FireBlastOnHit().proc( staff, attacker, defender, damage);
+	}
 
-		//proc chance is initially 0..
-		float procChance = 0;
-		for (int i : PathFinder.NEIGHBOURS9) {
-
-			//+25% proc chance per burning char within 3x3 of target
-			// this includes the attacker and defender
-			if (Actor.findChar(defender.pos + i) != null
-					&& Actor.findChar(defender.pos + i).buff(Burning.class) != null) {
-				procChance += 0.25f;
-
-			//otherwise +5% proc chance per burning tile within 3x3 of target
-			} else if (Fire.volumeAt(defender.pos+i, Fire.class) > 0){
-				procChance += 0.05f;
-			}
-
-		}
-
-		procChance = Math.min(1f, procChance);
-		procChance *= Wand.procChanceMultiplier(attacker);
-
-		if (Random.Float() < procChance){
-
-			float powerMulti = Math.max(1f, procChance);
-
-			Blob fire = Dungeon.level.blobs.get(Fire.class);
-
-			//explode, dealing damage to enemies in 3x3, and clearing all fire
-			CellEmitter.center(defender.pos).burst(BlastParticle.FACTORY, 30);
-			if (fire != null) {
-				for (int i : PathFinder.NEIGHBOURS9) {
-					CellEmitter.get(defender.pos + i).burst(SmokeParticle.FACTORY, 4);
-					if (Fire.volumeAt(defender.pos+i, Fire.class) > 0){
-						Dungeon.level.destroy(defender.pos + i);
-						GameScene.updateMap(defender.pos + i);
-						fire.clear(defender.pos + i);
-					}
-
-					Char ch = Actor.findChar(defender.pos + i);
-					if (ch != null) {
-						if (ch.buff(Burning.class) != null) {
-							ch.buff(Burning.class).detach();
-						}
-						if (ch.alignment == Char.Alignment.ENEMY) {
-							//damage of a 2-charge zap
-							ch.damage(Math.round(powerMulti*Hero.heroDamageIntRange(2 + 2*buffedLvl(), 8 + 4*buffedLvl())), this);
-						}
-					}
-				}
-			}
-
-			Sample.INSTANCE.play( Assets.Sounds.BLAST );
-
+	public static class FireBlastOnHit extends Blazing {
+		@Override
+		protected float procChanceMultiplier(Char attacker) {
+			return Wand.procChanceMultiplier(attacker);
 		}
 	}
 
@@ -216,7 +170,7 @@ public class WandOfFireblast extends DamageWand {
 		//need to perform flame spread logic here so we can determine what cells to put flames in.
 
 		// 5/7/9 distance
-		int maxDist = 3 + 2*chargesPerCast();
+		int maxDist = (int) (3 + 2*chargesPerCast());
 
 		cone = new ConeAOE( bolt,
 				maxDist,
@@ -248,35 +202,35 @@ public class WandOfFireblast extends DamageWand {
 	}
 
 	@Override
-	protected int chargesPerCast() {
+	protected long chargesPerCast() {
 		if (cursed ||
-				(charger != null && charger.target != null && charger.target.buff(WildMagic.WildMagicTracker.class) != null)){
+				(charger != null && charger.target == null && charger.target.buff(WildMagic.WildMagicTracker.class) != null)){
 			return 1;
 		}
 		//consumes 30% of current charges, rounded up, with a min of 1 and a max of 3.
-		return (int) GameMath.gate(1, (int)Math.ceil(curCharges*0.3f), 3);
+		return (long) GameMath.gate(1, (long)Math.ceil(curCharges*0.3d), 3);
 	}
 
 	@Override
 	public String statsDesc() {
 		if (levelKnown)
-			return Messages.get(this, "stats_desc", chargesPerCast(), min(), max());
+			return Messages.get(this, "stats_desc", chargesPerCast(), Math.round(min()*Dungeon.fireDamage), Math.round(max()*Dungeon.fireDamage)) + "\n\n" + Messages.get(Wand.class, "charges", curCharges, maxCharges);
 		else
 			return Messages.get(this, "stats_desc", chargesPerCast(), min(0), max(0));
 	}
 
 	@Override
-	public String upgradeStat1(int level) {
+	public String upgradeStat1(long level) {
 		return (1+level) + "-" + (2+2*level);
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
+	public String upgradeStat2(long level) {
 		return (2+2*level) + "-" + 2*(4+2*level);
 	}
 
 	@Override
-	public String upgradeStat3(int level) {
+	public String upgradeStat3(long level) {
 		return (3+3*level) + "-" + 3*(6+2*level);
 	}
 

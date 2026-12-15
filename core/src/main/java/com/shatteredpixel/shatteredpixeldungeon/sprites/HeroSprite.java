@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,11 +46,12 @@ public class HeroSprite extends CharSprite {
 	private static final int FRAME_HEIGHT	= 15;
 	
 	private static final int RUN_FRAMERATE	= 20;
+	private static final int HIT_FRAMERATE  = 15;
 	
-	private static TextureFilm tiers;
+	public static TextureFilm tiers;
 	
-	private Animation fly;
-	private Animation read;
+	public Animation fly;
+	public Animation read;
 
 	public HeroSprite() {
 		super();
@@ -81,7 +85,7 @@ public class HeroSprite extends CharSprite {
 		die = new Animation( 20, false );
 		die.frames( film, 8, 9, 10, 11, 12, 11 );
 		
-		attack = new Animation( 15, false );
+		attack = new Animation( HIT_FRAMERATE, false );
 		attack.frames( film, 13, 14, 15, 0 );
 		
 		zap = attack.clone();
@@ -164,14 +168,9 @@ public class HeroSprite extends CharSprite {
 	public void sprint( float speed ) {
 		run.delay = 1f / speed / RUN_FRAMERATE;
 	}
-	
-	public static TextureFilm tiers() {
-		if (tiers == null) {
-			SmartTexture texture = TextureCache.get( Assets.Sprites.ROGUE );
-			tiers = new TextureFilm( texture, texture.width, FRAME_HEIGHT );
-		}
-		
-		return tiers;
+
+	public void hit( float speed ) {
+		attack.delay = 1f / speed / HIT_FRAMERATE;
 	}
 
 	public static Image avatar( Hero hero ){
@@ -182,14 +181,41 @@ public class HeroSprite extends CharSprite {
 		}
 	}
 	
+//	public static TextureFilm tiers() {
+//		if (tiers == null) {
+//			SmartTexture texture = TextureCache.get( Assets.Sprites.ROGUE );
+//			tiers = new TextureFilm( texture, texture.width, FRAME_HEIGHT );
+//		}
+//
+//		return tiers;
+//	}
+	public TextureFilm tiers() {
+		if (tiers == null) {
+			tiers = tiers(Assets.Sprites.ROGUE, FRAME_HEIGHT);
+		}
+
+		return tiers;
+	}
+	public static TextureFilm tiers(String spritesheet, int frameHeight) {
+		SmartTexture texture = TextureCache.get( spritesheet );
+		return new TextureFilm( texture, texture.width, frameHeight );
+	}
+
 	public static Image avatar( HeroClass cl, int armorTier ) {
-		
-		RectF patch = tiers().get( armorTier );
+		int frameHeight = FRAME_HEIGHT;
+		int frameWidth = FRAME_WIDTH;
+		if(cl == HeroClass.RAT_KING) {
+			frameHeight = 17;
+			frameWidth = 16;
+			armorTier = 0;
+		};
+		RectF patch = tiers(cl.spritesheet(), frameHeight).get( armorTier );
 		Image avatar = new Image( cl.spritesheet() );
-		RectF frame = avatar.texture.uvRect( 1, 0, FRAME_WIDTH, FRAME_HEIGHT );
-		frame.shift( patch.left, patch.top );
+		RectF frame = avatar.texture.uvRect( 1, 0, frameWidth, frameHeight );
+		if (patch != null)
+			frame.shift( patch.left, patch.top );
 		avatar.frame( frame );
-		
+
 		return avatar;
 	}
 }

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
-import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
@@ -39,19 +38,11 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTerrainTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndQuickBag;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndUseItem;
+import com.shatteredpixel.shatteredpixeldungeon.windows.*;
 import com.watabou.input.ControllerHandler;
 import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.Game;
-import com.watabou.noosa.Gizmo;
-import com.watabou.noosa.Image;
-import com.watabou.noosa.PointerArea;
+import com.watabou.noosa.*;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
@@ -65,7 +56,7 @@ public class Toolbar extends Component {
 	private Tool btnInventory;
 	private QuickslotTool[] btnQuick;
 	private SlotSwapTool btnSwap;
-	
+
 	private PickedUpItem pickedUp;
 	
 	private boolean lastEnabled = true;
@@ -348,7 +339,7 @@ public class Toolbar extends Component {
 			protected String hoverText() {
 				return Messages.titleCase(Messages.get(WndKeyBindings.class, "inventory"));
 			}
-			
+
 			@Override
 			protected boolean onLongClick() {
 				GameScene.show(new WndQuickBag(null));
@@ -377,7 +368,6 @@ public class Toolbar extends Component {
 				arrow.x = left() + (width - arrow.width())/2;
 				arrow.y = bottom()-arrow.height-1;
 				arrow.angle = bottom() == camera().height ? 0 : 180;
-				PixelScene.align(arrow);
 			}
 
 			@Override
@@ -429,7 +419,6 @@ public class Toolbar extends Component {
 								if (b.misc() != null) items.add(0, b.misc());
 								if (b.artifact() != null) items.add(0, b.artifact());
 								if (b.armor() != null) items.add(0, b.armor());
-								if (b.secondWep() != null) items.add(0, b.secondWep());
 								if (b.weapon() != null) items.add(0, b.weapon());
 							}
 
@@ -480,43 +469,6 @@ public class Toolbar extends Component {
 				else				return null;
 			}
 		});
-
-		//hidden button for showing the inventory pane on non-full UI if bag button is pressed
-		if (SPDSettings.interfaceSize() != 2){
-			for (int i = 1; i <= 5; i++){
-				final int index = i;
-				add(new Button(){
-					@Override
-					protected void onClick() {
-						if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
-							ArrayList<Bag> bags = Dungeon.hero.belongings.getBags();
-							if (index <= bags.size()){
-								GameScene.show(new WndBag(bags.get(index-1)));
-							} else {
-								GameScene.show(new WndBag(Dungeon.hero.belongings.backpack));
-							}
-
-						}
-					}
-
-					@Override
-					public GameAction keyAction() {
-						switch (index){
-							case 1: default:
-								return SPDAction.BAG_1;
-							case 2:
-								return SPDAction.BAG_2;
-							case 3:
-								return SPDAction.BAG_3;
-							case 4:
-								return SPDAction.BAG_4;
-							case 5:
-								return SPDAction.BAG_5;
-						}
-					}
-				});
-			}
-		}
 
 		add(pickedUp = new PickedUpItem());
 	}
@@ -595,14 +547,7 @@ public class Toolbar extends Component {
 		}
 
 		float shift = 0;
-		Toolbar.Mode mode;
-		try {
-			mode = Mode.valueOf(SPDSettings.toolbarMode());
-		} catch (Exception e){
-			Game.reportException(e);
-			mode = PixelScene.landscape() ? Mode.GROUP : Mode.SPLIT;
-		}
-		switch(mode){
+		switch(Mode.valueOf(SPDSettings.toolbarMode())){
 			case SPLIT:
 				btnWait.setPos(x, y);
 				btnSearch.setPos(btnWait.right(), y);
@@ -837,13 +782,11 @@ public class Toolbar extends Component {
 			slot.setRect( x, y, width, height );
 			slot.slotMargins(borderLeft, 2, borderRight, 2);
 		}
-
-		@Override
+@Override
 		public void alpha(float value) {
 			super.alpha(value);
 			slot.alpha(value);
 		}
-
 		@Override
 		public void enable( boolean value ) {
 			super.enable( value && visible );

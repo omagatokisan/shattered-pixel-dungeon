@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,31 +21,21 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndChallenges;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndGame;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndStory;
+import com.shatteredpixel.shatteredpixeldungeon.windows.*;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
 import com.watabou.input.GameAction;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
-import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.DeviceCompat;
 
 public class MenuPane extends Component {
 
@@ -59,33 +49,28 @@ public class MenuPane extends Component {
 	private BitmapText challengeText;
 	private Button challengeButton;
 
+	private Image cycleIcon;
+	private BitmapText cycleText;
+
 	private JournalButton btnJournal;
 	private MenuButton btnMenu;
 
 	private Toolbar.PickedUpItem pickedUp;
 
 	private BitmapText version;
-	private NinePatch versionOverflowBG;
 
 	private DangerIndicator danger;
 
-	public static final int WIDTH = 31;
+	public static final int WIDTH = 32;
 
 	@Override
 	protected void createChildren() {
 		super.createChildren();
 
-		bg = new Image(Assets.Interfaces.MENU, 1, 0, 31, 21);
+		bg = new Image(Assets.Interfaces.MENU);
 		add(bg);
 
-		versionOverflowBG = new NinePatch(bg.texture, 1, 22, 6, 8, 3, 0, 2, 0);
-		add(versionOverflowBG);
-
-		version = new BitmapText( "v" + Game.version , PixelScene.pixelFont);
-		version.hardlight( 0xCACFC2 );
-		add(version);
-
-		depthIcon = Icons.get(Dungeon.level.feeling);
+		depthIcon = Icons.get(Dungeon.branch);
 		add(depthIcon);
 
 		depthText = new BitmapText( Integer.toString( Dungeon.depth ), PixelScene.pixelFont);
@@ -140,12 +125,25 @@ public class MenuPane extends Component {
 			};
 			add(challengeButton);
 		}
+		if (Dungeon.cycle > 0){
+			cycleIcon = Icons.get(Icons.CYCLE_COUNT);
+			add(cycleIcon);
+
+			cycleText = new BitmapText( Integer.toString( Dungeon.cycle ), PixelScene.pixelFont);
+			cycleText.hardlight( 0xCACFC2 );
+			cycleText.measure();
+			add( cycleText );
+		}
 
 		btnJournal = new JournalButton();
 		add( btnJournal );
 
 		btnMenu = new MenuButton();
 		add( btnMenu );
+
+		version = new BitmapText( "v" + Game.version, PixelScene.pixelFont);
+		version.alpha( 0.5f );
+		add(version);
 
 		danger = new DangerIndicator();
 		add( danger );
@@ -160,31 +158,14 @@ public class MenuPane extends Component {
 		bg.x = x;
 		bg.y = y;
 
-		version.scale.set(PixelScene.align(0.5f));
-		version.measure();
-
-		float rightMargin = DeviceCompat.isDesktop() ? 1 : 8;
-		if (DeviceCompat.isDebug()) rightMargin = 1; //don't care about hiding 'indev'
-		float overFlow = version.width()-(bg.width()-4-rightMargin);
-		if (overFlow >= 1){
-			version.x = x + 2 - overFlow;
-			versionOverflowBG.size(overFlow+3, 8);
-			versionOverflowBG.x = version.x-3;
-			versionOverflowBG.y = y;
-		} else {
-			version.x = x + 3;
-			versionOverflowBG.visible = false;
-		}
-		version.y = y + 3 - (version.baseLine()*version.scale.y)/2f;
-		version.y -= .001f;
-		PixelScene.align(version);
-
 		btnMenu.setPos( x + WIDTH - btnMenu.width(), y );
 
 		btnJournal.setPos( btnMenu.left() - btnJournal.width() + 2, y );
 
 		depthIcon.x = btnJournal.left() - 7 + (7 - depthIcon.width())/2f - 0.1f;
-		depthIcon.y = y+8;
+		depthIcon.y = y + 1;
+		if (SPDSettings.interfaceSize() == 0) depthIcon.y++;
+		if (Dungeon.branch == Dungeon.BRANCH_BLACK) depthIcon.y--;
 		PixelScene.align(depthIcon);
 
 		depthText.scale.set(PixelScene.align(0.67f));
@@ -196,7 +177,8 @@ public class MenuPane extends Component {
 
 		if (challengeIcon != null){
 			challengeIcon.x = btnJournal.left() - 14 + (7 - challengeIcon.width())/2f - 0.1f;
-			challengeIcon.y = depthIcon.y;
+			challengeIcon.y = y + 1;
+			if (SPDSettings.interfaceSize() == 0) challengeIcon.y++;
 			PixelScene.align(challengeIcon);
 
 			challengeText.scale.set(PixelScene.align(0.67f));
@@ -206,9 +188,25 @@ public class MenuPane extends Component {
 
 			challengeButton.setRect(challengeIcon.x, challengeIcon.y, challengeIcon.width(), challengeIcon.height() + challengeText.height());
 		}
+		if (cycleIcon != null){
+			cycleIcon.x = btnJournal.left() - 24 + (10 - cycleIcon.width())/2f - 0.1f;
+			cycleIcon.y = y + 1;
+			if (SPDSettings.interfaceSize() == 0) cycleIcon.y++;
+			PixelScene.align(cycleIcon);
 
-		danger.setPos( x + WIDTH - danger.width(), y + bg.height + 1 );
-		danger.setSize( camera.width - danger.width(), danger.height());
+			cycleText.scale.set(PixelScene.align(0.67f));
+			cycleText.x = cycleIcon.x + (cycleIcon.width() - cycleText.width())/2f;
+			cycleText.y = cycleIcon.y + cycleIcon.height();
+			PixelScene.align(cycleText);
+		}
+
+		version.scale.set(PixelScene.align(0.5f));
+		version.measure();
+		version.x = x + WIDTH - version.width();
+		version.y = y + bg.height() + (3 - version.baseLine());
+		PixelScene.align(version);
+
+		danger.setPos( x + WIDTH - danger.width(), y + bg.height + 3 );
 	}
 
 	public void pickup(Item item, int cell) {
@@ -240,7 +238,7 @@ public class MenuPane extends Component {
 			super();
 
 			width = bg.width + 4;
-			height = bg.height + 10;
+			height = bg.height + 4;
 		}
 
 		@Override
@@ -268,7 +266,7 @@ public class MenuPane extends Component {
 			super.layout();
 
 			bg.x = x + 2;
-			bg.y = y + 8;
+			bg.y = y + 2;
 
 			journalIcon.x = bg.x + (bg.width() - journalIcon.width())/2f;
 			journalIcon.y = bg.y + (bg.height() - journalIcon.height())/2f;
@@ -373,7 +371,7 @@ public class MenuPane extends Component {
 			super();
 
 			width = image.width + 4;
-			height = image.height + 10;
+			height = image.height + 4;
 		}
 
 		@Override
@@ -389,7 +387,7 @@ public class MenuPane extends Component {
 			super.layout();
 
 			image.x = x + 2;
-			image.y = y + 8;
+			image.y = y + 2;
 		}
 
 		@Override

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,8 +30,10 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -57,8 +62,8 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	{
 		type = buffType.POSITIVE;
 	}
-	
-	private int count = 0;
+
+	public int count = 0;
 	private float comboTime = 0f;
 	private float initialComboTime = 5f;
 
@@ -90,15 +95,14 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	public void hit( Char enemy ) {
 
 		count++;
-		if (comboTime <= 5f) {
-			comboTime = Math.max(comboTime, 5f);
-			initialComboTime = 5f;
-		}
+		comboTime = 5f;
 
 		if (!enemy.isAlive() || (enemy.buff(Corruption.class) != null && enemy.HP == enemy.HT)){
-			comboTime = 15f + 15f*((Hero)target).pointsInTalent(Talent.CLEAVE);
-			initialComboTime = comboTime;
+			if (((Hero)target).subClass == HeroSubClass.GLADIATOR)
+				comboTime = Math.max(comboTime, 50);
 		}
+
+		initialComboTime = comboTime;
 
 		if ((getHighestMove() != null)) {
 
@@ -125,7 +129,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
 
 	@Override
 	public boolean act() {
-		comboTime -= TICK * HoldFast.buffDecayFactor(target);
+		comboTime-=TICK;
 		spend(TICK);
 		if (comboTime <= 0) {
 			detach();
@@ -201,6 +205,11 @@ public class Combo extends Buff implements ActionIndicator.Action {
 			int b = (int) ((best.tintColor & 0xFF) * 0.875f);
 			return (r << 16) + (g << 8) + b;
 		}
+	}
+
+	@Override
+	public boolean usable() {
+		return getHighestMove() != null && canUseMove(getHighestMove());
 	}
 
 	@Override
@@ -289,7 +298,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	public void useMove(ComboMove move){
 		if (move == ComboMove.PARRY){
 			parryUsed = true;
-			comboTime = Math.max(comboTime, 5f);
+			comboTime = 5f;
 			Invisibility.dispel();
 			Buff.affect(target, ParryTracker.class, Actor.TICK);
 			((Hero)target).spendAndNext(Actor.TICK);
@@ -338,7 +347,6 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	}
 
 	private static ComboMove moveBeingUsed;
-	private static int furyHitsLeft = 0;
 
 	private void doAttack(final Char enemy) {
 
@@ -371,13 +379,14 @@ public class Combo extends Buff implements ActionIndicator.Action {
 			//special on-hit effects
 			switch (moveBeingUsed) {
 				case CLOBBER:
+					if (!wasAlly) hit(enemy);
 					//trace a ballistica to our target (which will also extend past them
 					Ballistica trajectory = new Ballistica(target.pos, enemy.pos, Ballistica.STOP_TARGET);
 					//trim it to just be the part that goes past them
 					trajectory = new Ballistica(trajectory.collisionPos, trajectory.path.get(trajectory.path.size() - 1), Ballistica.PROJECTILE);
 					//knock them back along that ballistica, ensuring they don't fall into a pit
 					int dist = 2;
-					if (enemy.isAlive() && count >= 7 && hero.pointsInTalent(Talent.ENHANCED_COMBO) >= 1) {
+					if (enemy.isAlive() && count >= 7 && hero.subClass == HeroSubClass.GLADIATOR) {
 						dist++;
 						Buff.prolong(enemy, Vertigo.class, 3);
 					} else if (!enemy.flying) {
@@ -386,7 +395,6 @@ public class Combo extends Buff implements ActionIndicator.Action {
 							dist--;
 						}
 					}
-					if (!wasAlly) hit(enemy);
 					if (enemy.pos == oldPos) {
 						WandOfBlastWave.throwChar(enemy, trajectory, dist, true, false, hero);
 					}
@@ -413,8 +421,13 @@ public class Combo extends Buff implements ActionIndicator.Action {
 							ch.sprite.bloodBurstA(target.sprite.center(), aoeHit);
 							ch.sprite.flash();
 
-							if (!ch.isAlive() && hero.hasTalent(Talent.LETHAL_DEFENSE)) {
-								Buff.affect(hero, BrokenSeal.WarriorShield.class).reduceCooldown(hero.pointsInTalent(Talent.LETHAL_DEFENSE)/3f);
+							if (!ch.isAlive()) {
+								if (hero.hasTalent(Talent.LETHAL_DEFENSE) && hero.buff(BrokenSeal.WarriorShield.class) != null) {
+									BrokenSeal.WarriorShield shield = hero.buff(BrokenSeal.WarriorShield.class);
+									int shieldAmt = Math.round(shield.maxShield() * hero.pointsInTalent(Talent.LETHAL_DEFENSE) / 3f);
+									shield.supercharge(shieldAmt);
+									hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shieldAmt), FloatingText.SHIELDING);
+								}
 							}
 						}
 					}
@@ -440,19 +453,10 @@ public class Combo extends Buff implements ActionIndicator.Action {
 				break;
 
 			case FURY:
-				if (count > 0){
-					furyHitsLeft = count;
-					count = 0;
-					detach();
-					//we spend time at the start of fury
-					// this is awkward but needed to prevent exploits (quit during fury for 0 turns)
-					hero.spend(hero.attackDelay());
-					hero.cancelNext(); //forces hits to process first even if we did something like end time freeze
-				}
-				furyHitsLeft--;
+				count--;
 				//fury attacks as many times as you have combo count
-				if (furyHitsLeft > 0 && enemy.isAlive() && hero.canAttack(enemy) &&
-						hero.paralysed == 0 && (wasAlly || enemy.alignment != target.alignment)){
+				if (count > 0 && enemy.isAlive() && hero.canAttack(enemy) &&
+						(wasAlly || enemy.alignment != target.alignment)){
 					target.sprite.attack(enemy.pos, new Callback() {
 						@Override
 						public void call() {
@@ -460,15 +464,10 @@ public class Combo extends Buff implements ActionIndicator.Action {
 						}
 					});
 				} else {
-					furyHitsLeft = 0;
+					detach();
 					Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
 					ActionIndicator.clearAction(Combo.this);
-					//revert time spend due to lethal momentum
-					if (hero.buff(Talent.LethalMomentumTracker.class) != null){
-						hero.buff(Talent.LethalMomentumTracker.class).detach();
-						hero.spend(-hero.attackDelay());
-					}
-					hero.next();
+					hero.spendAndNext(hero.attackDelay());
 				}
 				break;
 
@@ -480,8 +479,11 @@ public class Combo extends Buff implements ActionIndicator.Action {
 		}
 
 		if (!enemy.isAlive() || (!wasAlly && enemy.alignment == target.alignment)) {
-			if (hero.hasTalent(Talent.LETHAL_DEFENSE)){
-				Buff.affect(hero, BrokenSeal.WarriorShield.class).reduceCooldown(hero.pointsInTalent(Talent.LETHAL_DEFENSE)/3f);
+			if (hero.hasTalent(Talent.LETHAL_DEFENSE) && hero.buff(BrokenSeal.WarriorShield.class) != null){
+				BrokenSeal.WarriorShield shield = hero.buff(BrokenSeal.WarriorShield.class);
+				int shieldAmt = Math.round(shield.maxShield() * hero.pointsInTalent(Talent.LETHAL_DEFENSE) / 3f);
+				shield.supercharge(shieldAmt);
+				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shieldAmt), FloatingText.SHIELDING);
 			}
 		}
 
@@ -500,7 +502,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
 				GLog.w(Messages.get(Combo.class, "bad_target"));
 
 			} else if (!((Hero)target).canAttack(enemy)){
-				if (((Hero) target).pointsInTalent(Talent.ENHANCED_COMBO) < 3
+				if (((Hero) target).subClass == HeroSubClass.GLADIATOR
 					|| Dungeon.level.distance(target.pos, enemy.pos) > 1 + target.buff(Combo.class).count/3){
 					GLog.w(Messages.get(Combo.class, "bad_target"));
 				} else {

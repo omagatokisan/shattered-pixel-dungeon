@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,17 +33,9 @@ public class Obfuscation extends Armor.Glyph {
 	private static ItemSprite.Glowing GREY = new ItemSprite.Glowing( 0x888888 );
 
 	@Override
-	public int proc(Armor armor, Char attacker, Char defender, int damage) {
-		//no proc effect, triggered in Char.stealth()
+	public long proc(Armor armor, Char attacker, Char defender, long damage) {
+		//no proc effect, see armor.stealthfactor for effect.
 		return damage;
-	}
-
-	public static float stealthBoost( Char owner, int level ){
-		if (level == -1) {
-			return 0;
-		} else {
-			return (1 + level / 3f) * genericProcChanceMultiplier(owner);
-		}
 	}
 
 	@Override

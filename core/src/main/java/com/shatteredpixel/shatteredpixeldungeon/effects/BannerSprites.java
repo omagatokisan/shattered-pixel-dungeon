@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,34 +30,30 @@ import com.watabou.noosa.Image;
 public class BannerSprites {
 
 	public enum  Type {
-		TITLE_PORT,
-		TITLE_GLOW_PORT,
-		TITLE_LAND,
-		TITLE_GLOW_LAND,
+		PIXEL_DUNGEON,
 		BOSS_SLAIN,
 		GAME_OVER,
+		SELECT_YOUR_HERO,
+		PIXEL_DUNGEON_SIGNS
 	}
 
 	public static Image get( Type type ) {
 		Image icon = new Image( Assets.Interfaces.BANNERS );
 		switch (type) {
-			case TITLE_PORT:
-				icon.frame( icon.texture.uvRect( 0, 0, 139, 100 ) );
-				break;
-			case TITLE_GLOW_PORT:
-				icon.frame( icon.texture.uvRect( 139, 0, 278, 100 ) );
-				break;
-			case TITLE_LAND:
-				icon.frame( icon.texture.uvRect( 0, 100, 240, 157) );
-				break;
-			case TITLE_GLOW_LAND:
-				icon.frame( icon.texture.uvRect( 240, 100, 480, 157 ) );
+			case PIXEL_DUNGEON:
+				icon.frame( icon.texture.uvRect( 0, 0, 132, 90 ) );
 				break;
 			case BOSS_SLAIN:
-				icon.frame( icon.texture.uvRect( 0, 157, 127, 225 ) );
+				icon.frame( icon.texture.uvRect( 0, 90, 128, 125 ) );
 				break;
 			case GAME_OVER:
-				icon.frame( icon.texture.uvRect( 128, 157, 256, 192 ) );
+				icon.frame( icon.texture.uvRect( 0, 125, 128, 160 ) );
+				break;
+			case SELECT_YOUR_HERO:
+				icon.frame( icon.texture.uvRect( 0, 160, 128, 181 ) );
+				break;
+			case PIXEL_DUNGEON_SIGNS:
+				icon.frame( icon.texture.uvRect( 132, 0, 256, 90 ) );
 				break;
 		}
 		return icon;

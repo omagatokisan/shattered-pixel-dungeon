@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,20 +26,10 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
 import com.watabou.input.PointerEvent;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.ColorBlock;
-import com.watabou.noosa.Group;
-import com.watabou.noosa.Image;
-import com.watabou.noosa.PointerArea;
+import com.watabou.noosa.*;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.RectF;
 
 public class AboutScene extends PixelScene {
 
@@ -44,19 +37,18 @@ public class AboutScene extends PixelScene {
 	public void create() {
 		super.create();
 
-		final float colWidth = landscape() ? 120 : 130;
+		final float colWidth = 120;
 		final float fullWidth = colWidth * (landscape() ? 2 : 1);
 
 		int w = Camera.main.width;
 		int h = Camera.main.height;
 
-		RectF insets = getCommonInsets();
-
-		TitleBackground BG = new TitleBackground( w, h );
-		add( BG );
+		Archs archs = new Archs();
+		archs.setSize( w, h );
+		add( archs );
 
 		//darkens the arches
-		add(new ColorBlock(w, h, 0x44000000));
+		add(new ColorBlock(w, h, 0x88000000));
 
 		ScrollPane list = new ScrollPane( new Component() );
 		add( list );
@@ -73,63 +65,43 @@ public class AboutScene extends PixelScene {
 				"ShatteredPixel.com",
 				"https://ShatteredPixel.com");
 		if (landscape()){
-			shpx.setRect((w - fullWidth)/2f - 6, insets.top + 26, 120, 0);
+			shpx.setRect((w - fullWidth)/2f - 6, 10, 120, 0);
 		} else {
-			shpx.setRect((w - fullWidth)/2f, insets.top + 6, 120, 0);
+			shpx.setRect((w - fullWidth)/2f, 6, 120, 0);
 		}
 		content.add(shpx);
 
-		CreditsBlock aleks = new CreditsBlock(false, Window.SHPX_COLOR,
-				"Splash & Dungeon Art:",
+		CreditsBlock alex = new CreditsBlock(false, Window.SHPX_COLOR,
+				"Splash Art & Design:",
 				Icons.ALEKS.get(),
 				"Aleksandar Komitov",
-				"alekskomitov.com",
-				"https://www.alekskomitov.com/");
-		aleks.setSize(colWidth/2f, 0);
+				"akomitov.artstation.com",
+				"https://akomitov.artstation.com/");
+		alex.setSize(colWidth/2f, 0);
 		if (landscape()){
-			aleks.setPos(shpx.right(), insets.top+6);
+			alex.setPos(shpx.right(), shpx.top() + (shpx.height() - alex.height()*2)/2f);
 		} else {
-			aleks.setPos(w/2f - colWidth/2f, shpx.bottom()+6);
+			alex.setPos(w/2f - colWidth/2f, shpx.bottom()+5);
 		}
-		content.add(aleks);
+		content.add(alex);
 
-		CreditsBlock lumine = new CreditsBlock(false, Window.SHPX_COLOR,
-				"Composer:",
-				Icons.LUMINE.get(),
-				"Lumine Haaristo",
-				"youtube.com/@Lumine...",
-				"https://www.youtube.com/@LumineThomasHaaristo");
-		lumine.setRect(aleks.right(), aleks.top(), colWidth/2f, 0);
-		content.add(lumine);
-
-		CreditsBlock pumpkin = new CreditsBlock(false, Window.SHPX_COLOR,
-				"Item Pixel Art:",
-				Icons.PUMPKINVOLT.get(),
-				"PumpkinVolt",
-				null,
-				null);
-		pumpkin.setSize(colWidth/2f, 0);
-		pumpkin.setRect(aleks.left(), aleks.bottom()+6, colWidth/2f, 0);
-		content.add(pumpkin);
-
-		CreditsBlock celesti = new CreditsBlock(false, Window.SHPX_COLOR,
+		CreditsBlock charlie = new CreditsBlock(false, Window.SHPX_COLOR,
 				"Sound Effects:",
 				Icons.CELESTI.get(),
 				"Celesti",
-				"celesti-whispers.itch.io",
-				"https://celesti-whispers.itch.io/");
-		celesti.setRect(pumpkin.right(), pumpkin.top(), colWidth/2f, 0);
-		content.add(celesti);
+				"s9menine.itch.io",
+				"https://s9menine.itch.io");
+		charlie.setRect(alex.right(), alex.top(), colWidth/2f, 0);
+		content.add(charlie);
 
-		CreditsBlock alastair = new CreditsBlock(false, Window.SHPX_COLOR,
-				"Additional Pixel Art:",
-				Icons.ALASTAIR.get(),
-				"Alastair Braun",
-				null,
-				null);
-		alastair.setSize(colWidth/2f, 0);
-		alastair.setRect(pumpkin.left(), celesti.bottom()+6, colWidth/2f, 0);
-		content.add(alastair);
+		CreditsBlock kristjan = new CreditsBlock(false, Window.SHPX_COLOR,
+				"Music:",
+				Icons.KRISTJAN.get(),
+				"Kristjan Haaristo",
+				"youtube.com/@kristjan...",
+				"https://www.youtube.com/@kristjanthomashaaristo");
+		kristjan.setRect(alex.right() - colWidth/4f, alex.bottom() + 5, colWidth/2f, 0);
+		content.add(kristjan);
 
 		//*** Pixel Dungeon Credits ***
 
@@ -141,9 +113,9 @@ public class AboutScene extends PixelScene {
 				"watabou.itch.io",
 				"https://watabou.itch.io/");
 		if (landscape()){
-			wata.setRect(shpx.left(), alastair.bottom() + 8, colWidth, 0);
+			wata.setRect(shpx.left(), kristjan.bottom() + 8, colWidth, 0);
 		} else {
-			wata.setRect(shpx.left(), alastair.bottom() + 8, colWidth, 0);
+			wata.setRect(shpx.left(), kristjan.bottom() + 8, colWidth, 0);
 		}
 		content.add(wata);
 
@@ -159,7 +131,7 @@ public class AboutScene extends PixelScene {
 		if (landscape()){
 			cube.setPos(wata.right() + colWidth/4f, wata.top() + (wata.height() - cube.height())/2f);
 		} else {
-			cube.setPos(aleks.left() + colWidth/4f, wata.bottom()+6);
+			cube.setPos(alex.left() + colWidth/4f, wata.bottom()+5);
 		}
 		content.add(cube);
 
@@ -192,7 +164,7 @@ public class AboutScene extends PixelScene {
 		if (landscape()){
 			arcnor.setPos(gdx.right(), gdx.top() + (gdx.height() - arcnor.height())/2f);
 		} else {
-			arcnor.setPos(aleks.left(), gdx.bottom()+6);
+			arcnor.setPos(alex.left(), gdx.bottom()+5);
 		}
 		content.add(arcnor);
 
@@ -205,6 +177,20 @@ public class AboutScene extends PixelScene {
 		purigro.setRect(arcnor.right()+2, arcnor.top(), colWidth/2f, 0);
 		content.add(purigro);
 
+        CreditsBlock bob = new CreditsBlock(true, 0x3C9EFA,
+                "Experienced Pixel Dungeon:",
+                Icons.BOBBY_IS_VERY_STRANGE_PERSON_BECAUSE_HE_TRIES_TO_REFERENCE_HIMSELF_IN_NEW_SHATTERED_CREDITS_SCREEN.get(),
+                "Trashbox Bobylev",
+                "reddit.com/u/TrashboxBobylev",
+                "https://reddit.com/u/TrashboxBobylev");
+        if (landscape()){
+           bob.setRect(gdx.left(), gdx.bottom() + 8, colWidth, 0);
+        } else {
+            bob.setRect(gdx.left(), arcnor.bottom() + 8, colWidth, 0);
+        }
+        content.add(bob);
+        addLine(bob.top() - 4, content);
+
 		//*** Transifex Credits ***
 
 		CreditsBlock transifex = new CreditsBlock(true,
@@ -214,7 +200,7 @@ public class AboutScene extends PixelScene {
 				"ShatteredPD is community-translated via _Transifex_! Thank you so much to all of Shattered's volunteer translators!",
 				"transifex.com/shattered-pixel/...",
 				"https://explore.transifex.com/shattered-pixel/shattered-pixel-dungeon/");
-		transifex.setRect((Camera.main.width - colWidth)/2f, purigro.bottom() + 12, colWidth, 0);
+		transifex.setRect((Camera.main.width - colWidth)/2f, bob.bottom() + 12, colWidth, 0);
 		content.add(transifex);
 
 		addLine(transifex.top() - 4, content);
@@ -249,19 +235,18 @@ public class AboutScene extends PixelScene {
 				"_Sheep bleating_ by _zachrau_\n" +
 				"_Lemon,Juicy,Squeeze,Fruit.wav_ by _Filipe Chagas_\n" +
 				"_Lemon,Squeeze,Squishy,Fruit.wav_ by _Filipe Chagas_",
-				"freesound.org",
+				"www.freesound.org",
 				"https://www.freesound.org");
 		freesound.setRect(transifex.left()-10, transifex.bottom() + 8, colWidth+20, 0);
 		content.add(freesound);
 
-		content.setSize( fullWidth, freesound.bottom()+10 + insets.bottom );
+		content.setSize( fullWidth, freesound.bottom()+10 );
 
 		list.setRect( 0, 0, w, h );
 		list.scrollTo(0, 0);
 
 		ExitButton btnExit = new ExitButton();
-		int ofs = PixelScene.landscape() ? 0 : 4;
-		btnExit.setPos( Camera.main.width - btnExit.width() - ofs, ofs );
+		btnExit.setPos( Camera.main.width - btnExit.width(), 0 );
 		add( btnExit );
 
 		//fadeIn();

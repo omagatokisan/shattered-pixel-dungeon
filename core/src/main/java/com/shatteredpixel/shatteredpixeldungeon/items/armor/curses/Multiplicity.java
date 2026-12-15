@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,12 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -51,7 +49,7 @@ public class Multiplicity extends Armor.Glyph {
 	private static ItemSprite.Glowing BLACK = new ItemSprite.Glowing( 0x000000 );
 
 	@Override
-	public int proc(Armor armor, Char attacker, Char defender, int damage) {
+	public long proc(Armor armor, Char attacker, Char defender, long damage) {
 
 		float procChance = 1/20f * procChanceMultiplier(defender);
 		if ( Random.Float() < procChance ) {
@@ -67,7 +65,7 @@ public class Multiplicity extends Armor.Glyph {
 			if (spawnPoints.size() > 0) {
 
 				Mob m = null;
-				if (Random.Int(2) == 0 && defender instanceof Hero){
+				if (Dungeon.Int(2) == 0 && defender instanceof Hero){
 					m = new MirrorImage();
 					((MirrorImage)m).duplicate( (Hero)defender );
 
@@ -84,7 +82,28 @@ public class Multiplicity extends Armor.Glyph {
 							|| toDuplicate instanceof Mimic || toDuplicate instanceof Statue || toDuplicate instanceof NPC) {
 						m = Dungeon.level.createMob();
 					} else {
-						m = duplicate((Mob)toDuplicate);
+						Actor.fixTime();
+
+						m = (Mob)Reflection.newInstance(toDuplicate.getClass());
+						
+						if (m != null) {
+							
+							Bundle store = new Bundle();
+							attacker.storeInBundle(store);
+							m.restoreFromBundle(store);
+							m.pos = 0;
+							m.HP = m.HT;
+
+							//don't duplicate stuck projectiles
+							m.remove(m.buff(PinCushion.class));
+							//don't duplicate pending damage to dwarf king
+							m.remove(DwarfKing.KingDamager.class);
+							
+							//If a thief has stolen an item, that item is not duplicated.
+							if (m instanceof Thief) {
+								((Thief) m).item = null;
+							}
+						}
 					}
 				}
 
@@ -110,40 +129,6 @@ public class Multiplicity extends Armor.Glyph {
 		}
 
 		return damage;
-	}
-
-	public static Mob duplicate( Mob toDuplicate ){
-
-		if (toDuplicate instanceof Ratmogrify.TransmogRat){
-			toDuplicate = ((Ratmogrify.TransmogRat)toDuplicate).getOriginal();
-		}
-
-		Actor.fixTime();
-
-		Mob m = Reflection.newInstance(toDuplicate.getClass());
-
-		if (m != null) {
-
-			Bundle store = new Bundle();
-			toDuplicate.storeInBundle(store);
-			m.restoreFromBundle(store);
-			m.pos = 0;
-			m.HP = m.HT;
-
-			//don't duplicate stuck projectiles
-			m.remove(PinCushion.class);
-			//don't duplicate pending damage to dwarf king
-			m.remove(DwarfKing.KingDamager.class);
-			//don't duplicate downed ghouls
-			m.remove(Ghoul.GhoulLifeLink.class);
-
-			//If a thief has stolen an item, that item is not duplicated.
-			if (m instanceof Thief) {
-				((Thief) m).item = null;
-			}
-		}
-
-		return m;
 	}
 
 	@Override

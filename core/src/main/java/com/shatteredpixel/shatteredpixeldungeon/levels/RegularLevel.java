@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -47,11 +50,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.food.SupplyRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.DocumentPage;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.GuidePage;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.RegionLorePage;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.CrystalKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.GoldenKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.CrackedSpyglass;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ExoticCrystals;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
@@ -64,22 +64,12 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MagicalFireRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.PitRoom;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SacrificeRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StatueRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.EntranceRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.ExitRoom;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ChillingTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ExplosiveTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.FrostTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.*;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.watabou.utils.BArray;
 import com.watabou.utils.Bundle;
@@ -90,7 +80,6 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 
 public abstract class RegularLevel extends Level {
@@ -101,7 +90,7 @@ public abstract class RegularLevel extends Level {
 	
 	protected Room roomEntrance;
 	protected Room roomExit;
-	
+
 	@Override
 	protected boolean build() {
 		
@@ -137,7 +126,7 @@ public abstract class RegularLevel extends Level {
 			do {
 				s = StandardRoom.createRoom();
 			} while (!s.setSizeCat( standards-i ));
-			i += s.sizeFactor()-1;
+			i += Random.Int(Math.round((s.sizeFactor()-1)*1.5f));
 			initRooms.add(s);
 		}
 		
@@ -162,7 +151,6 @@ public abstract class RegularLevel extends Level {
 		for (int i = 0; i < secrets; i++) {
 			initRooms.add(SecretRoom.createRoom());
 		}
-		
 		return initRooms;
 	}
 	
@@ -192,7 +180,7 @@ public abstract class RegularLevel extends Level {
 	protected abstract Painter painter();
 	
 	protected int nTraps() {
-		return Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) );
+		return Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) + Dungeon.cycle * 5 );
 	}
 	
 	protected Class<?>[] trapClasses(){
@@ -210,7 +198,7 @@ public abstract class RegularLevel extends Level {
 			else                            return 10;
 		}
 
-		int mobs = 3 + Dungeon.depth % 5 + Random.Int(3);
+		int mobs = 3 + Dungeon.depth % 5 + Random.Int(3) + Dungeon.getAdditionalMobs();
 		if (feeling == Feeling.LARGE){
 			mobs = (int)Math.ceil(mobs * 1.33f);
 		}
@@ -233,34 +221,16 @@ public abstract class RegularLevel extends Level {
 		Random.shuffle(stdRooms);
 		Iterator<Room> stdRoomIter = stdRooms.iterator();
 
-		//enemies cannot be within a 8-tile FOV or 8-tile open space walk from the entrance
+		//enemies cannot be within an 8-tile FOV of the entrance
+		// or a 6-tile open space distance from the entrance
 		boolean[] entranceFOV = new boolean[length()];
 		Point c = cellToPoint(entrance());
-		ShadowCaster.castShadow(c.x, c.y, width(), entranceFOV, losBlocking, 8);
+		ShadowCaster.castShadow(c.x, c.y, width(), entranceFOV, losBlocking, 6);
+		PathFinder.buildDistanceMap(entrance(), BArray.not(solid, null), 8);
 
-		boolean[] entranceWalkable = BArray.not(solid, null);
-
-		//doors within the entrance room are ignored for this walk, but doors on the edge are not
-		for (int y = roomEntrance.top+1; y < roomEntrance.bottom; y++){
-			for (int x = roomEntrance.left+1; x < roomEntrance.right; x++){
-				int cell = x + y*width();
-				if (passable[cell]){
-					entranceWalkable[cell] = true;
-				}
-			}
-		}
-
-		PathFinder.buildDistanceMap(entrance(), entranceWalkable, 8);
-
-		ArrayList<Mob> spawning = new ArrayList<>();
-		while (spawning.size() < mobsToSpawn){
-			Mob mob = createMob();
-			rollForChampion(mob);
-			spawning.add(mob);
-		}
-
-		while (!spawning.isEmpty()) {
-			Mob mob = spawning.get(0);
+		Mob mob = null;
+		while (mobsToSpawn > 0) {
+			if (mob == null) mob = createMob();
 			Room roomToSpawn;
 			
 			if (!stdRoomIter.hasNext()) {
@@ -282,12 +252,13 @@ public abstract class RegularLevel extends Level {
 					|| (!openSpace[mob.pos] && mob.properties().contains(Char.Property.LARGE))));
 
 			if (tries >= 0) {
+				mobsToSpawn--;
 				mobs.add(mob);
-				spawning.remove(mob);
+				mob = null;
 
 				//chance to add a second mob to this room, except on floor 1
-				if (Dungeon.depth > 1 && !spawning.isEmpty() && Random.Int(4) == 0){
-					mob = spawning.get(0);
+				if (Dungeon.depth > 1 && mobsToSpawn > 0 && Random.Int(4) == 0){
+					mob = createMob();
 
 					tries = 30;
 					do {
@@ -303,8 +274,9 @@ public abstract class RegularLevel extends Level {
 							|| (!openSpace[mob.pos] && mob.properties().contains(Char.Property.LARGE))));
 
 					if (tries >= 0) {
+						mobsToSpawn--;
 						mobs.add(mob);
-						spawning.remove(mob);
+						mob = null;
 					}
 				}
 			}
@@ -430,7 +402,7 @@ public abstract class RegularLevel extends Level {
 			}
 
 			if ((toDrop instanceof Artifact && Random.Int(2) == 0) ||
-					(toDrop.isUpgradable() && Random.Int(4 - toDrop.level()) == 0)){
+					(toDrop.isUpgradable() && Random.Long(4 - toDrop.level()) == 0)){
 
 				float mimicChance = 1/10f * MimicTooth.mimicChanceMultiplier();
 				if (Dungeon.depth > 1 && Random.Float() < mimicChance && findMob(cell) == null){
@@ -531,7 +503,7 @@ public abstract class RegularLevel extends Level {
 		Random.popGenerator();
 
 		//cached rations try to drop in a special room on floors 2/4/7, to a max of 2/3
-		//we increment dropped by 2 for compatibility with old saves, when the talent dropped 4/6 items
+		//we incremented dropped by 2 for compatibility with pre-v2.4 saves (when the talent dropped 4/6 items)
 		Random.pushGenerator( Random.Long() );
 			if (Dungeon.hero.hasTalent(Talent.CACHED_RATIONS)){
 				Talent.CachedRationsDropped dropped = Buff.affect(Dungeon.hero, Talent.CachedRationsDropped.class);
@@ -662,10 +634,8 @@ public abstract class RegularLevel extends Level {
 							candidateCells.add(h.pos);
 						}
 					}
-				}
-
-				if (candidateCells.isEmpty()) {
-					if (Random.Int(5) == 0 && findMob(exit()) == null) {
+				} else {
+					if (Random.Int(5) == 0 && findMob(exit()) == null){
 						candidateCells.add(exit());
 					} else {
 						for (int i = 0; i < length(); i++) {
@@ -678,32 +648,6 @@ public abstract class RegularLevel extends Level {
 
 				int pos = Random.element(candidateCells);
 				mobs.add(Mimic.spawnAt(pos, EbonyMimic.class, false));
-			}
-		Random.popGenerator();
-
-		//extra spyglass loot
-		Random.pushGenerator(Random.Long());
-			int items = (int)(Random.Float() + CrackedSpyglass.extraLootChance());
-			for (int i = 0; i < items; i++){
-				int cell = randomDropCell();
-				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-					map[cell] = Terrain.GRASS;
-					losBlocking[cell] = false;
-				}
-				drop( Generator.randomUsingDefaults(), cell).hidden = true;
-			}
-		Random.popGenerator();
-
-		//extra exotic crystals loot
-		Random.pushGenerator(Random.Long());
-			if (Random.Float() < ExoticCrystals.extraConsumableChance()){
-				Item item = Generator.random(Random.oneOf(Generator.Category.POTION, Generator.Category.SCROLL));
-				int cell = randomDropCell();
-				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-					map[cell] = Terrain.GRASS;
-					losBlocking[cell] = false;
-				}
-				drop( item, cell );
 			}
 		Random.popGenerator();
 
@@ -724,16 +668,11 @@ public abstract class RegularLevel extends Level {
 	
 	protected Room randomRoom( Class<?extends Room> type ) {
 		Random.shuffle( rooms );
-		return room( type );
-	}
-
-	public Room room (Class<?extends Room> type){
 		for (Room r : rooms) {
 			if (type.isInstance(r)) {
 				return r;
 			}
 		}
-
 		return null;
 	}
 	
@@ -750,7 +689,7 @@ public abstract class RegularLevel extends Level {
 	protected int randomDropCell(){
 		return randomDropCell(StandardRoom.class);
 	}
-	
+
 	protected int randomDropCell( Class<?extends Room> roomType ) {
 		int tries = 100;
 		while (tries-- > 0) {
@@ -808,98 +747,57 @@ public abstract class RegularLevel extends Level {
 	}
 
 	@Override
-	public float levelExplorePercent( int depth ) {
-		//A room is considered not explored if:
-		HashSet<Room> missedRooms = new HashSet<>();
+	public boolean isLevelExplored( int depth ) {
+		//A level is considered fully explored if:
 
-		//There are levelgen heaps which are undiscovered, in an openable container, or which contain keys
+		//There are no levelgen heaps which are undiscovered, in an openable container, or which contain keys
 		for (Heap h : heaps.valueList()){
 			if (h.autoExplored) continue;
 
-			//we ignore crystal chests too as not all are openable
-			if (!h.seen || (h.type != Heap.Type.HEAP && h.type != Heap.Type.FOR_SALE && h.type != Heap.Type.CRYSTAL_CHEST)){
-				missedRooms.add(room(h.pos));
-			} else {
-				for (Item i : h.items){
-					if (i instanceof Key){
-						missedRooms.add(room(h.pos));
-						break;
-					}
+			if (!h.seen || (h.type != Heap.Type.HEAP && !h.type.forSale() && h.type != Heap.Type.CRYSTAL_CHEST)){
+				return false;
+			}
+			for (Item i : h.items){
+				if (i instanceof Key){
+					return false;
 				}
 			}
 		}
 
-		//There is magical fire (blocks items) or sacrificial fire (contains items) in it
+		//There is no magical fire or sacrificial fire
 		for (Blob b : blobs.values()){
-			if (b.volume > 0) {
-				if (b instanceof MagicalFireRoom.EternalFire) {
-					missedRooms.add(room(MagicalFireRoom.class));
-				} else if (b instanceof SacrificialFire) {
-					missedRooms.add(room(SacrificeRoom.class));
-				}
+			if (b.volume > 0 && (b instanceof MagicalFireRoom.EternalFire || b instanceof SacrificialFire)){
+				return false;
 			}
 		}
 
-		//There are undefeated statues or mimics in it
+		//There are no statues or mimics (unless they were made allies)
 		for (Mob m : mobs.toArray(new Mob[0])){
 			if (m.alignment != Char.Alignment.ALLY){
 				if (m instanceof Statue && ((Statue) m).levelGenStatue){
-					missedRooms.add(room(StatueRoom.class)); //use room the statue came from
+					return false;
 				} else if (m instanceof Mimic){
-					missedRooms.add(room(m.pos));
+					return false;
 				}
 			}
 		}
 
-		//it contains a barricade, locked door (player locked doors are fine though), or hidden door
+		//There are no barricades, locked doors, or hidden doors
 		for (int i = 0; i < length; i++){
 			if (map[i] == Terrain.BARRICADE || map[i] == Terrain.LOCKED_DOOR || map[i] == Terrain.SECRET_DOOR){
-				//we use adjacent cells to find the room this is connected to
-				// we ignore connection rooms and prefer rooms already missed
-				// note that if the tile borders two non-connection rooms, it only counts one
-				Room candidate = null;
-				for (int j : PathFinder.NEIGHBOURS4){
-					if (room(i+j) != null){
-						if (candidate == null || !missedRooms.contains(candidate)){
-							candidate = room(i+j);
-						}
-					}
-				}
-				if (candidate != null) {
-					missedRooms.add(candidate);
-				}
-
+				return false;
 			}
 		}
 
-		//There are unused crystal keys for this room (only one crystal key room can be on each floor)
-		// we ignore regular and golden keys as earlier checks would have already caught them
+		//There are no unused keys for this depth in the journal
 		for (Notes.KeyRecord rec : Notes.getRecords(Notes.KeyRecord.class)){
-			if (rec.depth() == depth && rec.type() == CrystalKey.class){
-				for (Room r : rooms()){
-					if (SpecialRoom.CRYSTAL_KEY_SPECIALS.contains(r.getClass())){
-						missedRooms.add(r);
-					}
-				}
+			if (rec.depth() == depth){
+				return false;
 			}
 		}
 
 		//Note that it is NOT required for the player to see every tile or discover every trap.
-
-		//score is reduced by 50%/30%/20% for each room missed
-		// at 3 rooms missed this gives a score of 0 for the floor.
-		//Yes this is a bit harsh, but it's to preserve balance from older versions
-		// where a single missed room gave a score of 0.
-		switch (missedRooms.size()){
-			case 0:
-				return 1f;
-			case 1:
-				return 0.5f;
-			case 2:
-				return 0.2f;
-			default:
-				return 0f;
-		}
+		return true;
 	}
 
 	@Override

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,7 +27,6 @@ package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -90,7 +92,7 @@ public class StoneOfIntuition extends InventoryStone {
 	public static class IntuitionUseTracker extends Buff {{ revivePersists = true; }};
 	
 	private static Class curGuess = null;
-
+	
 	public class WndGuess extends Window {
 		
 		private static final int WIDTH = 120;
@@ -99,14 +101,14 @@ public class StoneOfIntuition extends InventoryStone {
 		public WndGuess(final Item item){
 			
 			IconTitle titlebar = new IconTitle();
-			titlebar.icon( new ItemSprite(item) );
-			titlebar.label( Messages.titleCase(item.name()) );
+			titlebar.icon( new ItemSprite(ItemSpriteSheet.STONE_INTUITION, null) );
+			titlebar.label( Messages.titleCase(Messages.get(StoneOfIntuition.class, "name")) );
 			titlebar.setRect( 0, 0, WIDTH, 0 );
 			add( titlebar );
 			
 			RenderedTextBlock text = PixelScene.renderTextBlock(6);
 			text.text( Messages.get(this, "text") );
-			text.setPos(0, titlebar.bottom()+2);
+			text.setPos(0, titlebar.bottom());
 			text.maxWidth( WIDTH );
 			add(text);
 			
@@ -115,10 +117,10 @@ public class StoneOfIntuition extends InventoryStone {
 				protected void onClick() {
 					super.onClick();
 					useAnimation();
+					Catalog.countUse(StoneOfIntuition.class);
 					if (item.getClass() == curGuess){
 						if (item instanceof Ring){
 							((Ring) item).setKnown();
-							Item.updateQuickslot();
 						} else {
 							item.identify();
 						}
@@ -127,15 +129,11 @@ public class StoneOfIntuition extends InventoryStone {
 					} else {
 						GLog.w( Messages.get(WndGuess.class, "incorrect") );
 					}
-					if (!anonymous) {
-						Catalog.countUse(StoneOfIntuition.class);
-						if (curUser.buff(IntuitionUseTracker.class) == null) {
-							Buff.affect(curUser, IntuitionUseTracker.class);
-						} else {
-							curItem.detach(curUser.belongings.backpack);
-							curUser.buff(IntuitionUseTracker.class).detach();
-						}
-						Talent.onRunestoneUsed(curUser, curUser.pos, StoneOfIntuition.class);
+					if (curUser.buff(IntuitionUseTracker.class) == null){
+						Buff.affect(curUser, IntuitionUseTracker.class);
+					} else {
+						curItem.detach( curUser.belongings.backpack );
+						curUser.buff(IntuitionUseTracker.class).detach();
 					}
 					curGuess = null;
 					hide();

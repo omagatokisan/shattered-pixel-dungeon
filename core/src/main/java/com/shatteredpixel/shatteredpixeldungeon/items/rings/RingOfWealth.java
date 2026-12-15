@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2019 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,28 +26,26 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Perks;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
-import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.UnstableBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDivineInspiration;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfOverload;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMidas;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.UnstableSpell;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfEnchantment;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.AlchemyBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ExoticCrystals;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.Visual;
 import com.watabou.utils.Bundle;
@@ -57,125 +58,45 @@ public class RingOfWealth extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_WEALTH;
-		buffClass = Wealth.class;
 	}
 
-	//20% more common regular loot from enemies per level
-	private static final float LOOT_FACTOR = 1.2f;
-
-	public static float dropChanceMultiplier( int bonus ){
-		return (float)Math.pow(LOOT_FACTOR, bonus);
-	}
-
-	public static float dropChanceMultiplier( Char target ){
-		return dropChanceMultiplier(getBuffedBonus(target, Wealth.class));
-	}
-
-	@Override
-	protected RingBuff buff( ) {
-		return new Wealth();
-	}
-
-	public class Wealth extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (dropChanceMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (dropChanceMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(dropChanceMultiplier(1)-1f)));
-		}
-	}
-
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (dropChanceMultiplier(level+1)-1f)) + "%";
-	}
-
-	//*** Various logic for custom Ring of Wealth drops ***
-
-	private float triesToDrop = Float.MIN_VALUE;
-	private int dropsToRare = Integer.MIN_VALUE;
-
-	private static final String TRIES_TO_DROP = "tries_to_drop";
-	private static final String DROPS_TO_RARE = "drops_to_rare";
-
-	@Override
-	public void storeInBundle(Bundle bundle) {
-		super.storeInBundle(bundle);
-		bundle.put(TRIES_TO_DROP, triesToDrop);
-		bundle.put(DROPS_TO_RARE, dropsToRare);
-	}
-
-	@Override
-	public void restoreFromBundle(Bundle bundle) {
-		super.restoreFromBundle(bundle);
-		triesToDrop = bundle.getFloat(TRIES_TO_DROP);
-		dropsToRare = bundle.getInt(DROPS_TO_RARE);
-	}
-
-
+    public static float triesToDrop = Float.MIN_VALUE;
+    public static int dropsToRare = Integer.MIN_VALUE;
+    public static long level = 0;
 	
-	public static ArrayList<Item> tryForBonusDrop(Char target, int tries ){
-		int bonus = getBuffedBonus(target, Wealth.class);
+	public static ArrayList<Item> tryForBonusDrop(int tries){
 
-		if (bonus <= 0) return null;
-
-		CounterBuff triesToDrop = target.buff(TriesToDropTracker.class);
-		if (triesToDrop == null){
-			triesToDrop = Buff.affect(target, TriesToDropTracker.class);
-			triesToDrop.countUp( Random.NormalIntRange(0, 20) );
-		}
-
-		CounterBuff dropsToEquip = target.buff(DropsToEquipTracker.class);
-		if (dropsToEquip == null){
-			dropsToEquip = Buff.affect(target, DropsToEquipTracker.class);
-			dropsToEquip.countUp( Random.NormalIntRange(5, 10) );
+		//reset (if needed), decrement, and store counts
+		if (triesToDrop == Float.MIN_VALUE) {
+			triesToDrop = Dungeon.NormalIntRange(4, 12);
+			dropsToRare = Dungeon.NormalIntRange(4, 8);
 		}
 
 		//now handle reward logic
 		ArrayList<Item> drops = new ArrayList<>();
 
-		triesToDrop.countDown(tries);
-		while ( triesToDrop.count() <= 0 ){
-			if (dropsToEquip.count() <= 0){
+		triesToDrop -= tries;
+		while ( triesToDrop <= 0 ){
+			if (dropsToRare <= 0){
 				int equipBonus = 0;
-
-				//A second ring of wealth can be at most +1 when calculating wealth bonus for equips
-				//This is to prevent using an upgraded wealth to farm another upgraded wealth and
-				//using the two to get substantially more upgrade value than intended
-				for (Wealth w : target.buffs(Wealth.class)){
-					if (w.buffedLvl() > equipBonus){
-						equipBonus = w.buffedLvl() + Math.min(equipBonus, 2);
-					} else {
-						equipBonus += Math.min(w.buffedLvl(), 2);
-					}
-				}
 
 				Item i;
 				do {
-					i = genEquipmentDrop(equipBonus - 1);
+					i = genEquipmentDrop(level - 1);
 				} while (Challenges.isItemBlocked(i));
 				drops.add(i);
-				dropsToEquip.countUp(Random.NormalIntRange(5, 10));
+				dropsToRare = Random.NormalIntRange(3, 8);
 			} else {
 				Item i;
 				do {
-					i = genConsumableDrop(bonus - 1);
+					i = genConsumableDrop(level - 1);
 				} while (Challenges.isItemBlocked(i));
+				i.quantity(i.quantity()*2);
+				if (Dungeon.hero.perks.contains(Perks.Perk.FISHING_PRO) && Random.Int(4) == 0) i.quantity(i.quantity()*2);
 				drops.add(i);
-				dropsToEquip.countDown(1);
+				dropsToRare--;
 			}
-			triesToDrop.countUp( Random.NormalIntRange(0, 20) );
+			triesToDrop += Random.NormalIntRange(0, 15);
 		}
 		
 		return drops;
@@ -184,10 +105,9 @@ public class RingOfWealth extends Ring {
 	//used for visuals
 	// 1/2/3 used for low/mid/high tier consumables
 	// 3 used for +0-1 equips, 4 used for +2 or higher equips
-	private static int latestDropTier = 0;
+    public static int latestDropTier = 0;
 
 	public static void showFlareForBonusDrop( Visual vis ){
-		if (vis == null || vis.parent == null) return;
 		switch (latestDropTier){
 			default:
 				break; //do nothing
@@ -207,14 +127,14 @@ public class RingOfWealth extends Ring {
 		latestDropTier = 0;
 	}
 	
-	public static Item genConsumableDrop(int level) {
-		float roll = Random.Float();
+	public static Item genConsumableDrop(long level) {
+		float roll = Dungeon.Float();
 		//60% chance - 4% per level. Starting from +15: 0%
 		if (roll < (0.6f - 0.04f * level)) {
 			latestDropTier = 1;
 			return genLowValueConsumable();
 		//30% chance + 2% per level. Starting from +15: 60%-2%*(lvl-15)
-		} else if (roll < (0.9f - 0.02f * level)) {
+		} else if (roll < 0.9f) {
 			latestDropTier = 2;
 			return genMidValueConsumable();
 		//10% chance + 2% per level. Starting from +15: 40%+2%*(lvl-15)
@@ -230,16 +150,16 @@ public class RingOfWealth extends Ring {
 				Item i = new Gold().random();
 				return i.quantity(i.quantity()/2);
 			case 1:
-				return Generator.randomUsingDefaults(Generator.Category.STONE);
+				return Generator.random(Generator.Category.STONE);
 			case 2:
-				return Generator.randomUsingDefaults(Generator.Category.POTION);
+				return Generator.random(Generator.Category.POTION);
 			case 3:
-				return Generator.randomUsingDefaults(Generator.Category.SCROLL);
+				return Generator.random(Generator.Category.SCROLL);
 		}
 	}
 
 	private static Item genMidValueConsumable(){
-		switch (Random.Int(6)){
+		switch (Random.Int(7)){
 			case 0: default:
 				Item i = genLowValueConsumable();
 				return i.quantity(i.quantity()*2);
@@ -258,16 +178,16 @@ public class RingOfWealth extends Ring {
 					return Reflection.newInstance(i.getClass());
 				}
 			case 3:
-				return Random.Int(2) == 0 ? new UnstableBrew() : new UnstableSpell();
+				return Dungeon.Int(2) == 0 ? new UnstableBrew() : new UnstableSpell();
 			case 4:
 				return new Bomb();
-			case 5:
-				return new Honeypot();
+            case 5:
+                return new Food();
 		}
 	}
 
 	private static Item genHighValueConsumable(){
-		switch (Random.Int(4)){
+		switch (Random.Int(5)){
 			case 0: default:
 				Item i = genMidValueConsumable();
 				if (i instanceof Bomb){
@@ -278,26 +198,27 @@ public class RingOfWealth extends Ring {
 			case 1:
 				return new StoneOfEnchantment();
 			case 2:
-				return Random.Float() < ExoticCrystals.consumableExoticChance() ? new PotionOfDivineInspiration() : new PotionOfExperience();
+				return Random.Float() < ExoticCrystals.consumableExoticChance() ? new PotionOfOverload() : new PotionOfExperience();
 			case 3:
-				return Random.Float() < ExoticCrystals.consumableExoticChance() ? new ScrollOfMetamorphosis() : new ScrollOfTransmutation();
+				return Random.Float() < ExoticCrystals.consumableExoticChance() ? new ScrollOfMidas() : new ScrollOfTransmutation();
+            case 4:
+                return new AlchemyBag();
 		}
 	}
 
-	private static Item genEquipmentDrop( int level ){
+	private static Item genEquipmentDrop(long level ){
 		Item result;
-		//each upgrade increases depth used for calculating drops by 1
-		int floorset = (Dungeon.depth + level)/5;
+		int floorset = (Dungeon.depth)/5;
 		switch (Random.Int(5)){
 			default: case 0: case 1:
-				Weapon w = Generator.randomWeapon(floorset, true);
-				if (!w.hasGoodEnchant() && Random.Int(10) < level)      w.enchant();
+				MeleeWeapon w = Generator.randomWeapon(floorset, true);
+				if (!w.hasGoodEnchant() && Dungeon.Int(10) < level)      w.enchant();
 				else if (w.hasCurseEnchant())                           w.enchant(null);
 				result = w;
 				break;
 			case 2:
 				Armor a = Generator.randomArmor(floorset);
-				if (!a.hasGoodGlyph() && Random.Int(10) < level)        a.inscribe();
+				if (!a.hasGoodGlyph() && Dungeon.Int(10) < level)        a.inscribe();
 				else if (a.hasCurseGlyph())                             a.inscribe(null);
 				result = a;
 				break;
@@ -308,11 +229,10 @@ public class RingOfWealth extends Ring {
 				result = Generator.random(Generator.Category.ARTIFACT);
 				break;
 		}
-		//minimum level is 1/2/3/4/5/6 when ring level is 1/3/5/7/9/11
+		//minimum level of sqrt(ringLvl)
 		if (result.isUpgradable()){
-			int minLevel = (level+1)/2;
-			if (result.level() < minLevel){
-				result.level(minLevel);
+			if (result.level() < Math.floor(level / Math.pow(6, (Dungeon.cycle+1)))){
+				result.level((long)Math.floor(level / Math.pow(6, (Dungeon.cycle+1))));
 			}
 		}
 		result.cursed = false;
@@ -325,15 +245,21 @@ public class RingOfWealth extends Ring {
 		return result;
 	}
 
-	public static class TriesToDropTracker extends CounterBuff {
-		{
-			revivePersists = true;
-		}
-	}
+    public static final String TRIES_TO_DROP = "tries_to_drop";
+    public static final String DROPS_TO_RARE = "drops_to_rare";
+    public static final String LEVEL = "level";
 
-	public static class DropsToEquipTracker extends CounterBuff {
-		{
-			revivePersists = true;
-		}
-	}
+
+    public static void store(Bundle bundle) {
+        bundle.put(TRIES_TO_DROP, triesToDrop);
+        bundle.put(DROPS_TO_RARE, dropsToRare);
+        bundle.put(LEVEL, level);
+    }
+
+    public static void restore(Bundle bundle) {
+        triesToDrop = bundle.getFloat(TRIES_TO_DROP);
+        dropsToRare = bundle.getInt(DROPS_TO_RARE);
+        level = bundle.getInt(LEVEL);
+    }
+
 }

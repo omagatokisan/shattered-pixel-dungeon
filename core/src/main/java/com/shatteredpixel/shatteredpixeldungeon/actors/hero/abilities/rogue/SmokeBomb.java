@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -42,7 +41,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -55,19 +53,20 @@ import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.BArray;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
+
+import static com.watabou.utils.Reflection.newInstance;
 
 public class SmokeBomb extends ArmorAbility {
-
-	{
-		baseChargeUse = 50;
-	}
 
 	@Override
 	public String targetingPrompt() {
 		return Messages.get(this, "prompt");
 	}
 
+	public static boolean isShadowStep(Hero hero) {
+		return hero != null
+				&& hero.hasTalent(Talent.SHADOW_STEP) && hero.invisible > 0;
+	}
 	@Override
 	public boolean useTargeting() {
 		return false;
@@ -75,81 +74,95 @@ public class SmokeBomb extends ArmorAbility {
 
 	@Override
 	public float chargeUse(Hero hero) {
-		if (!hero.hasTalent(Talent.SHADOW_STEP) || hero.invisible <= 0){
-			return super.chargeUse(hero);
-		} else {
-			//reduced charge use by 16%/30%/41%/50%
-			return (float)(super.chargeUse(hero) * Math.pow(0.84, hero.pointsInTalent(Talent.SHADOW_STEP)));
+		float chargeUse = super.chargeUse(hero);
+		if(isShadowStep(hero)) {
+			//reduced charge use by 24%/42%/56%/67%
+			chargeUse *= Math.pow(0.76, hero.pointsInTalent(Talent.SHADOW_STEP));
 		}
+		return chargeUse;
 	}
 
-	@Override
-	protected void activate(ClassArmor armor, Hero hero, Integer target) {
-		if (target != null) {
+	public static boolean isValidTarget(Hero hero, int target, int limit) {
+		Char ch = Actor.findChar( target );
+		if(ch == hero) {
+			GLog.w( Messages.get(ArmorAbility.class, "self_target") );
+			return false;
+		}
 
-			if (target != hero.pos && hero.rooted){
+		if (target != hero.pos && hero.rooted){
 				PixelScene.shake( 1, 1f );
-				return;
+				return false;
 			}
 
-			PathFinder.buildDistanceMap(hero.pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null), 6);
+			PathFinder.buildDistanceMap(hero.pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null), limit);
 
 			if ( PathFinder.distance[target] == Integer.MAX_VALUE ||
 					!Dungeon.level.heroFOV[target] ||
 					(target != hero.pos && Actor.findChar( target ) != null)) {
 
-				GLog.w( Messages.get(this, "fov") );
-				return;
+			GLog.w( Messages.get(SmokeBomb.class, "fov") );
+			return false;
+		}
+		return true;
+	}
+
+	public static void blindAdjacentMobs(Hero hero) {
+		for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+			if (Dungeon.level.adjacent(mob.pos, hero.pos) && mob.alignment != Char.Alignment.ALLY) {
+				Buff.prolong(mob, Blindness.class, Blindness.DURATION / 2f);
+				if (mob.state == mob.HUNTING) mob.state = mob.WANDERING;
+				mob.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 4);
+			}
+		}
+	}
+	public static void throwSmokeBomb(Hero hero, int target) {
+		CellEmitter.get( hero.pos ).burst( Speck.factory( Speck.WOOL ), 10 );
+		ScrollOfTeleportation.appear( hero, target );
+		Sample.INSTANCE.play( Assets.Sounds.PUFF );
+		Dungeon.level.occupyCell( hero );
+		Dungeon.observe();
+		GameScene.updateFog();
+	}
+
+	public static <T extends Mob> void doBodyReplacement(Hero hero, Talent talent, Class<T> ninjaLogClass) {
+		if(!hero.hasTalent(talent)) return;
+		for (Char ch : Actor.chars()){
+			if (ninjaLogClass.isInstance(ch)){
+				ch.die(null);
+			}
+		}
+
+		T n = newInstance(ninjaLogClass);
+		n.pos = hero.pos;
+		GameScene.add(n);
+	Dungeon.level.occupyCell(n);}
+
+	@Override
+	public void activate(ClassArmor armor, Hero hero, Integer target) {
+		if (target != null) {
+			if(!isValidTarget(hero, target, 8)) return;
+
+			if (!isShadowStep(hero)) {
+				blindAdjacentMobs(hero);
+				doBodyReplacement(hero, Talent.BODY_REPLACEMENT, NinjaLog.class);
+				applyHastyRetreat(hero);
 			}
 
-			armor.charge -= chargeUse(hero);
-			Item.updateQuickslot();
-
-			boolean shadowStepping = hero.invisible > 0 && hero.hasTalent(Talent.SHADOW_STEP);
-
-			if (!shadowStepping) {
-				for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-					if (Dungeon.level.adjacent(mob.pos, hero.pos) && mob.alignment != Char.Alignment.ALLY) {
-						Buff.prolong(mob, Blindness.class, Blindness.DURATION / 2f);
-						if (mob.state == mob.HUNTING) mob.state = mob.WANDERING;
-						mob.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 4);
-					}
-				}
-
-				if (hero.hasTalent(Talent.BODY_REPLACEMENT)) {
-					for (Char ch : Actor.chars()){
-						if (ch instanceof NinjaLog){
-							ch.die(null);
-						}
-					}
-
-					NinjaLog n = new NinjaLog();
-					n.pos = hero.pos;
-					GameScene.add(n);
-					Dungeon.level.occupyCell(n);
-				}
-
-				if (hero.hasTalent(Talent.HASTY_RETREAT)){
-					//effectively 1/2/3/4 turns
-					float duration = 0.67f + hero.pointsInTalent(Talent.HASTY_RETREAT);
-					Buff.affect(hero, Haste.class, duration);
-					Buff.affect(hero, Invisibility.class, duration);
-				}
-			}
-
-			CellEmitter.get( hero.pos ).burst( Speck.factory( Speck.WOOL ), 10 );
-			ScrollOfTeleportation.appear( hero, target );
-			Sample.INSTANCE.play( Assets.Sounds.PUFF );
-			Dungeon.level.occupyCell( hero );
-			Dungeon.observe();
-			GameScene.updateFog();
-
-			if (!shadowStepping) {
+			throwSmokeBomb(hero, target);
+			if (!isShadowStep(hero)) {
 				hero.spendAndNext(Actor.TICK);
 			} else {
 				hero.next();
 			}
+			armor.useCharge(hero,this);
 		}
+	}
+
+	public static void applyHastyRetreat(Hero hero) {
+		float duration = 2;
+		duration += 0.67f;
+		Buff.affect(hero, Haste.class, duration);
+		Buff.affect(hero, Invisibility.class, duration);
 	}
 
 	@Override
@@ -172,17 +185,21 @@ public class SmokeBomb extends ArmorAbility {
 
 			alignment = Alignment.ALLY;
 
-			HT = 20;
+			HT = 80;
 			if (Dungeon.hero != null) HT *= Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT);
 			HP = HT;
 		}
 
-		@Override
-		public int drRoll() {
-			int dr = super.drRoll();
+		protected Talent talent = Talent.BODY_REPLACEMENT;
+		protected int drScaling = 5;
 
-			dr += Random.NormalIntRange(Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT),
+		@Override
+		public long drRoll() {
+			long dr = super.drRoll();
+
+			dr += Dungeon.NormalLongRange(Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT),
 					3*Dungeon.hero.pointsInTalent(Talent.BODY_REPLACEMENT));
+			dr += Dungeon.NormalLongRange(4, 12);
 
 			return dr;
 		}
@@ -193,7 +210,6 @@ public class SmokeBomb extends ArmorAbility {
 			immunities.add( Amok.class );
 			immunities.add( Charm.class );
 			immunities.add( Sleep.class );
-			immunities.add( AllyBuff.class );
 		}
 
 	}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,9 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIcon;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
 import com.watabou.noosa.Image;
 
 public class WndInfoBuff extends Window {
@@ -52,6 +53,21 @@ public class WndInfoBuff extends Window {
 		txtInfo.setPos(titlebar.left(), titlebar.bottom() + 2*GAP);
 		add( txtInfo );
 
-		resize( WIDTH, (int)txtInfo.bottom() + 2 );
+		float bottom = txtInfo.bottom()+2;
+
+		if(buff instanceof ActionIndicator.Action && ((ActionIndicator.Action)buff).isSelectable()) {
+			RedButton button = new RedButton("Set Active") {
+				@Override
+				protected void onClick() {
+					hide();
+					ActionIndicator.setAction((ActionIndicator.Action)buff);
+				}
+			};
+			button.setRect(0,bottom+2,WIDTH,16);
+			bottom = button.bottom()+2;
+			add(button);
+		}
+
+		resize( WIDTH, (int)bottom );
 	}
 }

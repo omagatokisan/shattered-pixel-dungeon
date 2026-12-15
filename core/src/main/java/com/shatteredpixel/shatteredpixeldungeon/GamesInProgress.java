@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -42,7 +45,6 @@ public class GamesInProgress {
 	public static int curSlot;
 	
 	public static HeroClass selectedClass;
-	public static boolean randomizedClass = false;
 	
 	private static final String GAME_FOLDER = "game%d";
 	private static final String GAME_FILE	= "game.dat";
@@ -83,15 +85,7 @@ public class GamesInProgress {
 			Info curr = check(i);
 			if (curr != null) result.add(curr);
 		}
-		switch (SPDSettings.gamesInProgressSort()){
-			case "level": default:
-				Collections.sort(result, levelComparator);
-				break;
-			case "last_played":
-				Collections.sort(result, lastPlayedComparator);
-				break;
-		}
-
+		Collections.sort(result, scoreComparator);
 		return result;
 	}
 	
@@ -113,7 +107,7 @@ public class GamesInProgress {
 				
 				Bundle bundle = FileUtils.bundleFromFile(gameFile(slot));
 
-				if (bundle.getInt( "version" ) < ShatteredPixelDungeon.v3_1_1) {
+				if (bundle.getInt( "version" ) < 500) {
 					info = null;
 				} else {
 
@@ -138,11 +132,10 @@ public class GamesInProgress {
 	public static void set(int slot) {
 		Info info = new Info();
 		info.slot = slot;
-
-		info.lastPlayed = Dungeon.lastPlayed;
 		
 		info.depth = Dungeon.depth;
 		info.challenges = Dungeon.challenges;
+		info.cycle = Dungeon.cycle;
 
 		info.seed = Dungeon.seed;
 		info.customSeed = Dungeon.customSeedText;
@@ -176,47 +169,38 @@ public class GamesInProgress {
 	
 	public static class Info {
 		public int slot;
-
+		
 		public int depth;
 		public int version;
 		public int challenges;
+		public int cycle;
 
 		public long seed;
 		public String customSeed;
 		public boolean daily;
 		public boolean dailyReplay;
-		public long lastPlayed;
 
 		public int level;
 		public int str;
 		public int strBonus;
-		public int exp;
-		public int hp;
-		public int ht;
-		public int shld;
+		public long exp;
+		public long hp;
+		public long ht;
+		public long shld;
 		public HeroClass heroClass;
 		public HeroSubClass subClass;
 		public int armorTier;
 		
-		public int goldCollected;
+		public long goldCollected;
 		public int maxDepth;
 	}
 	
-	public static final Comparator<GamesInProgress.Info> levelComparator = new Comparator<GamesInProgress.Info>() {
+	public static final Comparator<GamesInProgress.Info> scoreComparator = new Comparator<GamesInProgress.Info>() {
 		@Override
 		public int compare(GamesInProgress.Info lhs, GamesInProgress.Info rhs ) {
-			if (rhs.level != lhs.level){
-				return (int)Math.signum( rhs.level - lhs.level );
-			} else {
-				return lastPlayedComparator.compare(lhs, rhs);
-			}
-		}
-	};
-
-	public static final Comparator<GamesInProgress.Info> lastPlayedComparator = new Comparator<GamesInProgress.Info>() {
-		@Override
-		public int compare(GamesInProgress.Info lhs, GamesInProgress.Info rhs ) {
-			return (int)Math.signum( rhs.lastPlayed - lhs.lastPlayed );
+			long lScore = (lhs.level * lhs.maxDepth * 100) + lhs.goldCollected;
+			long rScore = (rhs.level * rhs.maxDepth * 100) + rhs.goldCollected;
+			return (int)Math.signum( rScore - lScore );
 		}
 	};
 }

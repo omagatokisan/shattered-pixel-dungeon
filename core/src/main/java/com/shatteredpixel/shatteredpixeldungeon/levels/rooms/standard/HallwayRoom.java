@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,12 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
-import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet;
-import com.watabou.utils.GameMath;
-import com.watabou.utils.Point;
-import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
-import com.watabou.utils.Rect;
+import com.watabou.utils.*;
 
 public class HallwayRoom extends StandardRoom {
 
@@ -104,22 +102,7 @@ public class HallwayRoom extends StandardRoom {
 		}
 
 		Painter.fill( level, c.left, c.top, 3, 3, Terrain.EMPTY_SP );
-		Carpet carpet = new Carpet();
-		carpet.setRect(c.left, c.top, 3, 3);
-		if (isEntrance()){
-			Painter.fill(level, c.left + 1, c.top + 1, 1, 1, Terrain.ENTRANCE_SP);
-			carpet.overrideTile(1, 1, Carpet.CITY_ENTRANCE);
-		} else if (isExit()){
-			Painter.fill(level, c.left + 1, c.top + 1, 1, 1, Terrain.EXIT);
-			carpet.overrideTile(1, 1, Carpet.SKIP);
-		} else if (Random.Int(2) == 0) {
-			Painter.fill(level, c.left + 1, c.top + 1, 1, 1, Terrain.STATUE_SP);
-			carpet.overrideTile(1, 1, Carpet.CITY_STATUE);
-		} else {
-			Painter.fill(level, c.left + 1, c.top + 1, 1, 1, Terrain.REGION_DECO_ALT);
-			carpet.overrideTile(1, 1, Carpet.CITY_PEDESTAL);
-		}
-		level.customTiles.add(carpet);
+		Painter.fill( level, c.left+1, c.top+1, 1, 1,  Terrain.STATUE_SP );
 
 		for (Door door : connected.values()) {
 			door.set( Door.Type.REGULAR );

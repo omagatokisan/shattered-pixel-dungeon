@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -28,7 +31,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -39,7 +41,6 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.BArray;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
 
 abstract public class KindOfWeapon extends EquipableItem {
 
@@ -48,7 +49,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 	
 	@Override
 	public void execute(Hero hero, String action) {
-		if (hero.subClass == HeroSubClass.CHAMPION && action.equals(AC_EQUIP)){
+		if (hero.isSubclass(HeroSubClass.CHAMPION) && action.equals(AC_EQUIP)){
 			usesTargeting = false;
 			String primaryName = Messages.titleCase(hero.belongings.weapon != null ? hero.belongings.weapon.trueName() : Messages.get(KindOfWeapon.class, "empty"));
 			String secondaryName = Messages.titleCase(hero.belongings.secondWep != null ? hero.belongings.secondWep.trueName() : Messages.get(KindOfWeapon.class, "empty"));
@@ -93,7 +94,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 
 	@Override
 	public boolean isEquipped( Hero hero ) {
-		return hero != null && (hero.belongings.weapon() == this || hero.belongings.secondWep() == this);
+		return hero.belongings.weapon() == this || hero.belongings.secondWep() == this;
 	}
 
 	private static boolean isSwiftEquipping = false;
@@ -101,7 +102,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 	protected float timeToEquip( Hero hero ) {
 		return isSwiftEquipping ? 0f : super.timeToEquip(hero);
 	}
-	
+
 	@Override
 	public boolean doEquip( Hero hero ) {
 
@@ -111,15 +112,6 @@ abstract public class KindOfWeapon extends EquipableItem {
 					|| hero.buff(Talent.SwiftEquipCooldown.class).hasSecondUse()){
 				isSwiftEquipping = true;
 			}
-		}
-
-		// 15/25% chance
-		if (hero.heroClass != HeroClass.CLERIC && hero.hasTalent(Talent.HOLY_INTUITION)
-				&& cursed && !cursedKnown
-				&& Random.Int(20) < 1 + 2*hero.pointsInTalent(Talent.HOLY_INTUITION)){
-			cursedKnown = true;
-			GLog.p(Messages.get(this, "curse_detected"));
-			return false;
 		}
 
 		detachAll( hero.belongings.backpack );
@@ -142,8 +134,8 @@ abstract public class KindOfWeapon extends EquipableItem {
 			if (isSwiftEquipping) {
 				GLog.i(Messages.get(this, "swift_equip"));
 				if (hero.buff(Talent.SwiftEquipCooldown.class) == null){
-					Buff.affect(hero, Talent.SwiftEquipCooldown.class, 19f)
-							.secondUse = hero.pointsInTalent(Talent.SWIFT_EQUIP) == 2;
+					Buff.affect(hero, Talent.SwiftEquipCooldown.class, 24f)
+							.secondUse = true;
 				} else if (hero.buff(Talent.SwiftEquipCooldown.class).hasSecondUse()) {
 					hero.buff(Talent.SwiftEquipCooldown.class).secondUse = false;
 				}
@@ -189,8 +181,8 @@ abstract public class KindOfWeapon extends EquipableItem {
 			if (isSwiftEquipping) {
 				GLog.i(Messages.get(this, "swift_equip"));
 				if (hero.buff(Talent.SwiftEquipCooldown.class) == null){
-					Buff.affect(hero, Talent.SwiftEquipCooldown.class, 19f)
-							.secondUse = hero.pointsInTalent(Talent.SWIFT_EQUIP) == 2;
+					Buff.affect(hero, Talent.SwiftEquipCooldown.class, 24f)
+							.secondUse = true;
 				} else if (hero.buff(Talent.SwiftEquipCooldown.class).hasSecondUse()) {
 					hero.buff(Talent.SwiftEquipCooldown.class).secondUse = false;
 				}
@@ -231,22 +223,22 @@ abstract public class KindOfWeapon extends EquipableItem {
 		}
 	}
 
-	public int min(){
+	public long min(){
 		return min(buffedLvl());
 	}
 
-	public int max(){
+	public long max(){
 		return max(buffedLvl());
 	}
 
-	abstract public int min(int lvl);
-	abstract public int max(int lvl);
+	abstract public long min(long lvl);
+	abstract public long max(long lvl);
 
-	public int damageRoll( Char owner ) {
+	public long damageRoll( Char owner ) {
 		if (owner instanceof Hero){
 			return Hero.heroDamageIntRange(min(), max());
 		} else {
-			return Random.NormalIntRange(min(), max());
+			return Dungeon.NormalLongRange(min(), max());
 		}
 	}
 	
@@ -278,11 +270,11 @@ abstract public class KindOfWeapon extends EquipableItem {
 		}
 	}
 
-	public int defenseFactor( Char owner ) {
+	public long defenseFactor( Char owner ) {
 		return 0;
 	}
 	
-	public int proc( Char attacker, Char defender, int damage ) {
+	public long proc( Char attacker, Char defender, long damage ) {
 		return damage;
 	}
 

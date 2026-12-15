@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,9 +26,12 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Corrupting;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.StatueSprite;
@@ -44,7 +50,7 @@ public class ArmoredStatue extends Statue {
 		super();
 
 		//double HP
-		HP = HT = 30 + Dungeon.depth * 10;
+		HP = HT = 30 + Dungeon.escalatingDepth() * 10;
 	}
 
 	@Override
@@ -71,8 +77,8 @@ public class ArmoredStatue extends Statue {
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange( armor.DRMin(), armor.DRMax());
+	public long drRoll() {
+		return (int) (super.drRoll() + Random.NormalLongRange( armor.DRMin(), armor.DRMax()));
 	}
 
 	//used in some glyph calculations
@@ -81,29 +87,55 @@ public class ArmoredStatue extends Statue {
 	}
 
 	@Override
-	public int defenseProc(Char enemy, int damage) {
-		damage = armor.proc(enemy, this, damage);
+	public boolean isImmune(Class effect) {
+		if (effect == Burning.class
+				&& armor != null
+				&& armor.hasGlyph(Brimstone.class, this)){
+			return true;
+		}
+		return super.isImmune(effect);
+	}
+
+	@Override
+	public long defenseProc(Char enemy, long damage) {
+		damage = (int) armor.proc(enemy, this, damage);
 		return super.defenseProc(enemy, damage);
 	}
 
 	@Override
-	public int glyphLevel(Class<? extends Armor.Glyph> cls) {
-		if (armor != null && armor.hasGlyph(cls, this)){
-			return Math.max(super.glyphLevel(cls), armor.buffedLvl());
-		} else {
-			return super.glyphLevel(cls);
+	public void damage(long dmg, Object src) {
+		//TODO improve this when I have proper damage source logic
+		if (armor != null && armor.hasGlyph(AntiMagic.class, this)
+				&& AntiMagic.RESISTS.contains(src.getClass())){
+			dmg -= AntiMagic.drRoll(this, armor.buffedLvl());
+			dmg = Math.max(dmg, 0);
 		}
+
+		super.damage( dmg, src );
+
+		//for the rose status indicator
+		Item.updateQuickslot();
 	}
 
 	@Override
 	public CharSprite sprite() {
 		CharSprite sprite = super.sprite();
 		if (armor != null) {
-			((StatueSprite) sprite).setArmor(armor.tier);
+			((StatueSprite) sprite).setArmor(armor.visibleTier);
 		} else {
 			((StatueSprite) sprite).setArmor(3);
 		}
 		return sprite;
+	}
+
+	@Override
+	public float speed() {
+		return armor.speedFactor(this, super.speed());
+	}
+
+	@Override
+	public float stealth() {
+		return armor.stealthFactor(this, super.stealth());
 	}
 
 	@Override
@@ -113,11 +145,8 @@ public class ArmoredStatue extends Statue {
 
 	@Override
 	public void die( Object cause ) {
-		//silently duplicated in this case, so don't drop original armor
-		if (buff(Corrupting.CorruptingTracker.class) == null) {
-			armor.identify(false);
-			Dungeon.level.drop(armor, pos).sprite.drop();
-		}
+		armor.identify(false);
+		Dungeon.level.drop( armor, pos ).sprite.drop();
 		super.die( cause );
 	}
 

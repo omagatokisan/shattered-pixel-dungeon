@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,11 +30,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BeeSprite;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
+
+import java.util.HashSet;
 
 //FIXME the AI for these things is becoming a complete mess, should refactor
 public class Bee extends Mob {
@@ -85,7 +89,7 @@ public class Bee extends Mob {
 		flying = false;
 		super.die(cause);
 	}
-	
+
 	public void spawn( int level ) {
 		this.level = level;
 		
@@ -115,17 +119,22 @@ public class Bee extends Mob {
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( HT / 10, HT / 4 );
+	public long damageRoll() {
+		return Random.NormalLongRange( HT / 10, HT / 4 );
 	}
 	
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public long attackProc( Char enemy, long damage ) {
 		damage = super.attackProc( enemy, damage );
 		if (enemy instanceof Mob) {
 			((Mob)enemy).aggro( this );
 		}
 		return damage;
+	}
+
+	@Override
+	public float attackDelay() {
+		return super.attackDelay() / (Dungeon.cycle+1);
 	}
 
 	@Override
@@ -152,24 +161,7 @@ public class Bee extends Mob {
 			return (Char) Actor.findById(potHolder);
 			
 		//if the pot is on the ground
-		} else {
-
-			//copypasta from regular mob logic for aggression with added limit for pot distance
-			if ((alignment == Alignment.ENEMY || buff(Amok.class) != null ) && state != PASSIVE && state != SLEEPING) {
-				if (enemy != null
-						&& enemy.buff(StoneOfAggression.Aggression.class) != null
-						&& Dungeon.level.distance(enemy.pos, potPos) <= 3){
-					state = HUNTING;
-					return enemy;
-				}
-				for (Char ch : Actor.chars()) {
-					if (ch != this && fieldOfView[ch.pos] && Dungeon.level.distance(ch.pos, potPos) <= 3
-							&& ch.buff(StoneOfAggression.Aggression.class) != null) {
-						state = HUNTING;
-						return ch;
-					}
-				}
-			}
+		}else {
 			
 			//try to find a new enemy in these circumstances
 			if (enemy == null || !enemy.isAlive() || !Actor.chars().contains(enemy) || state == WANDERING
@@ -177,22 +169,20 @@ public class Bee extends Mob {
 					|| (alignment == Alignment.ALLY && enemy.alignment == Alignment.ALLY)
 					|| (buff( Amok.class ) == null && enemy.isInvulnerable(getClass()))){
 				
-				//target closest potential enemy near the pot
-				Char closest = null;
+				//find all mobs near the pot
+				HashSet<Char> enemies = new HashSet<>();
 				for (Mob mob : Dungeon.level.mobs) {
 					if (!(mob == this)
 							&& Dungeon.level.distance(mob.pos, potPos) <= 3
 							&& mob.alignment != Alignment.NEUTRAL
 							&& !mob.isInvulnerable(getClass())
 							&& !(alignment == Alignment.ALLY && mob.alignment == Alignment.ALLY)) {
-						if (closest == null || Dungeon.level.distance(closest.pos, pos) > Dungeon.level.distance(mob.pos, pos)){
-							closest = mob;
-						}
+						enemies.add(mob);
 					}
 				}
 				
-				if (closest != null){
-					return closest;
+				if (!enemies.isEmpty()){
+					return Random.element(enemies);
 				} else {
 					if (alignment != Alignment.ALLY && Dungeon.level.distance(Dungeon.hero.pos, potPos) <= 3){
 						return Dungeon.hero;

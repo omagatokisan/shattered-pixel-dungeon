@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2019-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,11 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
@@ -35,76 +34,53 @@ import com.watabou.utils.Random;
 
 public class HoldFast extends Buff {
 
-	{
-		type = buffType.POSITIVE;
-	}
+    {
+        type = buffType.POSITIVE;
+    }
 
-	public int pos = -1;
+    public int pos = -1;
 
-	@Override
-	public boolean act() {
-		if (pos != target.pos) {
-			detach();
-		} else {
-			spend(TICK);
-		}
-		return true;
-	}
+    @Override
+    public boolean act() {
+        if (pos  != target.pos) {
+            detach();
+        } else {
+            spend(TICK);
+        }
+        return true;
+    }
 
-	public int armorBonus(){
+    public long armorBonus(){
 		if (pos == target.pos && target instanceof Hero){
-			int max = 0;
-			if (((Hero) target).heroClass == HeroClass.WARRIOR){
-				max = 6;
-			} else {
-				Armor armor = ((Hero) target).belongings.armor();
-				if (armor != null) {
-					max = armor.tier + armor.buffedLvl();
-				}
-			}
-			int block = Random.NormalIntRange(((Hero) target).pointsInTalent(Talent.HOLD_FAST), 2*((Hero) target).pointsInTalent(Talent.HOLD_FAST));
-			return Math.min(block, max);
+			return Random.NormalIntRange(minArmor(), armor());
 		} else {
 			detach();
 			return 0;
 		}
 	}
 
-	public static float buffDecayFactor(Char target){
-		HoldFast buff = target.buff(HoldFast.class);
-		if (buff != null && target.pos == buff.pos && target instanceof Hero){
-			switch (((Hero) target).pointsInTalent(Talent.HOLD_FAST)){
-				case 1:
-					return 0.5f;
-				case 2:
-					return 0.25f;
-				case 3:
-					return 0;
-			}
+    @Override
+    public int icon() {
+        return BuffIndicator.ARMOR;
+    }
 
-		} else if (buff != null) {
-			buff.detach();
-		}
-		return 1;
-	}
+    @Override
+    public void tintIcon(Image icon) {
+        icon.hardlight(1.9f, 2.4f, 3.25f);
+    }
 
-	@Override
-	public int icon() {
-		return BuffIndicator.ARMOR;
-	}
+    public static int armor() {
+        return Dungeon.hero.lvl/2;
+    }
 
-	@Override
-	public void tintIcon(Image icon) {
-		icon.hardlight(1.9f, 2.4f, 3.25f);
-	}
+    public static int minArmor(){
+        return Dungeon.hero.lvl/4;
+    }
 
-	@Override
-	public String desc() {
-		return Messages.get(this, "desc",
-				Dungeon.hero.pointsInTalent(Talent.HOLD_FAST),
-				2*Dungeon.hero.pointsInTalent(Talent.HOLD_FAST),
-				25 + 25*Dungeon.hero.pointsInTalent(Talent.HOLD_FAST));
-	}
+    @Override
+    public String desc() {
+        return Messages.get(this, "desc", Dungeon.hero.heroClass.title(), minArmor(), armor());
+    }
 
 	private static final String POS = "pos";
 

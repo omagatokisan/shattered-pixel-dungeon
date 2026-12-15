@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.CheeseChunk;
 import com.shatteredpixel.shatteredpixeldungeon.items.remains.RemainsItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.watabou.utils.Bundle;
@@ -92,8 +96,8 @@ public class Bones {
 			return null;
 		}
 
-		if (Random.Int(3) != 0) {
-			switch (Random.Int(7)) {
+		if (Dungeon.Int(3) != 0) {
+			switch (Dungeon.Int(7)) {
 				case 0:
 					item = hero.belongings.weapon;
 					//if the hero has two weapons (champion), pick the stronger one
@@ -135,10 +139,10 @@ public class Bones {
 			}
 
 			//if there are few items, there is an increasingly high chance of leaving nothing
-			if (Random.Int(3) < items.size()) {
+			if (Dungeon.Int(3) < items.size()) {
 				item = Random.element(items);
 				if (item.stackable){
-					item.quantity(Random.NormalIntRange(1, (item.quantity() + 1) / 2));
+					item.quantity(Dungeon.NormalLongRange(1, (item.quantity() + 1) / 2));
 					if (item.quantity() > 3){
 						item.quantity(3);
 					}
@@ -240,7 +244,10 @@ public class Bones {
 				ArrayList<Item> result = new ArrayList<>();
 
 				if (heroClass != null) {
-					result.add(RemainsItem.get(heroClass));
+					if (heroClass == HeroClass.RAT_KING)
+						result.add(new CheeseChunk());
+					else
+						result.add(RemainsItem.get(heroClass));
 					if (Dungeon.bossLevel()){
 						Statistics.qualifiedForBossRemainsBadge = true;
 					}

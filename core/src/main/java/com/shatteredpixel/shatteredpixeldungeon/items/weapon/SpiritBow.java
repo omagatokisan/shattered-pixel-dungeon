@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,16 +35,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.NaturesPower;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Icecap;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine;
+import com.shatteredpixel.shatteredpixeldungeon.plants.*;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -71,7 +68,7 @@ public class SpiritBow extends Weapon {
 	
 	public boolean sniperSpecial = false;
 	public float sniperSpecialBonusDamage = 0f;
-	
+
 	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
@@ -99,7 +96,7 @@ public class SpiritBow extends Weapon {
 	};
 
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public long proc(Char attacker, Char defender, long damage) {
 
 		if (attacker.buff(NaturesPower.naturesPowerTracker.class) != null && !sniperSpecial){
 
@@ -181,23 +178,23 @@ public class SpiritBow extends Weapon {
 	}
 	
 	@Override
-	public int STRReq(int lvl) {
+	public int STRReq(long lvl) {
 		return STRReq(1, lvl); //tier 1
 	}
 	
 	@Override
-	public int min(int lvl) {
-		int dmg = 1 + Dungeon.hero.lvl/5
-				+ RingOfSharpshooting.levelDamageBonus(Dungeon.hero)
-				+ (curseInfusionBonus ? 1 + Dungeon.hero.lvl/30 : 0);
+	public long min(long lvl) {
+		long dmg = 2 + Dungeon.hero.lvl/4
+				+ 2*RingOfSharpshooting.levelDamageBonus(Dungeon.hero)
+				+ (curseInfusionBonus ? 1 + Dungeon.hero.lvl/25 : 0);
 		return Math.max(0, dmg);
 	}
 	
 	@Override
-	public int max(int lvl) {
-		int dmg = 6 + (int)(Dungeon.hero.lvl/2.5f)
-				+ 2*RingOfSharpshooting.levelDamageBonus(Dungeon.hero)
-				+ (curseInfusionBonus ? 2 + Dungeon.hero.lvl/15 : 0);
+	public long max(long lvl) {
+		long dmg = 8 + (int)(Dungeon.hero.lvl/2f)
+				+ 3*RingOfSharpshooting.levelDamageBonus(Dungeon.hero)
+				+ (curseInfusionBonus ? 2 + Dungeon.hero.lvl/10 : 0);
 		return Math.max(0, dmg);
 	}
 
@@ -209,8 +206,8 @@ public class SpiritBow extends Weapon {
 	private int targetPos;
 	
 	@Override
-	public int damageRoll(Char owner) {
-		int damage = augment.damageFactor(super.damageRoll(owner));
+	public long damageRoll(Char owner) {
+		long damage = augment.damageFactor(super.damageRoll(owner));
 		
 		if (owner instanceof Hero) {
 			int exStr = ((Hero)owner).STR() - STRReq();
@@ -269,14 +266,14 @@ public class SpiritBow extends Weapon {
 	}
 
 	@Override
-	public int level() {
+	public long level() {
 		int level = Dungeon.hero == null ? 0 : Dungeon.hero.lvl/5;
 		if (curseInfusionBonus) level += 1 + level/6;
 		return level;
 	}
 
 	@Override
-	public int buffedLvl() {
+	public long buffedLvl() {
 		//level isn't affected by buffs/debuffs
 		return level();
 	}
@@ -296,23 +293,6 @@ public class SpiritBow extends Weapon {
 			image = ItemSpriteSheet.SPIRIT_ARROW;
 
 			hitSound = Assets.Sounds.HIT_ARROW;
-
-			setID = 0;
-		}
-
-		@Override
-		public ArrayList<String> actions(Hero hero) {
-			return new ArrayList<>();
-		}
-
-		@Override
-		public String defaultAction() {
-			return null;
-		}
-
-		@Override
-		public int defaultQuantity() {
-			return 1;
 		}
 
 		@Override
@@ -329,7 +309,7 @@ public class SpiritBow extends Weapon {
 		}
 
 		@Override
-		public int damageRoll(Char owner) {
+		public long damageRoll(Char owner) {
 			return SpiritBow.this.damageRoll(owner);
 		}
 		
@@ -339,7 +319,7 @@ public class SpiritBow extends Weapon {
 		}
 		
 		@Override
-		public int proc(Char attacker, Char defender, int damage) {
+		public long proc(Char attacker, Char defender, long damage) {
 			return SpiritBow.this.proc(attacker, defender, damage);
 		}
 		
@@ -358,7 +338,7 @@ public class SpiritBow extends Weapon {
 		}
 		
 		@Override
-		public int STRReq(int lvl) {
+		public int STRReq(long lvl) {
 			return SpiritBow.this.STRReq();
 		}
 
@@ -374,11 +354,6 @@ public class SpiritBow extends Weapon {
 				}
 				if (sniperSpecial && SpiritBow.this.augment != Augment.SPEED) sniperSpecial = false;
 			}
-		}
-
-		@Override
-		public Item split(int amount) {
-			return null;
 		}
 
 		@Override
@@ -403,7 +378,7 @@ public class SpiritBow extends Weapon {
 						user.buff(Talent.LethalMomentumTracker.class).detach();
 						user.next();
 					} else {
-						user.spendAndNext(castDelay(user, cell));
+						user.spendAndNext(castDelay(user, dst));
 					}
 					sniperSpecial = false;
 					flurryCount = -1;
@@ -458,7 +433,7 @@ public class SpiritBow extends Weapon {
 												user.buff(Talent.LethalMomentumTracker.class).detach();
 												user.next();
 											} else {
-												user.spendAndNext(castDelay(user, cell));
+												user.spendAndNext(castDelay(user, dst));
 											}
 											sniperSpecial = false;
 											flurryCount = -1;

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,31 +36,21 @@ public class SkeletonSprite extends MobSprite {
 		
 		texture( Assets.Sprites.SKELETON );
 		
-		TextureFilm frames = new TextureFilm( texture, 12, texHeight() );
-
-		int c = texOffset();
-
+		TextureFilm frames = new TextureFilm( texture, 12, 15 );
+		
 		idle = new Animation( 12, true );
-		idle.frames( frames, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 0+c, 1+c, 2+c, 3+c );
+		idle.frames( frames, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3 );
 		
 		run = new Animation( 15, true );
-		run.frames( frames, 4+c, 5+c, 6+c, 7+c, 8+c, 9+c );
+		run.frames( frames, 4, 5, 6, 7, 8, 9 );
 		
 		attack = new Animation( 15, false );
-		attack.frames( frames, 14+c, 15+c, 16+c );
+		attack.frames( frames, 14, 15, 16 );
 		
 		die = new Animation( 12, false );
-		die.frames( frames, 10+c, 11+c, 12+c, 13+c );
+		die.frames( frames, 10, 11, 12, 13 );
 		
 		play( idle );
-	}
-
-	protected int texOffset() {
-		return 0;
-	}
-
-	protected int texHeight() {
-		return 15;
 	}
 	
 	@Override
@@ -72,18 +65,4 @@ public class SkeletonSprite extends MobSprite {
 	public int blood() {
 		return 0xFFcccccc;
 	}
-
-	public static class Vault extends SkeletonSprite {
-
-		@Override
-		protected int texOffset() {
-			return 21;
-		}
-
-		@Override
-		protected int texHeight() {
-			return 16; //1px taller due to beard
-		}
-	}
-
 }

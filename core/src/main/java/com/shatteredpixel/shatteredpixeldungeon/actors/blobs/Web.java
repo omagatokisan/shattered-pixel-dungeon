@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -51,9 +54,8 @@ public class Web extends Blob {
 
 				volume += off[cell];
 
-				if (off[cell] == 0 && cur[cell] > 0){
-					cellsToFlagUpdate.add(cell);
-				}
+				l.solid[cell] = off[cell] > 0 || (Terrain.flags[l.map[cell]] & Terrain.SOLID) != 0;
+				l.flamable[cell] = off[cell] > 0 || (Terrain.flags[l.map[cell]] & Terrain.FLAMABLE) != 0;
 			}
 		}
 	}
@@ -61,7 +63,8 @@ public class Web extends Blob {
 	@Override
 	public void seed(Level level, int cell, int amount) {
 		super.seed(level, cell, amount);
-		level.updateCellFlags(cell);
+		level.solid[cell] = cur[cell] > 0 || (Terrain.flags[level.map[cell]] & Terrain.SOLID) != 0;
+		level.flamable[cell] = cur[cell] > 0 || (Terrain.flags[level.map[cell]] & Terrain.FLAMABLE) != 0;
 	}
 
 	//affects characters as they step on it. See Level.OccupyCell and Level.PressCell
@@ -80,7 +83,9 @@ public class Web extends Blob {
 	public void clear(int cell) {
 		super.clear(cell);
 		if (cur == null) return;
-		Dungeon.level.updateCellFlags(cell);
+		Level l = Dungeon.level;
+		l.solid[cell] = cur[cell] > 0 || (Terrain.flags[l.map[cell]] & Terrain.SOLID) != 0;
+		l.flamable[cell] = cur[cell] > 0 || (Terrain.flags[l.map[cell]] & Terrain.FLAMABLE) != 0;
 	}
 
 	@Override
@@ -93,17 +98,9 @@ public class Web extends Blob {
 	public void onBuildFlagMaps(Level l) {
 		if (volume > 0){
 			for (int i=0; i < l.length(); i++) {
-				onUpdateCellFlags(l, i);
+				l.solid[i] = l.solid[i] || cur[i] > 0;
+				l.flamable[i] = l.flamable[i] || cur[i] > 0;
 			}
-		}
-	}
-
-	@Override
-	public void onUpdateCellFlags(Level l, int cell) {
-		if (volume > 0 && cur[cell] > 0) {
-			l.solid[cell] = true;
-			l.flamable[cell] = true;
-			//openSpace will be updated as part of updating flags in Level
 		}
 	}
 

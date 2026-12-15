@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,21 +28,20 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.utils.Bundle;
 
-public class Corruption extends AllyBuff implements Buff.DOTbuff {
+public class Corruption extends AllyBuff {
 
 	{
 		type = buffType.NEGATIVE;
 		announced = true;
 	}
 
-	private float partialDamage = 0f;
+	private double buildToDamage = 0f;
 
 	//corrupted enemies are usually fully healed and cleansed of most debuffs
 	public static void corruptionHeal(Char target){
 		target.HP = target.HT;
-		target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(target.HT), FloatingText.HEALING);
+		target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Long.toString(target.HT), FloatingText.HEALING);
 		for (Buff buff : target.buffs()) {
 			if (buff.type == Buff.buffType.NEGATIVE
 					&& !(buff instanceof SoulMark)) {
@@ -47,26 +49,16 @@ public class Corruption extends AllyBuff implements Buff.DOTbuff {
 			}
 		}
 	}
-
-	@Override
-	public boolean attachTo(Char target) {
-		if (super.attachTo(target)){
-			target.needsIncomingDOTUpdate = true;
-			return true;
-		}
-		return false;
-	}
-
+	
 	@Override
 	public boolean act() {
-		partialDamage += target.HT/100f;
+		buildToDamage += target.HT/100f;
 
-		int damage = (int)partialDamage;
-		partialDamage -= damage;
+		long damage = (long) buildToDamage;
+		buildToDamage -= damage;
 
-		if (damage > 0) {
+		if (damage > 0)
 			target.damage(damage, this);
-		}
 
 		spend(TICK);
 
@@ -84,22 +76,4 @@ public class Corruption extends AllyBuff implements Buff.DOTbuff {
 		return BuffIndicator.CORRUPT;
 	}
 
-	@Override
-	public int totalIncomingDMG() {
-		return target.HT;
-	}
-
-	public static final String PARTIAL_DAMAGE = "partial_damage";
-
-	@Override
-	public void storeInBundle(Bundle bundle) {
-		super.storeInBundle(bundle);
-		bundle.put(PARTIAL_DAMAGE, partialDamage);
-	}
-
-	@Override
-	public void restoreFromBundle(Bundle bundle) {
-		super.restoreFromBundle(bundle);
-		partialDamage = bundle.getInt(PARTIAL_DAMAGE);
-	}
 }

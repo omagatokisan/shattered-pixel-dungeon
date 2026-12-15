@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +24,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -59,10 +61,10 @@ public class WndInfoMob extends WndTitledMessage {
 
 			health = new HealthBar();
 			health.level(mob);
-			if (!Char.hasProp(mob, Char.Property.OBJECT)) add( health );
+			add( health );
 
 			buffs = new BuffIndicator( mob, false );
-			if (!Char.hasProp(mob, Char.Property.OBJECT)) add( buffs );
+			add( buffs );
 		}
 		
 		@Override
@@ -72,22 +74,23 @@ public class WndInfoMob extends WndTitledMessage {
 			image.y = Math.max( 0, name.height() + health.height() - image.height() );
 
 			float w = width - image.width() - GAP;
+			int extraBuffSpace = 0;
+
+			//Tries to make space for up to 11 visible buffs
+			do {
+				name.maxWidth((int)w - extraBuffSpace);
+				buffs.setSize(w - name.width() - 8, 8);
+				extraBuffSpace += 8;
+			} while (extraBuffSpace <= 40 && !buffs.allBuffsVisible());
 
 			name.setPos(x + image.width() + GAP,
 					image.height() > name.height() ? y +(image.height() - name.height()) / 2 : y);
 
 			health.setRect(image.width() + GAP, name.bottom() + GAP, w, health.height());
 
-			buffs.maxBuffs = 50; //infinite, effectively
-			buffs.setRect(name.right(), name.bottom() - BuffIndicator.SIZE_SMALL-2, w - name.width(), 8);
+			buffs.setPos(name.right(), name.bottom() - BuffIndicator.SIZE_SMALL-2);
 
-			//If buff bar doesn't have enough room, move it below
-			if (!buffs.allBuffsVisible()){
-				buffs.setRect(0, health.bottom(), width, 8);
-				height = Math.max(image.y + image.height(), buffs.bottom());
-			} else {
-				height = Math.max(image.y + image.height(), health.bottom());
-			}
+			height = Math.max(image.y + image.height(), health.bottom());
 		}
 	}
 }

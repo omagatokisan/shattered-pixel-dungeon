@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,12 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -56,16 +51,12 @@ import com.watabou.utils.Callback;
 public class Feint extends ArmorAbility {
 
 	{
-		baseChargeUse = 35;
+		baseChargeUse = 50;
 	}
 
 	@Override
 	public int icon() {
 		return HeroIcon.FEINT;
-	}
-
-	public boolean useTargeting(){
-		return false;
 	}
 
 	@Override
@@ -111,15 +102,13 @@ public class Feint extends ArmorAbility {
 				hero.pos = target;
 				Dungeon.level.occupyCell(hero);
 				Invisibility.dispel();
-				hero.next();
+				hero.spendAndNext(1f);
 			}
 		});
-		hero.spend(1f);
 
 		AfterImage image = new AfterImage();
 		image.pos = hero.pos;
-		GameScene.add(image);
-		image.syncToHero(hero);
+		GameScene.add(image, 1);
 
 		int imageAttackPos;
 		Char enemyTarget = TargetHealthIndicator.instance.target();
@@ -143,7 +132,7 @@ public class Feint extends ArmorAbility {
 
 		for (Mob m : Dungeon.level.mobs.toArray( new Mob[0] )){
 			if ((m.isTargeting(hero) && m.state == m.HUNTING) ||
-					(m.alignment == Char.Alignment.ENEMY && m.state != m.PASSIVE && m.state != m.SLEEPING && Dungeon.level.distance(m.pos, image.pos) <= 2)){
+					(m.alignment == Char.Alignment.ENEMY && m.state != m.PASSIVE && Dungeon.level.distance(m.pos, image.pos) <= 2)){
 				m.aggro(image);
 			}
 		}
@@ -175,16 +164,6 @@ public class Feint extends ArmorAbility {
 		}
 
 		@Override
-		public String name() {
-			return ""; //shouldn't be examinable
-		}
-
-		@Override
-		public String description() {
-			return ""; //shouldn't be examinable
-		}
-
-		@Override
 		public boolean canInteract(Char c) {
 			return false;
 		}
@@ -196,14 +175,8 @@ public class Feint extends ArmorAbility {
 			return true;
 		}
 
-		public void syncToHero(Hero hero){
-			if (cooldown() != hero.cooldown()){
-				spendConstant(hero.cooldown() - cooldown());
-			}
-		}
-
 		@Override
-		public void damage( int dmg, Object src ) {
+		public void damage( long dmg, Object src ) {
 
 		}
 

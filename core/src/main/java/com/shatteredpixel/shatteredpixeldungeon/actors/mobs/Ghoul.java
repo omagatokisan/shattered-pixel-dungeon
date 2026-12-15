@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,11 +28,14 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -59,21 +65,69 @@ public class Ghoul extends Mob {
 		lootChance = 0.2f;
 		
 		properties.add(Property.UNDEAD);
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 430;
+                defenseSkill = 61;
+                EXP = 30;
+                break;
+            case 2:
+                HP = HT = 7843;
+                defenseSkill = 267;
+                EXP = 273;
+                break;
+            case 3:
+                HP = HT = 100000;
+                defenseSkill = 600;
+                EXP = 2800;
+                break;
+            case 4:
+                HP = HT = 30000000;
+                defenseSkill = 4800;
+                EXP = 200000;
+                break;
+			case 5:
+				HP = HT = 1630000000;
+				defenseSkill = 85500;
+				EXP = 25000000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 16, 22 );
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(64, 79);
+            case 2: return Dungeon.NormalLongRange(276, 400);
+            case 3: return Dungeon.NormalLongRange(1500, 1821);
+            case 4: return Dungeon.NormalLongRange(23000, 71000);
+			case 5: return Dungeon.NormalLongRange(2750000, 6500000);
+        }
+		return Dungeon.NormalLongRange( 16, 22 );
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 95;
+            case 2: return 338;
+            case 3: return 880;
+            case 4: return 5500;
+			case 5: return 90000;
+        }
 		return 24;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 4);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(22, 43);
+            case 2: return Dungeon.NormalLongRange(100, 211);
+            case 3: return Dungeon.NormalLongRange(621, 1111);
+            case 4: return Dungeon.NormalLongRange(18000, 46000);
+			case 5: return Dungeon.NormalLongRange(1600000, 3200000);
+        }
+		return Dungeon.NormalLongRange(0, 4);
 	}
 
 	@Override
@@ -134,11 +188,8 @@ public class Ghoul extends Mob {
 					Actor.add( new Pushing( child, pos, child.pos ) );
 				}
 
-				//champion buff, mainly
-				for (Buff b : buffs()){
-					if (b.revivePersists) {
-						Buff.affect(child, b.getClass());
-					}
+				for (Buff b : buffs(ChampionEnemy.class)){
+					Buff.affect( child, b.getClass());
 				}
 
 			}
@@ -184,7 +235,10 @@ public class Ghoul extends Mob {
 				if (buff instanceof SacrificialFire.Marked){
 					//don't remove and postpone so marked stays on
 					Buff.prolong(this, SacrificialFire.Marked.class, timesDowned*5);
-				} else if (buff.revivePersists) {
+				} else if (buff instanceof AllyBuff
+						|| buff instanceof ChampionEnemy
+						|| buff instanceof MasterThievesArmband.StolenTracker
+						|| buff instanceof DwarfKing.KingDamager) {
 					//don't remove
 				} else {
 					buff.detach();
@@ -294,9 +348,6 @@ public class Ghoul extends Mob {
 				Dungeon.level.occupyCell( ghoul );
 				ghoul.sprite.idle();
 				ghoul.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(Math.round(ghoul.HT/10f)), FloatingText.HEALING);
-				if (ghoul.enemy != null && ghoul.enemy.alignment == ghoul.alignment){
-					ghoul.enemy = null; //reset enemy
-				}
 				super.detach();
 				return true;
 			}

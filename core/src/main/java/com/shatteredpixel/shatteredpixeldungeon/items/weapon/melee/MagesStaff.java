@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,12 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfDisintegration;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -73,7 +71,7 @@ public class MagesStaff extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT;
 		hitSoundPitch = 1.1f;
 
-		tier = 1;
+		internalTier = tier = 1;
 
 		defaultAction = AC_ZAP;
 		usesTargeting = true;
@@ -87,9 +85,9 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  Math.round(3f*(tier+1)) +   //6 base damage, down from 10
-				lvl*(tier+1);               //scaling unaffected
+	public long max(long lvl) {
+		return  Math.round(3d*(tier()+1)) +   //6 base damage, down from 10
+				lvl*(tier()+1);               //scaling unaffected
 	}
 
 	public MagesStaff(Wand wand){
@@ -102,6 +100,35 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	@Override
+	public String defaultAction() {
+		if (wand.curCharges > 0){
+			return AC_ZAP;
+		} else {
+			return super.defaultAction();
+		}
+	}
+
+	@Override
+	public String targetingPrompt() {
+		return Messages.get(this, "prompt");
+	}
+
+	@Override
+	protected void duelistAbility(Hero hero, Integer target) {
+		Rapier.lungeAbility(hero, target, 1,3 + level(), this);
+	}
+
+	@Override
+	public String abilityInfo() {
+		long dmgBoost = levelKnown ? 3+buffedLvl() : 3;
+		if (levelKnown){
+			return Messages.get(this, "ability_desc", augment.damageFactor(min()+dmgBoost), augment.damageFactor(max()+dmgBoost));
+		} else {
+			return Messages.get(this, "typical_ability_desc", min(0)+dmgBoost, max(0)+dmgBoost);
+		}
+	}
+
+	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions( hero );
 		actions.add(AC_IMBUE);
@@ -109,11 +136,6 @@ public class MagesStaff extends MeleeWeapon {
 			actions.add( AC_ZAP );
 		}
 		return actions;
-	}
-
-	@Override
-	public String defaultAction() {
-		return AC_ZAP;
 	}
 
 	@Override
@@ -155,7 +177,7 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	@Override
-	public int buffedVisiblyUpgraded() {
+	public long buffedVisiblyUpgraded() {
 		if (wand != null){
 			return Math.max(super.buffedVisiblyUpgraded(), wand.buffedVisiblyUpgraded());
 		} else {
@@ -164,10 +186,10 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public long proc(Char attacker, Char defender, long damage) {
 		if (attacker instanceof Hero && ((Hero) attacker).hasTalent(Talent.MYSTICAL_CHARGE)){
 			Hero hero = (Hero) attacker;
-			ArtifactRecharge.chargeArtifacts(hero, hero.pointsInTalent(Talent.MYSTICAL_CHARGE)/2f);
+			ArtifactRecharge.chargeArtifacts(hero, 2f);
 		}
 
 		Talent.EmpoweredStrikeTracker empoweredStrike = attacker.buff(Talent.EmpoweredStrikeTracker.class);
@@ -176,7 +198,7 @@ public class MagesStaff extends MeleeWeapon {
 		}
 
 		if (wand != null &&
-				attacker instanceof Hero && ((Hero)attacker).subClass == HeroSubClass.BATTLEMAGE) {
+				attacker instanceof Hero && ((Hero)attacker).isSubclass(HeroSubClass.BATTLEMAGE)) {
 			if (wand.curCharges < wand.maxCharges) wand.partialCharge += 0.5f;
 			ScrollOfRecharging.charge((Hero)attacker);
 			wand.onHit(this, attacker, defender, damage);
@@ -196,7 +218,7 @@ public class MagesStaff extends MeleeWeapon {
 		int reach = super.reachFactor(owner);
 		if (owner instanceof Hero
 				&& wand instanceof WandOfDisintegration
-				&& ((Hero)owner).subClass == HeroSubClass.BATTLEMAGE){
+				&& ((Hero)owner).isSubclass(HeroSubClass.BATTLEMAGE)){
 			reach += Math.round(Wand.procChanceMultiplier(owner));
 		}
 		return reach;
@@ -221,9 +243,9 @@ public class MagesStaff extends MeleeWeapon {
 
 	public Item imbueWand(Wand wand, Char owner){
 
-		int oldStaffcharges = this.wand != null ? this.wand.curCharges : 0;
+		long oldStaffcharges = this.wand != null ? this.wand.curCharges : 0;
 
-		if (owner == Dungeon.hero && this.wand != null && Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)){
+		if (owner == Dungeon.hero && Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)){
 			Talent.WandPreservationCounter counter = Buff.affect(Dungeon.hero, Talent.WandPreservationCounter.class);
 			if (counter.count() == 0){
 				counter.countUp(1);
@@ -242,26 +264,19 @@ public class MagesStaff extends MeleeWeapon {
 		wand.updateLevel();
 
 		//syncs the level of the two items.
-		int targetLevel = Math.max(this.trueLevel(), wand.trueLevel());
+		long targetLevel = Math.max(this.trueLevel(), wand.trueLevel());
 
 		//if the staff's level is being overridden by the wand, preserve 1 upgrade
 		if (wand.trueLevel() >= this.trueLevel() && this.trueLevel() > 0) targetLevel++;
 		
 		level(targetLevel);
 		this.wand = wand;
-		wand.levelKnown = wand.curChargeKnown = true;
 		updateWand(false);
 		wand.curCharges = Math.min(wand.maxCharges, wand.curCharges+oldStaffcharges);
 		if (owner != null){
 			applyWandChargeBuff(owner);
  		} else if (Dungeon.hero.belongings.contains(this)){
 			applyWandChargeBuff(Dungeon.hero);
-		}
-
-		if (wand.cursed && (!this.cursed || !this.hasCurseEnchant())){
-			equipCursed(Dungeon.hero);
-			this.cursed = this.cursedKnown = true;
-			enchant(Enchantment.randomCurse());
 		}
 
 		//This is necessary to reset any particles.
@@ -279,8 +294,23 @@ public class MagesStaff extends MeleeWeapon {
 		return this;
 	}
 
-	public void gainCharge( float amt ){
-		gainCharge(amt, false);
+	@Override
+	public String name() {
+		if (wand != null) {
+			if (wand instanceof WandOfUnstable){
+				String glitchy = "¢ÄãćS±«»ùăæǅƆǑʥʄɤȨζϻϡΰѾӫӸףעᵿᶗᵺᶆ";
+				StringBuilder builder = new StringBuilder();
+				for (int i = 0; i < 8; i++){
+					builder.append(glitchy.charAt(Random.Int(glitchy.length())));
+				}
+				return "staff of " + builder.toString();
+			}
+			return Messages.get(wand, "staff_name");
+		}
+		return super.name();
+	}
+
+	public void gainCharge(float amt ){gainCharge(amt, false);
 	}
 
 	public void gainCharge( float amt, boolean overcharge ){
@@ -319,10 +349,10 @@ public class MagesStaff extends MeleeWeapon {
 	
 	public void updateWand(boolean levelled){
 		if (wand != null) {
-			int curCharges = wand.curCharges;
+			long curCharges = wand.curCharges;
 			wand.level(level());
 			//gives the wand one additional max charge
-			wand.maxCharges = Math.min(wand.maxCharges + 1, 10);
+			wand.maxCharges = Math.round(wand.maxCharges * 1.33d);
 			wand.curCharges = Math.min(curCharges + (levelled ? 1 : 0), wand.maxCharges);
 			updateQuickslot();
 		}
@@ -335,16 +365,6 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	@Override
-	public String name() {
-		if (wand == null) {
-			return super.name();
-		} else {
-			String name = Messages.get(wand, "staff_name");
-			return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.name( name ) : name;
-		}
-	}
-
-	@Override
 	public String info() {
 		String info = super.info();
 
@@ -353,7 +373,7 @@ public class MagesStaff extends MeleeWeapon {
 			if ((!cursed && !hasCurseEnchant()) || !cursedKnown)    info += " " + wand.statsDesc();
 			else                                                    info += " " + Messages.get(this, "cursed_wand");
 
-			if (Dungeon.hero.subClass == HeroSubClass.BATTLEMAGE){
+			if (Dungeon.hero.isSubclass(HeroSubClass.BATTLEMAGE)){
 				info += "\n\n" + Messages.get(wand, "bmage_desc");
 			}
 		}
@@ -367,7 +387,10 @@ public class MagesStaff extends MeleeWeapon {
 		Emitter emitter = new Emitter();
 		emitter.pos(12.5f, 3);
 		emitter.fillTarget = false;
-		emitter.pour(StaffParticleFactory, 0.1f);
+		if (wand instanceof WandOfEarthblast)
+			emitter.pour(StaffParticleFactory, 0.05f);
+		else
+			emitter.pour(StaffParticleFactory, 0.1f);
 		return emitter;
 	}
 
@@ -384,12 +407,12 @@ public class MagesStaff extends MeleeWeapon {
 		super.restoreFromBundle(bundle);
 		wand = (Wand) bundle.get(WAND);
 		if (wand != null) {
-			wand.maxCharges = Math.min(wand.maxCharges + 1, 10);
+            wand.maxCharges = Math.round(wand.maxCharges * 1.33f);
 		}
 	}
 
 	@Override
-	public int value() {
+	public long value() {
 		return 0;
 	}
 	
@@ -423,49 +446,49 @@ public class MagesStaff extends MeleeWeapon {
 		public void onSelect( final Item item ) {
 			if (item != null) {
 
-				int newLevel;
-				int itemLevel = item.trueLevel();
-				if (itemLevel >= trueLevel()){
-					if (trueLevel() > 0)    newLevel = itemLevel + 1;
-					else                    newLevel = itemLevel;
+				if (!item.isIdentified()) {
+					GLog.w(Messages.get(MagesStaff.class, "id_first"));
+					return;
+				} else if (item.cursed){
+					GLog.w(Messages.get(MagesStaff.class, "cursed"));
+					return;
+				}
+
+				if (wand == null){
+					applyWand((Wand)item);
 				} else {
-					newLevel = trueLevel();
-				}
+					long newLevel;
+					long itemLevel = item.trueLevel();
+					if (itemLevel >= trueLevel()){
+						if (trueLevel() > 0)    newLevel = itemLevel + 1;
+						else                    newLevel = itemLevel;
+					} else {
+						newLevel = trueLevel();
+					}
 
-				String bodyText = Messages.get(MagesStaff.class, "imbue_desc");
-				if (item.isIdentified()){
-					bodyText += "\n\n" + Messages.get(MagesStaff.class, "imbue_level", newLevel);
-				} else {
-					bodyText += "\n\n" + Messages.get(MagesStaff.class, "imbue_unknown", trueLevel());
-				}
-
-				if (!item.cursedKnown || item.cursed){
-					bodyText += "\n\n" + Messages.get(MagesStaff.class, "imbue_cursed");
-				}
-
-				if (wand != null) {
+					String bodyText = Messages.get(MagesStaff.class, "imbue_desc", newLevel);
 					if (Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)
-							&& Dungeon.hero.buff(Talent.WandPreservationCounter.class) == null) {
+						&& Dungeon.hero.buff(Talent.WandPreservationCounter.class) == null){
 						bodyText += "\n\n" + Messages.get(MagesStaff.class, "imbue_talent");
 					} else {
 						bodyText += "\n\n" + Messages.get(MagesStaff.class, "imbue_lost");
 					}
-				}
 
-				GameScene.show(
-						new WndOptions(new ItemSprite(item),
-								Messages.titleCase(item.name()),
-								bodyText,
-								Messages.get(MagesStaff.class, "yes"),
-								Messages.get(MagesStaff.class, "no")) {
-							@Override
-							protected void onSelect(int index) {
-								if (index == 0) {
-									applyWand((Wand)item);
+					GameScene.show(
+							new WndOptions(new ItemSprite(item),
+									Messages.titleCase(item.name()),
+									bodyText,
+									Messages.get(MagesStaff.class, "yes"),
+									Messages.get(MagesStaff.class, "no")) {
+								@Override
+								protected void onSelect(int index) {
+									if (index == 0) {
+										applyWand((Wand)item);
+									}
 								}
 							}
-						}
-				);
+					);
+				}
 			}
 		}
 

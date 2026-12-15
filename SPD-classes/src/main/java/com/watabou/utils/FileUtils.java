@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -85,9 +88,9 @@ public class FileUtils {
 			} else if (file.length() == 0) {
 				file.delete();
 			} else {
-				if (file.name().endsWith(".spdtmp")){
+				if (file.name().endsWith(".tmp")){
 					FileHandle temp = file;
-					FileHandle original = getFileHandle( defaultFileType, "", temp.path().replace(".spdtmp", "") );
+					FileHandle original = getFileHandle( defaultFileType, "", temp.path().replace(".tmp", "") );
 
 					//replace the base file with the temp one if base is invalid or temp is valid and newer
 					try {
@@ -204,7 +207,7 @@ public class FileUtils {
 			//write to a temp file, then move the files.
 			// This helps prevent save corruption if writing is interrupted
 			if (file.exists()){
-				FileHandle temp = getFileHandle(fileName + ".spdtmp");
+				FileHandle temp = getFileHandle(fileName + ".tmp");
 				bundleToStream(temp.write(false), bundle);
 				file.delete();
 				temp.moveTo(file);

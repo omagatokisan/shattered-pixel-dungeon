@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,7 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 public class Assets {
 
-	public static class Effects {
+    public static class Effects {
 		public static final String EFFECTS      = "effects/effects.png";
 		public static final String FIREBALL     = "effects/fireball.png";
 		public static final String SPECKS       = "effects/specks.png";
@@ -33,17 +36,16 @@ public class Assets {
 
 	public static class Environment {
 		public static final String TERRAIN_FEATURES = "environment/terrain_features.png";
-		public static final String RAISED_TERRAIN = "environment/raised_terrain.png";
 
-		public static final String VISUAL_GRID          = "environment/visual_grid.png";
-		public static final String WALL_BLOCKING        = "environment/wall_blocking.png";
-		public static final String OCCLUSION_SHADOWS    = "environment/occlusion_shadows.png";
+		public static final String VISUAL_GRID  = "environment/visual_grid.png";
+		public static final String WALL_BLOCKING= "environment/wall_blocking.png";
 
 		public static final String TILES_SEWERS = "environment/tiles_sewers.png";
 		public static final String TILES_PRISON = "environment/tiles_prison.png";
 		public static final String TILES_CAVES  = "environment/tiles_caves.png";
 		public static final String TILES_CITY   = "environment/tiles_city.png";
 		public static final String TILES_HALLS  = "environment/tiles_halls.png";
+		public static final String TILES_ARENA   = "environment/tiles_arena.png";
 
 		public static final String TILES_CAVES_CRYSTAL  = "environment/tiles_caves_crystal.png";
 		public static final String TILES_CAVES_GNOLL    = "environment/tiles_caves_gnoll.png";
@@ -53,16 +55,14 @@ public class Assets {
 		public static final String WATER_CAVES  = "environment/water2.png";
 		public static final String WATER_CITY   = "environment/water3.png";
 		public static final String WATER_HALLS  = "environment/water4.png";
+		public static final String WATER_ARENA   = "environment/water10.png";
 
-		public static final String CARPET           = "environment/custom_tiles/carpet.png";
-		public static final String RAT_KING_ROOM    = "environment/custom_tiles/rat_king_room.png";
 		public static final String WEAK_FLOOR       = "environment/custom_tiles/weak_floor.png";
 		public static final String SEWER_BOSS       = "environment/custom_tiles/sewer_boss.png";
 		public static final String PRISON_QUEST     = "environment/custom_tiles/prison_quest.png";
 		public static final String PRISON_EXIT      = "environment/custom_tiles/prison_exit.png";
 		public static final String CAVES_QUEST      = "environment/custom_tiles/caves_quest.png";
 		public static final String CAVES_BOSS       = "environment/custom_tiles/caves_boss.png";
-		public static final String CITY_QUEST       = "environment/custom_tiles/city_quest.png";
 		public static final String CITY_BOSS        = "environment/custom_tiles/city_boss.png";
 		public static final String HALLS_SP         = "environment/custom_tiles/halls_special.png";
 	}
@@ -100,8 +100,6 @@ public class Assets {
 		public static final String HERO_ICONS       = "interfaces/hero_icons.png";
 
 		public static final String RADIAL_MENU      = "interfaces/radial_menu.png";
-
-		public static final String CHANGE_ICONS    = "interfaces/change_icons.png";
 	}
 
 	//these points to resource bundles, not raw asset files
@@ -113,6 +111,7 @@ public class Assets {
 		public static final String MISC     = "messages/misc/misc";
 		public static final String PLANTS   = "messages/plants/plants";
 		public static final String SCENES   = "messages/scenes/scenes";
+		public static final String SERVICES   = "messages/services/services";
 		public static final String UI       = "messages/ui/ui";
 		public static final String WINDOWS  = "messages/windows/windows";
 	}
@@ -154,6 +153,11 @@ public class Assets {
 		public static final String HALLS_TENSE          = "music/halls_tense.ogg";
 		public static final String HALLS_BOSS           = "music/halls_boss.ogg";
 		public static final String HALLS_BOSS_FINALE    = "music/halls_boss_finale.ogg";
+
+		public static final String BLACK_MIMIC_ARENA          = "music/black_mimic_arena.ogg";
+		public static final String BLACK_MIMIC_BOSS           = "music/black_mimic.ogg";
+		public static final String BLACK_MIMIC_BOSS_FINALE    = "music/black_mimic_finale.ogg";
+		public static final String ARENA    = "music/arena.ogg";
 	}
 
 	public static class Sounds {
@@ -248,21 +252,14 @@ public class Assets {
 		public static final String MAGE     = "splashes/mage.jpg";
 		public static final String ROGUE    = "splashes/rogue.jpg";
 		public static final String HUNTRESS = "splashes/huntress.jpg";
+		public static final String RATKING  = "splashes/ratking.jpg";
 		public static final String DUELIST  = "splashes/duelist.jpg";
-		public static final String CLERIC   = "splashes/cleric.jpg";
 
 		public static final String SEWERS   = "splashes/sewers.jpg";
 		public static final String PRISON   = "splashes/prison.jpg";
 		public static final String CAVES    = "splashes/caves.jpg";
 		public static final String CITY     = "splashes/city.jpg";
 		public static final String HALLS    = "splashes/halls.jpg";
-
-		public static class Title {
-			public static final String ARCHS         = "splashes/title/archs.png";
-			public static final String BACK_CLUSTERS = "splashes/title/back_clusters.png";
-			public static final String MID_MIXED     = "splashes/title/mid_mixed.png";
-			public static final String FRONT_SMALL   = "splashes/title/front_small.png";
-		}
 	}
 
 	public static class Sprites {
@@ -274,7 +271,6 @@ public class Assets {
 		public static final String ROGUE    = "sprites/rogue.png";
 		public static final String HUNTRESS = "sprites/huntress.png";
 		public static final String DUELIST  = "sprites/duelist.png";
-		public static final String CLERIC   = "sprites/cleric.png";
 		public static final String AVATARS  = "sprites/avatars.png";
 		public static final String PET      = "sprites/pet.png";
 		public static final String AMULET   = "sprites/amulet.png";
@@ -299,6 +295,7 @@ public class Assets {
 		public static final String SHEEP    = "sprites/sheep.png";
 		public static final String KEEPER   = "sprites/shopkeeper.png";
 		public static final String BAT      = "sprites/bat.png";
+        public static final String BBAT		= "sprites/bbat.png";
 		public static final String ELEMENTAL= "sprites/elemental.png";
 		public static final String MONK     = "sprites/monk.png";
 		public static final String WARLOCK  = "sprites/warlock.png";
@@ -312,7 +309,7 @@ public class Assets {
 		public static final String GHOST    = "sprites/ghost.png";
 		public static final String MAKER    = "sprites/wandmaker.png";
 		public static final String TROLL    = "sprites/blacksmith.png";
-		public static final String IMP      = "sprites/imp.png";
+		public static final String IMP      = "sprites/demon.png";
 		public static final String RATKING  = "sprites/ratking.png";
 		public static final String BEE      = "sprites/bee.png";
 		public static final String MIMIC    = "sprites/mimic.png";
@@ -333,7 +330,10 @@ public class Assets {
 		public static final String LOTUS    = "sprites/lotus.png";
 		public static final String NINJA_LOG        = "sprites/ninja_log.png";
 		public static final String SPIRIT_HAWK      = "sprites/spirit_hawk.png";
-		public static final String SENTRY           = "sprites/sentry.png";
+		public static final String RED_SENTRY       = "sprites/red_sentry.png";
+		public static final String HOOKS = "sprites/hooks.png";
+		public static final String EXP_GEN = "sprites/expgen.png";
+		public static final String RAT_KING_HERO = "sprites/ratkinghero.png";
 		public static final String CRYSTAL_WISP     = "sprites/crystal_wisp.png";
 		public static final String CRYSTAL_GUARDIAN = "sprites/crystal_guardian.png";
 		public static final String CRYSTAL_SPIRE    = "sprites/crystal_spire.png";
@@ -343,8 +343,5 @@ public class Assets {
 		public static final String FUNGAL_SPINNER   = "sprites/fungal_spinner.png";
 		public static final String FUNGAL_SENTRY    = "sprites/fungal_sentry.png";
 		public static final String FUNGAL_CORE      = "sprites/fungal_core.png";
-		public static final String VAULT_TOKENS_DOOR= "sprites/vault_tokens_door.png";
-		public static final String VAULT_MIRROR     = "sprites/vault_mirror.png";
-		public static final String VAULT_BOSS_ELEMENTAL= "sprites/vault_boss_elemental.png";
 	}
 }

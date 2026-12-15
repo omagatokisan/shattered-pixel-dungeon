@@ -18,3 +18,5 @@ local.properties
 #intellij project files
 *.iml
 *.idea
+/android/debug/
+/core/src/main/assets/music/desktop.ini

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -73,14 +76,14 @@ public class DangerIndicator extends Tag {
 	protected void layout() {
 		super.layout();
 		
-		icon.x = left() + 14;
+		icon.x = right() - 10;
 		icon.y = y + (height - icon.height) / 2;
 		
 		placeNumber();
 	}
 	
 	private void placeNumber() {
-		number.x = left() + 13 - number.width();
+		number.x = right() - 11 - number.width();
 		number.y = y + (height - number.baseLine()) / 2f;
 		PixelScene.align(number);
 	}
@@ -108,16 +111,6 @@ public class DangerIndicator extends Tag {
 	}
 	
 	@Override
-	protected void onPointerDown() {
-		brightnessWithColor(1.5f);
-	}
-
-	@Override
-	protected void onPointerUp() {
-		brightnessWithColor(1f);
-	}
-
-	@Override
 	protected void onClick() {
 		super.onClick();
 		if (Dungeon.hero.visibleEnemies() > 0) {
@@ -128,7 +121,7 @@ public class DangerIndicator extends Tag {
 			if (Dungeon.hero.canAttack(target)) AttackIndicator.target(target);
 
 			if (Dungeon.hero.curAction == null && target.sprite != null) {
-				Camera.main.panFollow(target.sprite, 5f);
+				Camera.main.panTo(target.sprite.center(), 5f);
 			}
 		}
 	}

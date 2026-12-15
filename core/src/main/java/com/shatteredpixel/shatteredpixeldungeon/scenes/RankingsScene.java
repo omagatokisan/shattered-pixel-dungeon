@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,13 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndDailies;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking;
@@ -47,10 +44,7 @@ import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Music;
-import com.watabou.noosa.audio.Sample;
-import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.GameMath;
-import com.watabou.utils.RectF;
 
 public class RankingsScene extends PixelScene {
 	
@@ -60,6 +54,8 @@ public class RankingsScene extends PixelScene {
 	private static final float MAX_ROW_WIDTH    = 160;
 
 	private static final float GAP	= 4;
+	
+	private Archs archs;
 
 	@Override
 	public void create() {
@@ -75,21 +71,18 @@ public class RankingsScene extends PixelScene {
 		
 		int w = Camera.main.width;
 		int h = Camera.main.height;
-		RectF insets = getCommonInsets();
-
-		TitleBackground BG = new TitleBackground(w, h);
-		add( BG );
-
-		w -= insets.left + insets.right;
-		h -= insets.top + insets.bottom;
-
+		
+		archs = new Archs();
+		archs.setSize( w, h );
+		add( archs );
+		
 		Rankings.INSTANCE.load();
 
 		IconTitle title = new IconTitle( Icons.RANKINGS.get(), Messages.get(this, "title"));
 		title.setSize(200, 0);
 		title.setPos(
-				insets.left + (w - title.reqWidth()) / 2f,
-				insets.top + (20 - title.height()) / 2f
+				(w - title.reqWidth()) / 2f,
+				(20 - title.height()) / 2f
 		);
 		align(title);
 		add(title);
@@ -97,7 +90,7 @@ public class RankingsScene extends PixelScene {
 		if (Rankings.INSTANCE.records.size() > 0) {
 
 			//attempts to give each record as much space as possible, ideally as much space as portrait mode
-			float rowHeight = GameMath.gate(ROW_HEIGHT_MIN, (h - 26)/Rankings.INSTANCE.records.size(), ROW_HEIGHT_MAX);
+			float rowHeight = GameMath.gate(ROW_HEIGHT_MIN, (uiCamera.height - 26)/Rankings.INSTANCE.records.size(), ROW_HEIGHT_MAX);
 
 			float left = (w - Math.min( MAX_ROW_WIDTH, w )) / 2 + GAP;
 			float top = (h - rowHeight  * Rankings.INSTANCE.records.size()) / 2;
@@ -110,7 +103,7 @@ public class RankingsScene extends PixelScene {
 				if (rowHeight <= 14){
 					offset = (pos % 2 == 1) ? 5 : -5;
 				}
-				row.setRect( insets.left + left+offset, insets.top + top + pos * rowHeight, w - left * 2, rowHeight );
+				row.setRect( left+offset, top + pos * rowHeight, w - left * 2, rowHeight );
 				add(row);
 				
 				pos++;
@@ -125,8 +118,8 @@ public class RankingsScene extends PixelScene {
 				add( label );
 				
 				label.setPos(
-						insets.left + (w - label.width()) / 2,
-						insets.top + h - label.height() - 2*GAP
+						(w - label.width()) / 2,
+						h - label.height() - 2*GAP
 				);
 				align(label);
 
@@ -137,8 +130,8 @@ public class RankingsScene extends PixelScene {
 			RenderedTextBlock noRec = PixelScene.renderTextBlock(Messages.get(this, "no_games"), 8);
 			noRec.hardlight( 0xCCCCCC );
 			noRec.setPos(
-					insets.left + (w - noRec.width()) / 2,
-					insets.top + (h - noRec.height()) / 2
+					(w - noRec.width()) / 2,
+					(h - noRec.height()) / 2
 			);
 			align(noRec);
 			add(noRec);
@@ -146,10 +139,10 @@ public class RankingsScene extends PixelScene {
 		}
 
 		ExitButton btnExit = new ExitButton();
-		btnExit.setPos( Camera.main.width - btnExit.width() - insets.right, insets.top );
+		btnExit.setPos( Camera.main.width - btnExit.width(), 0 );
 		add( btnExit );
 
-		float left = insets.left + (PixelScene.landscape() && !DeviceCompat.isDesktop() ? 10 : 0);
+		int left = 0;
 
 		if (Rankings.INSTANCE.latestDaily != null) {
 			IconButton btnDailies = new IconButton(Icons.CALENDAR.get()) {
@@ -164,7 +157,7 @@ public class RankingsScene extends PixelScene {
 				}
 			};
 			btnDailies.icon().hardlight(0.5f, 1f, 2f);
-			btnDailies.setRect( left, insets.top, 16, 20 );
+			btnDailies.setRect( left, 0, 16, 20 );
 			left += 16;
 			add(btnDailies);
 		}
@@ -343,15 +336,7 @@ public class RankingsScene extends PixelScene {
 			desc.setPos(x + 16 + GAP, shield.y + (shield.height - desc.height()) / 2f + 1);
 			align(desc);
 		}
-
-		//TODO these elements should have a background or something so they are more clearly buttons
-		// (a bit like games in progress)
-
-		@Override
-		protected void onPointerDown() {
-			Sample.INSTANCE.play( Assets.Sounds.CLICK );
-		}
-
+		
 		@Override
 		protected void onClick() {
 			parent.add( new WndRanking( rec ) );

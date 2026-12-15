@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,33 +40,79 @@ public class Rat extends Mob {
 		defenseSkill = 2;
 
 		maxLvl = 5;
+
+		switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 100;
+                defenseSkill = 26;
+                EXP = 15;
+                break;
+            case 2:
+                HP = HT = 1250;
+                defenseSkill = 120;
+                EXP = 120;
+                break;
+            case 3:
+                HP = HT = 18900;
+                defenseSkill = 340;
+                EXP = 878;
+                break;
+            case 4:
+                HP = HT = 1000000;
+                defenseSkill = 1200;
+                EXP = 26000;
+                break;
+			case 5:
+				HP = HT = 425000000;
+				defenseSkill = 18000;
+				EXP = 10000000;
+				break;
+        }
 	}
 
 	@Override
 	protected boolean act() {
-		if (alignment != Alignment.ALLY
-				&& Dungeon.level.heroFOV[pos]
-				&& Dungeon.hero.armorAbility instanceof Ratmogrify){
-			alignment = Alignment.NEUTRAL;
-			if (enemy == Dungeon.hero) enemy = null;
+		if (Dungeon.level.heroFOV[pos] && Dungeon.hero.armorAbility instanceof Ratmogrify){
+			alignment = Alignment.ALLY;
 			if (state == SLEEPING) state = WANDERING;
 		}
 		return super.act();
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 1, 4 );
+	public long damageRoll() {
+	    switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(25, 31);
+            case 2: return Dungeon.NormalLongRange(110, 145);
+            case 3: return Dungeon.NormalLongRange(475, 589);
+            case 4: return Dungeon.NormalLongRange(3200, 5000);
+			case 5: return Dungeon.NormalLongRange(345000, 485000);
+        }
+        return Dungeon.NormalLongRange(1, 4);
 	}
 	
 	@Override
 	public int attackSkill( Char target ) {
+	    switch (Dungeon.cycle){
+            case 1: return 38;
+            case 2: return 175;
+            case 3: return 520;
+            case 4: return 1350;
+			case 5: return 19500;
+        }
 		return 8;
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 1);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(5, 15);
+            case 2: return Dungeon.NormalLongRange(60, 100);
+            case 3: return Dungeon.NormalLongRange(250, 434);
+            case 4: return Dungeon.NormalLongRange(2000, 4500);
+			case 5: return Random.NormalIntRange(325000, 450000);
+        }
+		return Random.NormalIntRange(0, 1);
 	}
 
 	private static final String RAT_ALLY = "rat_ally";

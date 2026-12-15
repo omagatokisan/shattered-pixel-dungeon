@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,26 +30,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Icecap;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Starflower;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
+import com.shatteredpixel.shatteredpixeldungeon.plants.*;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
@@ -58,7 +49,7 @@ import java.util.LinkedHashMap;
 public abstract class TippedDart extends Dart {
 	
 	{
-		tier = 2;
+		tier = 2 + Dungeon.cycle * 5;
 
 		baseUses = 1f;
 	}
@@ -91,7 +82,7 @@ public abstract class TippedDart extends Dart {
 					Messages.get(this, "cancel")
 				};
 			}
-			
+
 			GameScene.show(new WndOptions(new ItemSprite(this),
 					Messages.titleCase(name()),
 					Messages.get(this, "clean_desc"),
@@ -107,11 +98,11 @@ public abstract class TippedDart extends Dart {
 						hero.sprite.operate(hero.pos);
 					} else if (index == 1 && quantity() > 1){
 						detach(hero.belongings.backpack);
-						if (!new Dart().quantity(1).collect()) Dungeon.level.drop(new Dart().quantity(1), hero.pos).sprite.drop();
+						if (!new Dart().collect()) Dungeon.level.drop(new Dart(), hero.pos).sprite.drop();
 
 						//reset durability if there are darts left in the stack
 						durability = MAX_DURABILITY;
-						
+
 						hero.spend( 1f );
 						hero.busy();
 						hero.sprite.operate(hero.pos);
@@ -130,10 +121,9 @@ public abstract class TippedDart extends Dart {
 		super.rangedHit( enemy, cell);
 		
 		//need to spawn a dart
-		if (durability <= 0 && !spawnedForEffect){
+		if (durability <= 0){
 			//attempt to stick the dart to the enemy, just drop it if we can't.
 			Dart d = new Dart();
-			d.quantity(1);
 			Catalog.countUse(getClass());
 			if (sticky && enemy != null && enemy.isAlive() && enemy.alignment != Char.Alignment.ALLY){
 				PinCushion p = Buff.affect(enemy, PinCushion.class);
@@ -147,13 +137,13 @@ public abstract class TippedDart extends Dart {
 	}
 
 	//the number of regular darts lost due to merge being called
-	public static int lostDarts = 0;
+	public static long lostDarts = 0;
 
 	@Override
 	public Item merge(Item other) {
-		int total = quantity() + other.quantity();
+		long total = quantity() + other.quantity();
 		super.merge(other);
-		int extra = total - quantity();
+		long extra = total - quantity();
 
 		//need to spawn waste tipped darts as regular darts
 		if (extra > 0){
@@ -164,16 +154,13 @@ public abstract class TippedDart extends Dart {
 
 	private static int targetPos = -1;
 
-	{
-		useRoundingInDurabilityCalc = false;
-	}
-
 	@Override
-	public float durabilityPerUse(int level) {
-		float use = super.durabilityPerUse(level);
-
-		if (Dungeon.hero != null) {
-			use /= (1 + Dungeon.hero.pointsInTalent(Talent.DURABLE_TIPS));
+	public float durabilityPerUse() {
+		float use = super.durabilityPerUse(false);
+if (Dungeon.hero != null) {
+			if (Dungeon.hero.subClass == HeroSubClass.WARDEN) {
+			use /= 5;
+		}
 
 			//checks both destination and source position
 			float lotusPreserve = 0f;
@@ -215,9 +202,9 @@ public abstract class TippedDart extends Dart {
 	}
 	
 	@Override
-	public int value() {
+	public long value() {
 		//value of regular dart plus half of the seed
-		return Math.round(7.5f * quantity);
+		return 8 * quantity;
 	}
 	
 	public static final LinkedHashMap<Class<?extends Plant.Seed>, Class<?extends TippedDart>> types = new LinkedHashMap<>();
@@ -236,7 +223,7 @@ public abstract class TippedDart extends Dart {
 		types.put(Starflower.Seed.class,    HolyDart.class);
 	}
 	
-	public static TippedDart getTipped( Plant.Seed s, int quantity ){
+	public static TippedDart getTipped( Plant.Seed s, long quantity ){
 		return (TippedDart) Reflection.newInstance(types.get(s.getClass())).quantity(quantity);
 	}
 	

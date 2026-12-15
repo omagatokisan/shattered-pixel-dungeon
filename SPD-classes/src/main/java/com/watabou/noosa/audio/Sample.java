@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +27,7 @@ package com.watabou.noosa.audio;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Sound;
 import com.watabou.noosa.Game;
+import com.watabou.utils.Callback;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -61,30 +65,44 @@ public enum Sample {
 		}
 	}
 
-	public synchronized void load( final String asset){
-		if (asset != null) {
-			try {
-				Sound newSound = Gdx.audio.newSound(Gdx.files.internal(asset));
-				ids.put(asset, newSound);
-			} catch (Exception e){
-				Game.reportException(e);
+	private static LinkedList<String> loadingQueue = new LinkedList<>();
+
+	public synchronized void load( final String... assets ) {
+
+		for (String asset : assets){
+			if (!ids.containsKey(asset) && !loadingQueue.contains(asset)){
+				loadingQueue.add(asset);
 			}
 		}
+
+		//cancel if all assets are already loaded
+		if (loadingQueue.isEmpty()) return;
+
+		//load one at a time on the UI thread to prevent this blocking the UI
+		//yes this may cause hitching, but only in the first couple seconds of game runtime
+		Game.runOnRenderThread(loadingCallback);
+		
 	}
 
-	private static final LinkedList<String> loadingQueue = new LinkedList<>();
-
-	//queues multiple assets for loading, which happens in update()
-	// this prevents blocking while we load many assets
-	public void load( final String[] assets ) {
-		synchronized (loadingQueue) {
-			for (String asset : assets) {
-				if (!ids.containsKey(asset) && !loadingQueue.contains(asset)) {
-					loadingQueue.add(asset);
+	private Callback loadingCallback = new Callback() {
+		@Override
+		public void call() {
+			synchronized (INSTANCE) {
+				String asset = loadingQueue.poll();
+				if (asset != null) {
+					try {
+						Sound newSound = Gdx.audio.newSound(Gdx.files.internal(asset));
+						ids.put(asset, newSound);
+					} catch (Exception e){
+						Game.reportException(e);
+					}
+				}
+				if (!loadingQueue.isEmpty()){
+					Game.runOnRenderThread(this);
 				}
 			}
 		}
-	}
+	};
 
 	public synchronized void unload( Object src ) {
 		if (ids.containsKey( src )) {
@@ -155,12 +173,6 @@ public enum Sample {
 	}
 
 	public void update(){
-		synchronized (loadingQueue) {
-			if (!loadingQueue.isEmpty()) {
-				load(loadingQueue.poll());
-			}
-		}
-
 		synchronized (delayedSFX) {
 			if (delayedSFX.isEmpty()) return;
 			for (DelayedSoundEffect sfx : delayedSFX.toArray(new DelayedSoundEffect[0])) {

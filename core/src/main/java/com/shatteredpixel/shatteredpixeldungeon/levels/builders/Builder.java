@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,11 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.builders;
 
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
-import com.watabou.utils.GameMath;
-import com.watabou.utils.Point;
-import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
-import com.watabou.utils.Rect;
+import com.watabou.utils.*;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -69,39 +68,36 @@ public abstract class Builder {
 				}
 			}
 			
-			//iterate through all rooms we are overlapping, and find the closest one to the start
+			//iterate through all rooms we are overlapping, and find the closest one
 			Room closestRoom = null;
-			float closestDiff = Integer.MAX_VALUE;
-			boolean inside;
-			Point curDiff = new Point();
+			int closestDiff = Integer.MAX_VALUE;
+			boolean inside = true;
+			int curDiff = 0;
 			for (Room curRoom : colliding){
-				curDiff.x = curDiff.y = 0;
-				inside = true;
-
+				
 				if (start.x <= curRoom.left){
 					inside = false;
-					curDiff.x = curRoom.left - start.x;
+					curDiff += curRoom.left - start.x;
 				} else if (start.x >= curRoom.right){
 					inside = false;
-					curDiff.x = start.x - curRoom.right;
+					curDiff += start.x - curRoom.right;
 				}
 			
 				if (start.y <= curRoom.top){
 					inside = false;
-					curDiff.y = curRoom.top - start.y;
+					curDiff += curRoom.top - start.y;
 				} else if (start.y >= curRoom.bottom){
 					inside = false;
-					curDiff.y = start.y - curRoom.bottom;
+					curDiff += start.y - curRoom.bottom;
 				}
-
-				//start point is inside of room, return empty space
+				
 				if (inside){
 					space.set(start.x, start.y, start.x, start.y);
 					return space;
 				}
 				
-				if (curDiff.length() < closestDiff){
-					closestDiff = curDiff.length();
+				if (curDiff < closestDiff){
+					closestDiff = curDiff;
 					closestRoom = curRoom;
 				}
 			

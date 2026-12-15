@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,25 +26,23 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnhancedRings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.SpiritForm;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.ItemStatusHandler;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -50,7 +51,6 @@ import java.util.LinkedHashMap;
 public class Ring extends KindofMisc {
 	
 	protected Buff buff;
-	protected Class<? extends RingBuff> buffClass;
 
 	private static final LinkedHashMap<String, Integer> gems = new LinkedHashMap<String, Integer>() {
 		{
@@ -59,7 +59,6 @@ public class Ring extends KindofMisc {
 			put("topaz",ItemSpriteSheet.RING_TOPAZ);
 			put("emerald",ItemSpriteSheet.RING_EMERALD);
 			put("onyx",ItemSpriteSheet.RING_ONYX);
-			put("opal",ItemSpriteSheet.RING_OPAL);
 			put("tourmaline",ItemSpriteSheet.RING_TOURMALINE);
 			put("sapphire",ItemSpriteSheet.RING_SAPPHIRE);
 			put("amethyst",ItemSpriteSheet.RING_AMETHYST);
@@ -163,7 +162,6 @@ public class Ring extends KindofMisc {
 
 			if (Dungeon.hero.isAlive()) {
 				Catalog.setSeen(getClass());
-				Statistics.itemTypesDiscovered.add(getClass());
 			}
 		}
 	}
@@ -186,6 +184,15 @@ public class Ring extends KindofMisc {
 		if (anonymous && (handler == null || !handler.isKnown( this ))){
 			desc = desc();
 
+		//otherwise, check for item type note, rings can have either but not both
+		} else if (Notes.findCustomRecord(customNoteID) == null) {
+			Notes.CustomRecord note = Notes.findCustomRecord(getClass());
+			if (note != null){
+				//we swap underscore(0x5F) with low macron(0x2CD) here to avoid highlighting in the item window
+				desc = Messages.get(this, "custom_note", note.title().replace('_', 'ˍ')) + "\n\n" + super.info();
+			} else {
+				desc = super.info();
+			}
 		} else {
 			desc = super.info();
 		}
@@ -212,15 +219,15 @@ public class Ring extends KindofMisc {
 		return "";
 	}
 
-	public String upgradeStat1(int level){
+	public String upgradeStat1(long level){
 		return null;
 	}
 
-	public String upgradeStat2(int level){
+	public String upgradeStat2(long level){
 		return null;
 	}
 
-	public String upgradeStat3(int level){
+	public String upgradeStat3(long level){
 		return null;
 	}
 	
@@ -228,7 +235,7 @@ public class Ring extends KindofMisc {
 	public Item upgrade() {
 		super.upgrade();
 		
-		if (Random.Int(3) == 0) {
+		if (Dungeon.Int(3) == 0) {
 			cursed = false;
 		}
 		
@@ -247,10 +254,6 @@ public class Ring extends KindofMisc {
 		return super.identify(byHero);
 	}
 
-	public void setIDReady(){
-		levelsToID = -1;
-	}
-
 	public boolean readyToIdentify(){
 		return !isIdentified() && levelsToID <= 0;
 	}
@@ -260,20 +263,15 @@ public class Ring extends KindofMisc {
 		//+0: 66.67% (2/3)
 		//+1: 26.67% (4/15)
 		//+2: 6.67%  (1/15)
-		int n = 0;
-		if (Random.Int(3) == 0) {
+		int n = 1;
+		if (Dungeon.Int(3) == 0) {
 			n++;
-			if (Random.Int(5) == 0){
+			if (Dungeon.Int(5) == 0){
 				n++;
 			}
 		}
 		level(n);
-		
-		//30% chance to be cursed
-		if (Random.Float() < 0.3f) {
-			cursed = true;
-		}
-		
+
 		return this;
 	}
 	
@@ -290,7 +288,7 @@ public class Ring extends KindofMisc {
 	}
 	
 	@Override
-	public int value() {
+	public long value() {
 		int price = 75;
 		if (cursed && cursedKnown) {
 			price /= 2;
@@ -336,7 +334,7 @@ public class Ring extends KindofMisc {
 				if (levelsToID > -1){
 					GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
 				}
-				setIDReady();
+				levelsToID = -1;
 			} else {
 				identify();
 				GLog.p(Messages.get(Ring.class, "identify"));
@@ -346,8 +344,8 @@ public class Ring extends KindofMisc {
 	}
 
 	@Override
-	public int buffedLvl() {
-		int lvl = super.buffedLvl();
+	public long buffedLvl() {
+		long lvl = super.buffedLvl();
 		if (Dungeon.hero.buff(EnhancedRings.class) != null){
 			lvl++;
 		}
@@ -360,33 +358,20 @@ public class Ring extends KindofMisc {
 		for (RingBuff buff : target.buffs(type)) {
 			bonus += buff.level();
 		}
-		SpiritForm.SpiritFormBuff spiritForm = target.buff(SpiritForm.SpiritFormBuff.class);
-		if (bonus == 0
-				&& spiritForm != null
-				&& spiritForm.ring() != null
-				&& spiritForm.ring().buffClass == type){
-			bonus += spiritForm.ring().soloBonus();
-		}
 		return bonus;
 	}
 
-	public static int getBuffedBonus(Char target, Class<?extends RingBuff> type){
+	public static long getBuffedBonus(Char target, Class<?extends RingBuff> type){
 		if (target.buff(MagicImmune.class) != null) return 0;
-		int bonus = 0;
+		long bonus = -1;
 		for (RingBuff buff : target.buffs(type)) {
 			bonus += buff.buffedLvl();
 		}
-		if (bonus == 0
-				&& target.buff(SpiritForm.SpiritFormBuff.class) != null
-				&& target.buff(SpiritForm.SpiritFormBuff.class).ring() != null
-				&& target.buff(SpiritForm.SpiritFormBuff.class).ring().buffClass == type){
-			bonus += target.buff(SpiritForm.SpiritFormBuff.class).ring().soloBuffedBonus();
-		}
-		return bonus;
+		return Math.min(200_000_000_000L, bonus);
 	}
 
 	//just used for ring descriptions
-	public int soloBonus(){
+	public long soloBonus(){
 		if (cursed){
 			return Math.min( 0, Ring.this.level()-2 );
 		} else {
@@ -395,7 +380,7 @@ public class Ring extends KindofMisc {
 	}
 
 	//just used for ring descriptions
-	public int soloBuffedBonus(){
+	public long soloBuffedBonus(){
 		if (cursed){
 			return Math.min( 0, Ring.this.buffedLvl()-2 );
 		} else {
@@ -403,8 +388,16 @@ public class Ring extends KindofMisc {
 		}
 	}
 
+    public long soloVisualBonus(){
+        if (cursed){
+            return Math.min( 0, Ring.this.buffedLvl()-2 );
+        } else {
+            return Ring.this.buffedLvl();
+        }
+    }
+
 	//just used for ring descriptions
-	public int combinedBonus(Hero hero){
+	public long combinedBonus(Hero hero){
 		int bonus = 0;
 		if (hero.belongings.ring() != null && hero.belongings.ring().getClass() == getClass()){
 			bonus += hero.belongings.ring().soloBonus();
@@ -416,7 +409,7 @@ public class Ring extends KindofMisc {
 	}
 
 	//just used for ring descriptions
-	public int combinedBuffedBonus(Hero hero){
+	public long combinedBuffedBonus(Hero hero){
 		int bonus = 0;
 		if (hero.belongings.ring() != null && hero.belongings.ring().getClass() == getClass()){
 			bonus += hero.belongings.ring().soloBuffedBonus();
@@ -429,16 +422,15 @@ public class Ring extends KindofMisc {
 
 	public class RingBuff extends Buff {
 
-		@Override
-		public boolean attachTo( Char target ) {
+        @Override
+        public boolean attachTo( Char target ) {
 			if (super.attachTo( target )) {
 				//if we're loading in and the hero has partially spent a turn, delay for 1 turn
-				if (target instanceof Hero && Dungeon.hero == null && cooldown() == 0 && target.cooldown() > 0) {
-					spend(TICK);
-				}
-				return true;
-			}
-			return false;
+if (target instanceof Hero && Dungeon.hero == null && cooldown() == 0 && target.cooldown() > 0) {
+            spend( TICK );
+}
+            return true;
+        }return false;
 		}
 
 		@Override
@@ -447,11 +439,11 @@ public class Ring extends KindofMisc {
 			return true;
 		}
 
-		public int level(){
+		public long level(){
 			return Ring.this.soloBonus();
 		}
 
-		public int buffedLvl(){
+		public long buffedLvl(){
 			return Ring.this.soloBuffedBonus();
 		}
 

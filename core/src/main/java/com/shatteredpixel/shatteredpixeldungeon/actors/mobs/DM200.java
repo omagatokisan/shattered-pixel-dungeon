@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -53,21 +56,69 @@ public class DM200 extends Mob {
 		properties.add(Property.LARGE);
 
 		HUNTING = new Hunting();
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 780;
+                defenseSkill = 40;
+                EXP = 49;
+                break;
+            case 2:
+                HP = HT = 8231;
+                defenseSkill = 190;
+                EXP = 471;
+                break;
+            case 3:
+                HP = HT = 180000;
+                defenseSkill = 570;
+                EXP = 4750;
+                break;
+            case 4:
+                HP = HT = 20000000;
+                defenseSkill = 4400;
+                EXP = 180000;
+                break;
+			case 5:
+				HP = HT = 2475000000L;
+				defenseSkill = 55500;
+				EXP = 42000000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 10, 25 );
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(60, 79);
+            case 2: return Dungeon.NormalLongRange(280, 395);
+            case 3: return Dungeon.NormalLongRange(1300, 1631);
+            case 4: return Dungeon.NormalLongRange(20000, 60000);
+			case 5: return Dungeon.NormalLongRange(2500000, 5000000);
+        }
+		return Dungeon.NormalLongRange( 10, 25 );
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 85;
+            case 2: return 335;
+            case 3: return 800;
+            case 4: return 4600;
+			case 5: return 68750;
+        }
 		return 20;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 8);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(30, 47);
+            case 2: return Dungeon.NormalLongRange(100, 241);
+            case 3: return Dungeon.NormalLongRange(570, 1000);
+            case 4: return Dungeon.NormalLongRange(16000, 36000);
+			case 5: return Dungeon.NormalLongRange(1900000, 2500000);
+        }
+		return Dungeon.NormalLongRange(0, 8);
 	}
 
 	@Override
@@ -144,11 +195,6 @@ public class DM200 extends Mob {
 			if (!enemyInFOV || canAttack(enemy)) {
 				return super.act(enemyInFOV, justAlerted);
 			} else {
-
-				if (handleRecentAttackers()){
-					return act( true, justAlerted );
-				}
-
 				enemySeen = true;
 				target = enemy.pos;
 
@@ -177,8 +223,8 @@ public class DM200 extends Mob {
 					}
 
 				} else {
-					//attempt to swap targets if the current one can't be reached or vented at
-					return handleUnreachableTarget(enemyInFOV, justAlerted);
+					spend( TICK );
+					return true;
 				}
 
 			}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,31 +29,31 @@ import com.watabou.utils.Bundle;
 //A buff whose only purposes is to keep track of a count of some form
 public class CounterBuff extends Buff {
 
-	private float count = 0;
+    private float count = 0;
 
-	public void countUp( float inc ){
-		count += inc;
-	}
+    public void countUp( float inc ){
+        count += inc;
+    }
 
-	public void countDown( float inc ){
-		count -= inc;
-	}
+    public void countDown( float inc ){
+        count -= inc;
+    }
 
-	public float count(){
-		return count;
-	}
+    public float count(){
+        return count;
+    }
 
-	private static final String COUNT = "count";
+    private static final String COUNT = "count";
 
-	@Override
-	public void storeInBundle(Bundle bundle) {
-		super.storeInBundle(bundle);
-		bundle.put(COUNT, count);
-	}
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(COUNT, count);
+    }
 
-	@Override
-	public void restoreFromBundle(Bundle bundle) {
-		super.restoreFromBundle(bundle);
-		count = bundle.getFloat(COUNT);
-	}
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        count = bundle.getFloat(COUNT);
+    }
 }

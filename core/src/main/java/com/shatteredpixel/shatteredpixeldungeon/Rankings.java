@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -31,11 +34,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust;
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
@@ -49,13 +50,7 @@ import com.watabou.utils.FileUtils;
 import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.UUID;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -78,7 +73,7 @@ public enum Rankings {
 
 	public Record latestDaily;
 	public Record latestDailyReplay = null; //not stored, only meant to be temp
-	public LinkedHashMap<Long, Integer> dailyScoreHistory = new LinkedHashMap<>();
+	public LinkedHashMap<Long, Long> dailyScoreHistory = new LinkedHashMap<>();
 
 	public void submit( boolean win, Object cause ) {
 
@@ -93,15 +88,6 @@ public enum Rankings {
 			rec.version = "v" + m.group();
 		} else {
 			rec.version = "";
-		}
-
-		EscapeCrystal crystal = Dungeon.hero.belongings.getItem(EscapeCrystal.class);
-		EscapeCrystal tempStore = new EscapeCrystal(); //yes we just use a second crystal to store current belongings lmao
-		if (crystal != null){
-			crystal.detachAll(Dungeon.hero.belongings.backpack);
-			tempStore.storeHeroBelongings(Dungeon.hero);
-			crystal.restoreHeroBelongings(Dungeon.hero, null);
-			tempStore.collect();
 		}
 
 		DateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
@@ -173,49 +159,35 @@ public enum Rankings {
 		Badges.validateGamesPlayed();
 		
 		save();
-
-		if (crystal != null){
-			tempStore.restoreHeroBelongings(Dungeon.hero, null);
-		}
 	}
 
-	private int score( boolean win ) {
+	private long score(boolean win ) {
 		return (Statistics.goldCollected + Dungeon.hero.lvl * (win ? 26 : Dungeon.depth ) * 100) * (win ? 2 : 1);
 	}
 
 	//assumes a ranking is loaded, or game is ending
-	public int calculateScore(){
+	public long calculateScore(){
 
-		if (Dungeon.initialVersion > ShatteredPixelDungeon.v1_2_3){
-			Statistics.progressScore = Dungeon.hero.lvl * Statistics.deepestFloor * 65;
-			Statistics.progressScore = Math.min(Statistics.progressScore, 50_000);
+		if (Dungeon.initialVersion > 453){
+			Statistics.progressScore = Dungeon.hero.lvl * Statistics.deepestFloor * 25;
+			Statistics.progressScore = Math.min(Statistics.progressScore, 600_000);
 
 			if (Statistics.heldItemValue == 0) {
-				EscapeCrystal crystal = Dungeon.hero.belongings.getItem(EscapeCrystal.class);
-				if (crystal != null && crystal.storedItems != null){
-					Belongings stored = new Belongings(Dungeon.hero);
-					stored.restoreFromBundle(crystal.storedItems.getBundle(EscapeCrystal.BELONGINGS));
-
-					for (Item i : stored) {
-
-					}
-				}
 				for (Item i : Dungeon.hero.belongings) {
 					Statistics.heldItemValue += i.value();
 					if (i instanceof CorpseDust && Statistics.deepestFloor >= 10){
 						// in case player kept the corpse dust, for a necromancer run
-						//we also override the score here, ignoring penalties
 						Statistics.questScores[1] = 2000;
 					}
 				}
 			}
-			Statistics.treasureScore = Statistics.goldCollected + Statistics.heldItemValue;
-			Statistics.treasureScore = Math.min(Statistics.treasureScore, 20_000);
+			Statistics.treasureScore = (Statistics.goldCollected + Statistics.heldItemValue) / 1000;
+			Statistics.treasureScore = Math.min(Statistics.treasureScore, 1_000_000);
 
 			Statistics.exploreScore = 0;
 			int scorePerFloor = Statistics.floorsExplored.size * 50;
-			for (float percentExplored : Statistics.floorsExplored.valueList()){
-				Statistics.exploreScore += Math.round(percentExplored*scorePerFloor);
+			for (Boolean b : Statistics.floorsExplored.valueList()){
+				if (b) Statistics.exploreScore += scorePerFloor;
 			}
 
 			Statistics.totalBossScore = 0;
@@ -247,11 +219,13 @@ public enum Rankings {
 
 		Statistics.chalMultiplier = (float)Math.pow(1.25, Challenges.activeChallenges());
 		Statistics.chalMultiplier = Math.round(Statistics.chalMultiplier*20f)/20f;
+		Statistics.cycleMultiplier = Math.max(1, 2 * (float)Math.pow(10, Dungeon.cycle-1));
+		Statistics.cycleMultiplier = Math.round(Statistics.cycleMultiplier*20f)/20f;
 
 		Statistics.totalScore = Statistics.progressScore + Statistics.treasureScore + Statistics.exploreScore
 					+ Statistics.totalBossScore + Statistics.totalQuestScore;
 
-		Statistics.totalScore *= Statistics.winMultiplier * Statistics.chalMultiplier;
+		Statistics.totalScore *= Statistics.winMultiplier * Statistics.chalMultiplier * Statistics.cycleMultiplier;
 
 		return Statistics.totalScore;
 	}
@@ -289,19 +263,14 @@ public enum Rankings {
 					}
 				}
 			}
-			if (!(item instanceof Trinket)
-					&& !(item instanceof EscapeCrystal)
-					&& !Dungeon.quickslot.contains(item)) {
+			if (!(item instanceof Trinket) && !Dungeon.quickslot.contains(item)) {
 				belongings.backpack.items.remove(item);
 			}
 		}
 
 		//remove all buffs (ones tied to equipment will be re-applied)
 		for(Buff b : Dungeon.hero.buffs()){
-			//except Duelist's melee weapon charge buff
-			if (!(b instanceof MeleeWeapon.Charger)) {
-				Dungeon.hero.remove(b);
-			}
+			Dungeon.hero.remove(b);
 		}
 
 		rec.gameData.put( HERO, Dungeon.hero );
@@ -370,7 +339,7 @@ public enum Rankings {
 
 		Dungeon.initialVersion = data.getInt(GAME_VERSION);
 
-		if (Dungeon.initialVersion <= ShatteredPixelDungeon.v1_2_3){
+		if (Dungeon.initialVersion <= 453){
 			Statistics.gameWon = rec.win;
 		}
 		rec.score = calculateScore();
@@ -406,7 +375,7 @@ public enum Rankings {
 		bundle.put(LATEST_DAILY, latestDaily);
 
 		long[] dates = new long[dailyScoreHistory.size()];
-		int[] scores = new int[dailyScoreHistory.size()];
+		long[] scores = new long[dailyScoreHistory.size()];
 		int i = 0;
 		for (Long l : dailyScoreHistory.keySet()){
 			dates[i] = l;
@@ -458,7 +427,7 @@ public enum Rankings {
 				latestDaily = (Record) bundle.get(LATEST_DAILY);
 
 				dailyScoreHistory.clear();
-				int[] scores = bundle.getIntArray(DAILY_HISTORY_SCORES);
+				long[] scores = bundle.getLongArray(DAILY_HISTORY_SCORES);
 				int i = 0;
 				long latestDate = 0;
 				for (long date : bundle.getLongArray(DAILY_HISTORY_DATES)){
@@ -473,13 +442,6 @@ public enum Rankings {
 
 		} catch (IOException e) {
 		}
-	}
-
-	//clears all loaded data
-	public void unload(){
-		records = null;
-		lastRecord = totalNumber = wonNumber = 0;
-		latestDaily = null;
 	}
 	
 	public static class Record implements Bundlable {
@@ -513,7 +475,7 @@ public enum Rankings {
 		public String gameID;
 
 		//Note this is for summary purposes, visible score should be re-calculated from game data
-		public int score;
+		public long score;
 
 		public String customSeed;
 		public boolean daily;
@@ -550,7 +512,7 @@ public enum Rankings {
 			}
 			
 			win		    = bundle.getBoolean( WIN );
-			score	    = bundle.getInt( SCORE );
+			score	    = bundle.getLong( SCORE );
 			customSeed  = bundle.getString( SEED );
 			daily       = bundle.getBoolean( DAILY );
 

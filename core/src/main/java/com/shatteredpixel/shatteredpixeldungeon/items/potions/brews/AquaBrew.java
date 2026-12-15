@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -40,7 +43,7 @@ public class AquaBrew extends Brew {
 		geyser.pos = cell;
 		geyser.source = this;
 
-		int userPos = curUser == null ? cell : curUser.pos;
+		int userPos = curUser.pos;
 		if (userPos != cell){
 			Ballistica aim = new Ballistica(userPos, cell, Ballistica.STOP_TARGET);
 			if (aim.path.size() > aim.dist+1) {
@@ -51,13 +54,13 @@ public class AquaBrew extends Brew {
 	}
 
 	@Override
-	public int value() {
-		return (int)(60 * (quantity/(float)Recipe.OUT_QUANTITY));
+	public long value() {
+		return (long)(60 * (quantity/(float)Recipe.OUT_QUANTITY));
 	}
 
 	@Override
-	public int energyVal() {
-		return (int)(12 * (quantity/(float)Recipe.OUT_QUANTITY));
+	public long energyVal() {
+		return (long)(12 * (quantity/(float)Recipe.OUT_QUANTITY));
 	}
 
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe.SimpleRecipe {

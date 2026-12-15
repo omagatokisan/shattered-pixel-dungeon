@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,7 +41,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.GuardSprite;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
-import com.watabou.utils.Random;
 
 public class Guard extends Mob {
 
@@ -60,11 +62,45 @@ public class Guard extends Mob {
 		properties.add(Property.UNDEAD);
 		
 		HUNTING = new Hunting();
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 380;
+                defenseSkill = 38;
+                EXP = 29;
+                break;
+            case 2:
+                HP = HT = 5123;
+                defenseSkill = 186;
+                EXP = 268;
+                break;
+            case 3:
+                HP = HT = 110000;
+                defenseSkill = 468;
+                EXP = 2100;
+                break;
+            case 4:
+                HP = HT = 7100000;
+                defenseSkill = 2400;
+                EXP = 57500;
+                break;
+			case 5:
+				HP = HT = 1600000000;
+				defenseSkill = 48500;
+				EXP = 30000000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(4, 12);
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(40, 57);
+            case 2: return Dungeon.NormalLongRange(200, 278);
+            case 3: return Dungeon.NormalLongRange(725, 987);
+            case 4: return Dungeon.NormalLongRange(11000, 18000);
+			case 5: return Dungeon.NormalLongRange(700000, 1600000);
+        }
+		return Dungeon.NormalLongRange(4, 12);
 	}
 
 	private boolean chain(int target){
@@ -80,9 +116,7 @@ public class Guard extends Mob {
 		else {
 			int newPos = -1;
 			for (int i : chain.subPath(1, chain.dist)){
-				//find the closest position to the guard that's open for the target
-				if (!Dungeon.level.solid[i] && Actor.findChar(i) == null
-						&& (Dungeon.level.openSpace[i] || !Char.hasProp(enemy, Property.LARGE))){
+				if (!Dungeon.level.solid[i] && Actor.findChar(i) == null){
 					newPos = i;
 					break;
 				}
@@ -129,19 +163,31 @@ public class Guard extends Mob {
 			Dungeon.hero.interrupt();
 			Dungeon.observe();
 			GameScene.updateFog();
-		} else {
-			enemy.sprite.visible = Dungeon.level.heroFOV[pullPos];
 		}
 	}
 
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 52;
+            case 2: return 245;
+            case 3: return 640;
+            case 4: return 2800;
+			case 5: return 40500;
+        }
 		return 12;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 7);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(15, 30);
+            case 2: return Dungeon.NormalLongRange(120, 198);
+            case 3: return Dungeon.NormalLongRange(500, 780);
+            case 4: return Dungeon.NormalLongRange(9000, 13000);
+			case 5: return Dungeon.NormalLongRange(450000, 925000);
+        }
+		return Dungeon.NormalLongRange(0, 7);
 	}
 
 	@Override
@@ -181,6 +227,8 @@ public class Guard extends Mob {
 					&& !isCharmedBy( enemy )
 					&& !canAttack( enemy )
 					&& Dungeon.level.distance( pos, enemy.pos ) < 5
+
+					
 					&& chain(enemy.pos)){
 				return !(sprite.visible || enemy.sprite.visible);
 			} else {

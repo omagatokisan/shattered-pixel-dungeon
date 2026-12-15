@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,51 +29,45 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.text.DecimalFormat;
+
 public class RingOfEvasion extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_EVASION;
-		buffClass = Evasion.class;
 	}
 
-	//12.5% more evasion per level
-	private static final float EVA_FACTOR = 1.125f;
-
-	public static float evasionMultiplier( int bonus ){
-		return (float)Math.pow(EVA_FACTOR, bonus);
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					new DecimalFormat("#.###").format(100f * ((1.20f + soloVisualBonus()*0.0025f) - 1f)));
+			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						Messages.decimalFormat("#.##", 100f * ((1.20f + combinedBuffedBonus(Dungeon.hero)*0.0025f) - 1f)));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", new DecimalFormat("#.###").format(20f));
+		}
 	}
 
-	public static float evasionMultiplier( Char target ){
-		return evasionMultiplier(getBuffedBonus(target, Evasion.class));
+	public String upgradeStat1(long level){
+		if (cursed && cursedKnown) level = Math.min(-1, level-3);
+		return Messages.decimalFormat("#.##", 100f * (1.20f + level*0.0025f)) + "%";
 	}
-
+	
 	@Override
 	protected RingBuff buff( ) {
 		return new Evasion();
 	}
-
-	public class Evasion extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (evasionMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (evasionMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(evasionMultiplier(1)-1f)));
-		}
+	
+	public static float evasionMultiplier( Char target ){
+        float multiplier = 1f;
+        if (getBuffedBonus(target, Evasion.class) > 0) multiplier = 1.2f;
+        if (getBuffedBonus(target, Evasion.class) > 1) multiplier += getBuffedBonus(target, Evasion.class)*0.0025;
+        return multiplier;
 	}
 
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (evasionMultiplier(level+1)-1f)) + "%";
+	public class Evasion extends RingBuff {
 	}
 }

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,18 +24,23 @@ package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Bbat;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -43,6 +48,9 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
@@ -54,9 +62,9 @@ public class CloakOfShadows extends Artifact {
 		exp = 0;
 		levelCap = 10;
 
-		charge = Math.min(level()+3, 10);
+		charge = level()+3;
 		partialCharge = 0;
-		chargeCap = Math.min(level()+3, 10);
+		chargeCap = level()+3;
 
 		defaultAction = AC_STEALTH;
 
@@ -65,15 +73,27 @@ public class CloakOfShadows extends Artifact {
 	}
 
 	public static final String AC_STEALTH = "STEALTH";
+	public static final String AC_BBAT = "BBAT";
 
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
-		if ((isEquipped( hero ) || hero.hasTalent(Talent.LIGHT_CLOAK))
+		if ((isEquipped( hero ) || hero.heroClass == HeroClass.ROGUE)
 				&& !cursed
 				&& hero.buff(MagicImmune.class) == null
 				&& (charge > 0 || activeBuff != null)) {
 			actions.add(AC_STEALTH);
+		boolean needToSpawn = true;
+        for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
+            if (mob instanceof Bbat) {
+                needToSpawn = false;
+                break;
+            }
+        }
+        if (needToSpawn) {
+            if (hero.buff(Bbat.BbatRecharge.class) != null) needToSpawn = false;
+        }
+        if (needToSpawn) actions.add(AC_BBAT);
 		}
 		return actions;
 	}
@@ -88,7 +108,7 @@ public class CloakOfShadows extends Artifact {
 		if (action.equals( AC_STEALTH )) {
 
 			if (activeBuff == null){
-				if (!isEquipped(hero) && !hero.hasTalent(Talent.LIGHT_CLOAK)) GLog.i( Messages.get(Artifact.class, "need_to_equip") );
+				if (!isEquipped(hero) && hero.heroClass != HeroClass.ROGUE) GLog.i( Messages.get(Artifact.class, "need_to_equip") );
 				else if (cursed)       GLog.i( Messages.get(this, "cursed") );
 				else if (charge <= 0)  GLog.i( Messages.get(this, "no_charge") );
 				else {
@@ -103,13 +123,35 @@ public class CloakOfShadows extends Artifact {
 			} else {
 				activeBuff.detach();
 				activeBuff = null;
-				if (hero.invisible <= 0 && hero.buff(Preparation.class) != null){
-					hero.buff(Preparation.class).detach();
-				}
 				hero.sprite.operate( hero.pos );
 			}
 
-		}
+		} else if (action.equals(AC_BBAT)){
+            hero.sprite.operate(hero.pos, new Callback() {
+                @Override
+                public void call() {
+                    ArrayList<Integer> respawnPoints = new ArrayList<>();
+
+                    for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
+                        int p = hero.pos + PathFinder.NEIGHBOURS8[i];
+                        if (Actor.findChar( p ) == null && Dungeon.level.passable[p]) {
+                            respawnPoints.add( p );
+                        }
+                    }
+
+                    if (respawnPoints.size() > 0){
+                        Bbat bat = new Bbat();
+                        bat.pos = respawnPoints.get(Random.index( respawnPoints ));
+                        bat.HP = bat.HT = 8 + Bbat.level * 3;
+                        ((Bbat) bat).defenseSkill = 13 + Bbat.level*3;
+                        bat.state = bat.WANDERING;
+                        GameScene.add(bat);
+                        bat.sprite.emitter().burst(Speck.factory(Speck.SMOKE), 10);
+                        hero.sprite.idle();
+                    }
+                }
+            });
+        }
 	}
 
 	@Override
@@ -123,7 +165,7 @@ public class CloakOfShadows extends Artifact {
 	@Override
 	public boolean doUnequip(Hero hero, boolean collect, boolean single) {
 		if (super.doUnequip(hero, collect, single)){
-			if (!collect || !hero.hasTalent(Talent.LIGHT_CLOAK)){
+			if (!collect || hero.heroClass != HeroClass.ROGUE){
 				if (activeBuff != null){
 					activeBuff.detach();
 					activeBuff = null;
@@ -142,7 +184,7 @@ public class CloakOfShadows extends Artifact {
 		if (super.collect(container)){
 			if (container.owner instanceof Hero
 					&& passiveBuff == null
-					&& ((Hero) container.owner).hasTalent(Talent.LIGHT_CLOAK)){
+					&& ((Hero) container.owner).heroClass == HeroClass.ROGUE){
 				activate((Hero) container.owner);
 			}
 			return true;
@@ -152,7 +194,7 @@ public class CloakOfShadows extends Artifact {
 	}
 
 	@Override
-	protected void onDetach() {
+    public void onDetach() {
 		if (passiveBuff != null){
 			passiveBuff.detach();
 			passiveBuff = null;
@@ -178,7 +220,7 @@ public class CloakOfShadows extends Artifact {
 		if (cursed || target.buff(MagicImmune.class) != null) return;
 
 		if (charge < chargeCap) {
-			if (!isEquipped(target)) amount *= 0.75f*target.pointsInTalent(Talent.LIGHT_CLOAK)/3f;
+			if (!isEquipped(target)) amount *= 0.66f;
 			partialCharge += 0.25f*amount;
 			while (partialCharge >= 1f) {
 				charge++;
@@ -196,10 +238,10 @@ public class CloakOfShadows extends Artifact {
 		charge = Math.min(charge+amount, chargeCap);
 		updateQuickslot();
 	}
-	
+
 	@Override
 	public Item upgrade() {
-		chargeCap = Math.min(chargeCap + 1, 10);
+		chargeCap = chargeCap+1;
 		return super.upgrade();
 	}
 
@@ -222,7 +264,7 @@ public class CloakOfShadows extends Artifact {
 	}
 
 	@Override
-	public int value() {
+	public long value() {
 		return 0;
 	}
 
@@ -233,11 +275,11 @@ public class CloakOfShadows extends Artifact {
 				if (activeBuff == null && Regeneration.regenOn()) {
 					float missing = (chargeCap - charge);
 					if (level() > 7) missing += 5*(level() - 7)/3f;
-					float turnsToCharge = (45 - missing);
-					turnsToCharge /= rechargeSpeedMultiplier(target);
+					float turnsToCharge = Math.max(1, 45 - missing);
+					turnsToCharge /= RingOfEnergy.artifactChargeMultiplier(target);
 					float chargeToGain = (1f / turnsToCharge);
 					if (!isEquipped(Dungeon.hero)){
-						chargeToGain *= 0.75f*Dungeon.hero.pointsInTalent(Talent.LIGHT_CLOAK)/3f;
+						chargeToGain *= 0.66f;
 					}
 					partialCharge += chargeToGain;
 				}
@@ -303,9 +345,6 @@ public class CloakOfShadows extends Artifact {
 		public boolean attachTo( Char target ) {
 			if (super.attachTo( target )) {
 				target.invisible++;
-				if (target instanceof Hero && ((Hero) target).subClass == HeroSubClass.ASSASSIN){
-					Buff.affect(target, Preparation.class);
-				}
 				if (target instanceof Hero && ((Hero) target).hasTalent(Talent.PROTECTIVE_SHADOWS)){
 					Buff.affect(target, Talent.ProtectiveShadowsTracker.class);
 				}
@@ -328,7 +367,7 @@ public class CloakOfShadows extends Artifact {
 					((Hero) target).interrupt();
 				} else {
 					//target hero level is 1 + 2*cloak level
-					int lvlDiffFromTarget = ((Hero) target).lvl - (1+level()*2);
+					int lvlDiffFromTarget = (int) (((Hero) target).lvl - (1+level()*2));
 					//plus an extra one for each level after 6
 					if (level() >= 7){
 						lvlDiffFromTarget -= level()-6;
@@ -364,6 +403,11 @@ public class CloakOfShadows extends Artifact {
 			detach();
 		}
 
+        public void dispelAssassin(){
+            updateQuickslot();
+            charge = Math.min(0, charge - 2);
+        }
+
 		@Override
 		public void fx(boolean on) {
 			if (on) target.sprite.add( CharSprite.State.INVISIBLE );
@@ -382,7 +426,7 @@ public class CloakOfShadows extends Artifact {
 		
 		private static final String TURNSTOCOST = "turnsToCost";
 		private static final String BARRIER_INC = "barrier_inc";
-		
+
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);

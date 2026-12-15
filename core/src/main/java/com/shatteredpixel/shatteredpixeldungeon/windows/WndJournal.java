@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RatKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -39,11 +43,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -78,7 +80,6 @@ import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.Visual;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.RectF;
 import com.watabou.utils.Reflection;
@@ -101,16 +102,9 @@ public class WndJournal extends WndTabbed {
 	private NotesTab notesTab;
 	private CatalogTab catalogTab;
 	private BadgesTab badgesTab;
-	
 	public static int last_index = 0;
-
-	private static WndJournal INSTANCE = null;
 	
 	public WndJournal(){
-
-		if (INSTANCE != null){
-			INSTANCE.hide();
-		}
 		
 		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
 		int height = PixelScene.landscape() ? HEIGHT_L : HEIGHT_P;
@@ -140,7 +134,6 @@ public class WndJournal extends WndTabbed {
 		add(badgesTab);
 		badgesTab.setRect(0, 0, width, height);
 		badgesTab.updateList();
-		
 		Tab[] tabs = {
 				new IconTab( Icons.JOURNAL.get() ) {
 					protected void select( boolean value ) {
@@ -211,8 +204,6 @@ public class WndJournal extends WndTabbed {
 		layoutTabs();
 		
 		select(last_index);
-
-		INSTANCE = this;
 	}
 
 	@Override
@@ -263,7 +254,6 @@ public class WndJournal extends WndTabbed {
 					@Override
 					public boolean onClick(float x, float y) {
 						if (inside( x, y ) && found) {
-							Sample.INSTANCE.play( Assets.Sounds.CLICK );
 							ShatteredPixelDungeon.scene().addToFront( new WndStory( Document.ADVENTURERS_GUIDE.pageSprite(page),
 									Document.ADVENTURERS_GUIDE.pageTitle(page),
 									Document.ADVENTURERS_GUIDE.pageBody(page) ));
@@ -506,8 +496,7 @@ public class WndJournal extends WndTabbed {
 						@Override
 						public boolean onClick(float x, float y) {
 							if (inside(x, y)) {
-								Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
-								GameScene.show(new CustomNoteButton.CustomNoteWindow(rec, WndJournal.INSTANCE));
+								GameScene.show(new CustomNoteButton.CustomNoteWindow(rec));
 								return true;
 							} else {
 								return false;
@@ -583,7 +572,6 @@ public class WndJournal extends WndTabbed {
 		private static final int LORE_IDX = 3;
 
 		private ScrollingGridPane grid;
-		
 		@Override
 		protected void createChildren() {
 			itemButtons = new RedButton[NUM_BUTTONS];
@@ -644,7 +632,7 @@ public class WndJournal extends WndTabbed {
 					itemButtons[i].icon().resetColor();
 				}
 			}
-			
+
 			grid.scrollTo( 0, 0 );
 
 			if (currentItemIdx == EQUIP_IDX) {
@@ -688,7 +676,6 @@ public class WndJournal extends WndTabbed {
 					grid.addHeader("_" + Messages.titleCase(bestiary.title()) + "_ (" + bestiary.totalSeen() + "/" + bestiary.totalEntities() + "):");
 					addGridEntities(grid, bestiary.entities());
 				}
-
 			} else {
 				int totalItems = 0;
 				int totalSeen = 0;
@@ -742,7 +729,7 @@ public class WndJournal extends WndTabbed {
 
 			grid.scrollTo(0, scrollPositions[currentItemIdx]);
 		}
-		
+
 	}
 
 	//also includes item-like things such as enchantments, glyphs, curses.
@@ -771,15 +758,11 @@ public class WndJournal extends WndTabbed {
 
 				sprite = new ItemSprite(item.image, seen ? item.glowing() : null);
 				if (!seen)  {
-					if (item instanceof ExoticPotion){
-						sprite.frame(ItemSpriteSheet.POTION_CRIMSON);
-					}
 					sprite.lightness(0);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_item");
-					desc += "\n\n" + Messages.get(item, "discover_hint");
 				} else {
-					title = Messages.titleCase( item.name() );
+					title = Messages.titleCase(item.trueName());
 					//some items don't include direct stats, generally when they're not applicable
 					if (item instanceof ClassArmor || item instanceof SpiritBow){
 						desc += item.desc();
@@ -827,7 +810,6 @@ public class WndJournal extends WndTabbed {
 					sprite.lightness(0f);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_enchantment");
-					desc += "\n\n" + Messages.get(ench, "discover_hint");
 				}
 
 			} else if (Armor.Glyph.class.isAssignableFrom(itemClass)){
@@ -843,7 +825,6 @@ public class WndJournal extends WndTabbed {
 					sprite.lightness(0f);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_glyph");
-					desc += "\n\n" + Messages.get(glyph, "discover_hint");
 				}
 
 			}
@@ -854,7 +835,6 @@ public class WndJournal extends WndTabbed {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
-						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image sprite = new ItemSprite();
 						sprite.copy(icon);
 						if (ShatteredPixelDungeon.scene() instanceof GameScene){
@@ -913,19 +893,16 @@ public class WndJournal extends WndTabbed {
 					title = Messages.titleCase(mob.name());
 					desc = mob.description();
 					if (Bestiary.encounterCount(entityCls) > 1){
-						desc += "\n\n" + Messages.get(CatalogTab.class, "enemy_count", Bestiary.encounterCount(entityCls));
+						if (entityCls == RatKing.class){
+							desc += "\n\n" + Messages.get(CatalogTab.class, "barter_count", Bestiary.encounterCount(entityCls));
+						} else {
+							desc += "\n\n" + Messages.get(CatalogTab.class, "enemy_count", Bestiary.encounterCount(entityCls));
+						}
 					}
 				} else {
 					icon.lightness(0f);
 					title = "???";
-					if (mob instanceof WandOfRegrowth.Lotus){
-						desc = Messages.get(CatalogTab.class, "not_seen_plant");
-					} else if (mob.alignment == Char.Alignment.ENEMY){
-						desc = Messages.get(CatalogTab.class, "not_seen_enemy");
-					} else {
-						desc = Messages.get(CatalogTab.class, "not_seen_ally");
-					}
-					desc += "\n\n" + Messages.get(mob, "discover_hint");
+					desc = mob.alignment == Char.Alignment.ENEMY ? Messages.get(CatalogTab.class, "not_seen_enemy") : Messages.get(CatalogTab.class, "not_seen_ally");
 				}
 
 				//we have to clip the bounds of the sprite if it's too large
@@ -957,9 +934,8 @@ public class WndJournal extends WndTabbed {
 					}
 				} else {
 					icon.lightness(0f);
-					title = "???";
+title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_trap");
-					desc += "\n\n" + Messages.get(trap, "discover_hint");
 				}
 
 			} else if (Plant.class.isAssignableFrom(entityCls)){
@@ -977,7 +953,6 @@ public class WndJournal extends WndTabbed {
 					icon.lightness(0f);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_plant");
-					desc += "\n\n" + Messages.get(plant, "discover_hint");
 				}
 
 			}
@@ -989,7 +964,6 @@ public class WndJournal extends WndTabbed {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
-						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image image;
 						if (seen && finalMob != null){
 							image = finalMob.sprite();
@@ -1032,7 +1006,6 @@ public class WndJournal extends WndTabbed {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
-						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image sprite = new Image(icon);
 						if (seen) {
 							if (ShatteredPixelDungeon.scene() instanceof GameScene){
@@ -1045,11 +1018,9 @@ public class WndJournal extends WndTabbed {
 							hardLightBG(1, 1, 1);
 						} else {
 							if (ShatteredPixelDungeon.scene() instanceof GameScene){
-								GameScene.show(new WndJournalItem(sprite, "???",
-										Messages.get(CatalogTab.class, "not_seen_lore") + "\n\n" + doc.discoverHint()));
+								GameScene.show(new WndJournalItem(sprite, "???", Messages.get(CatalogTab.class, "not_seen_lore")));
 							} else {
-								ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, "???",
-										Messages.get(CatalogTab.class, "not_seen_lore") + "\n\n" + doc.discoverHint()));
+								ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, "???", Messages.get(CatalogTab.class, "not_seen_lore")));
 							}
 
 						}
@@ -1065,10 +1036,10 @@ public class WndJournal extends WndTabbed {
 				text.measure();
 				gridItem.addSecondIcon( text );
 				if (!read) {
-					gridItem.hardLightBG(0.6f, 1f, 2f);
+					gridItem.hardLightBG(1f, 1f, 2f);
 				}
 			} else {
-				gridItem.hardLightBG(2.2f, 1f, 2.2f);
+				gridItem.hardLightBG(2f, 1f, 2f);
 			}
 			grid.addItem(gridItem);
 		}

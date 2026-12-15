@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,21 +39,21 @@ public class Scimitar extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT_SLASH;
 		hitSoundPitch = 1.2f;
 
-		tier = 3;
+		internalTier = tier = 3;
 		DLY = 0.8f; //1.25x speed
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  4*(tier+1) +    //16 base, down from 20
-				lvl*(tier+1);   //scaling unchanged
+	public long max(long lvl) {
+		return  5L*(tier()+1) +    //20 base, down from 24
+				lvl*(tier()+1);   //+5
 	}
 
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
 		beforeAbilityUsed(hero, null);
 		//1 turn less as using the ability is instant
-		Buff.prolong(hero, SwordDance.class, 3+buffedLvl());
+		Buff.prolong(hero, SwordDance.class, 3+buffedLvl()/250);
 		hero.sprite.operate(hero.pos);
 		hero.next();
 		afterAbilityUsed(hero);
@@ -59,15 +62,15 @@ public class Scimitar extends MeleeWeapon {
 	@Override
 	public String abilityInfo() {
 		if (levelKnown){
-			return Messages.get(this, "ability_desc", 4+buffedLvl());
+			return Messages.get(this, "ability_desc", 4+buffedLvl()/250);
 		} else {
 			return Messages.get(this, "typical_ability_desc", 4);
 		}
 	}
 
 	@Override
-	public String upgradeAbilityStat(int level) {
-		return Integer.toString(4+level);
+	public String upgradeAbilityStat(long level) {
+		return Long.toString(4+level);
 	}
 
 	public static class SwordDance extends FlavourBuff {

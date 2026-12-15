@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -25,7 +28,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -57,21 +59,69 @@ public class Golem extends Mob {
 
 		WANDERING = new Wandering();
 		HUNTING = new Hunting();
+        switch (Dungeon.cycle){
+            case 1:
+                HP = HT = 1095;
+                defenseSkill = 67;
+                EXP = 78;
+                break;
+            case 2:
+                HP = HT = 17980;
+                defenseSkill = 240;
+                EXP = 687;
+                break;
+            case 3:
+                HP = HT = 400000;
+                defenseSkill = 780;
+                EXP = 8250;
+                break;
+            case 4:
+                HP = HT = 170000000;
+                defenseSkill = 7000;
+                EXP = 1750000;
+                break;
+			case 5:
+				HP = HT = 3200000000L;
+				defenseSkill = 90500;
+				EXP = 185000000;
+				break;
+        }
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 25, 30 );
+	public long damageRoll() {
+        switch (Dungeon.cycle) {
+            case 1: return Dungeon.NormalLongRange(69, 96);
+            case 2: return Dungeon.NormalLongRange(300, 519);
+            case 3: return Dungeon.NormalLongRange(1900, 2650);
+            case 4: return Dungeon.NormalLongRange(65000, 180000);
+			case 5: return Dungeon.NormalLongRange(6000000, 9000000);
+        }
+		return Dungeon.NormalLongRange( 25, 30 );
 	}
 	
 	@Override
 	public int attackSkill( Char target ) {
+        switch (Dungeon.cycle){
+            case 1: return 124;
+            case 2: return 400;
+            case 3: return 1100;
+            case 4: return 8300;
+			case 5: return 120000;
+        }
 		return 28;
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 12);
+	public long cycledDrRoll() {
+        switch (Dungeon.cycle){
+            case 1: return Dungeon.NormalLongRange(40, 68);
+            case 2: return Dungeon.NormalLongRange(160, 333);
+            case 3: return Dungeon.NormalLongRange(1100, 1800);
+            case 4: return Dungeon.NormalLongRange(70000, 125000);
+			case 5: return Dungeon.NormalLongRange(3900000, 7000000);
+        }
+		return Dungeon.NormalLongRange(0, 12);
 	}
 
 	@Override
@@ -83,7 +133,7 @@ public class Golem extends Mob {
 
 	@Override
 	public void rollToDropLoot() {
-		Imp.Quest.oldProcess( this );
+		Imp.Quest.process( this );
 		super.rollToDropLoot();
 	}
 
@@ -127,29 +177,17 @@ public class Golem extends Mob {
 		enemyTeleCooldown--;
 		if (teleporting){
 			((GolemSprite)sprite).teleParticles(false);
-			if (!selfTeleport(target)){
-				//try one more time
+			if (Actor.findChar(target) == null && Dungeon.level.openSpace[target]) {
+				ScrollOfTeleportation.appear(this, target);
+				selfTeleCooldown = 30;
+			} else {
 				target = Dungeon.level.randomDestination(this);
-				selfTeleport(target);
 			}
 			teleporting = false;
 			spend(TICK);
 			return true;
 		}
 		return super.act();
-	}
-
-	private boolean selfTeleport( int cell ){
-		if (Actor.findChar(cell) == null && Dungeon.level.openSpace[cell]) {
-			PinCushion pin = buff(PinCushion.class);
-			if (pin != null){
-				pin.detach();
-			}
-			ScrollOfTeleportation.appear(this, cell);
-			selfTeleCooldown = 100;
-			return true;
-		}
-		return false;
 	}
 
 	public void onZapComplete(){
@@ -164,7 +202,6 @@ public class Golem extends Mob {
 		for (int i : PathFinder.NEIGHBOURS8){
 			if (Dungeon.level.passable[pos + i]
 				&& Actor.findChar(pos+i) == null
-				&& (Dungeon.level.openSpace[pos+i] || !Char.hasProp(enemy, Property.LARGE))
 				&& Dungeon.level.trueDistance(pos+i, enemy.pos) > Dungeon.level.trueDistance(bestPos, enemy.pos)){
 				bestPos = pos+i;
 			}
@@ -226,11 +263,6 @@ public class Golem extends Mob {
 			if (!enemyInFOV || canAttack(enemy)) {
 				return super.act(enemyInFOV, justAlerted);
 			} else {
-
-				if (handleRecentAttackers()){
-					return act( true, justAlerted );
-				}
-
 				enemySeen = true;
 				target = enemy.pos;
 
@@ -260,28 +292,11 @@ public class Golem extends Mob {
 					}
 
 				} else {
-					//attempt to swap targets if the current one can't be reached or teleported
-					return handleUnreachableTarget(enemyInFOV, justAlerted);
+					spend( TICK );
+					return true;
 				}
 
 			}
-		}
-
-		@Override
-		protected boolean handleUnreachableTarget(boolean enemyInFOV, boolean justAlerted) {
-			boolean result = super.handleUnreachableTarget(enemyInFOV, justAlerted);
-
-			//try to self-teleport in these cases, unless we're in stealth gameplay (no random TP there)
-			if (state == WANDERING && !(state instanceof Mob.StealthGameplayWandering)){
-				target =  Dungeon.level.randomDestination( Golem.this );
-				if (!Dungeon.bossLevel() && target != -1 && target != pos && selfTeleCooldown <= 0) {
-					((GolemSprite)sprite).teleParticles(true);
-					teleporting = true;
-					spend( TICK ); //already spent a turn swapping states, so just 1 here
-				}
-			}
-
-			return result;
 		}
 	}
 

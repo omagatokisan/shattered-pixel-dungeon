@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
 
 public class TelekineticGrab extends TargetedSpell {
 
@@ -58,12 +59,6 @@ public class TelekineticGrab extends TargetedSpell {
 	}
 
 	@Override
-	protected float timeToCast() {
-		//time is processed in the spell's logic, as it relates to items picked up
-		return 0;
-	}
-
-	@Override
 	protected void affectTarget(Ballistica bolt, Hero hero) {
 		Char ch = Actor.findChar(bolt.collisionPos);
 
@@ -75,76 +70,66 @@ public class TelekineticGrab extends TargetedSpell {
 			}
 		}
 
-		float totalpickupTime = 0;
-
 		if (ch != null && ch.buff(PinCushion.class) != null){
 
 			while (ch.buff(PinCushion.class) != null) {
 				Item item = ch.buff(PinCushion.class).grabOne();
 
 				if (item.doPickUp(hero, ch.pos)) {
-					totalpickupTime += item.pickupDelay();
+					hero.spend(-Item.TIME_TO_PICK_UP); //casting the spell already takes a turn
 					GLog.i( Messages.capitalize(Messages.get(hero, "you_now_have", item.name())) );
 
 				} else {
 					GLog.w(Messages.get(this, "cant_grab"));
 					Dungeon.level.drop(item, ch.pos).sprite.drop();
-					break;
+					return;
 				}
 
-			}
-
-			//casting the spell takes at most 1 turn
-			if (totalpickupTime > 1){
-				hero.spend(-(totalpickupTime-1));
 			}
 
 		} else if (Dungeon.level.heaps.get(bolt.collisionPos) != null){
 
-			Heap h = Dungeon.level.heaps.get(bolt.collisionPos);
+			for (int n : PathFinder.NEIGHBOURS9){
+				int cell = bolt.collisionPos + n;
 
-			if (h.type != Heap.Type.HEAP){
-				GLog.w(Messages.get(this, "cant_grab"));
-				hero.spend(Actor.TICK);
-				h.sprite.drop();
-			} else {
+				Heap h = Dungeon.level.heaps.get(cell);
+				if (h != null) {
 
-				while (!h.isEmpty()) {
-					Item item = h.peek();
-					if (item.doPickUp(hero, h.pos)) {
-						h.pickUp();
-						totalpickupTime += item.pickupDelay();
-						GLog.i(Messages.capitalize(Messages.get(hero, "you_now_have", item.name())));
-
-					} else {
+					if (h.type != Heap.Type.HEAP) {
 						GLog.w(Messages.get(this, "cant_grab"));
 						h.sprite.drop();
-						break;
+						continue;
 					}
-				}
 
-				//casting the spell takes at most 1 turn
-				if (totalpickupTime > 1) {
-					hero.spend(-(totalpickupTime - 1));
+					while (!h.isEmpty()) {
+						Item item = h.peek();
+						if (item.doPickUp(hero, h.pos)) {
+							h.pickUp();
+							hero.spend(-Item.TIME_TO_PICK_UP); //casting the spell already takes a turn
+							GLog.i(Messages.capitalize(Messages.get(hero, "you_now_have", item.name())));
+						} else {
+							GLog.w(Messages.get(this, "cant_grab"));
+							h.sprite.drop();
+							break;
+						}
+					}
 				}
 			}
 
 		} else {
 			GLog.w(Messages.get(this, "no_target"));
-			hero.spend(Actor.TICK);
 		}
 
-		onSpellused();
 	}
 
 	@Override
-	public int value() {
-		return (int)(50 * (quantity/(float)Recipe.OUT_QUANTITY));
+	public long value() {
+		return (long)(60 * (quantity/(float)Recipe.OUT_QUANTITY));
 	}
 
 	@Override
-	public int energyVal() {
-		return (int)(10 * (quantity/(float)Recipe.OUT_QUANTITY));
+	public long energyVal() {
+		return (long)(12 * (quantity/(float)Recipe.OUT_QUANTITY));
 	}
 
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe.SimpleRecipe {

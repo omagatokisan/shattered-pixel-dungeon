@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -52,7 +55,7 @@ public class WndSadGhost extends Window {
 		super();
 
 		this.ghost = ghost;
-		
+
 		IconTitle titlebar = new IconTitle();
 		RenderedTextBlock message;
 		switch (type){
@@ -115,7 +118,7 @@ public class WndSadGhost extends Window {
 		} else if (reward instanceof Armor && Ghost.Quest.glyph != null){
 			((Armor) reward).inscribe(Ghost.Quest.glyph);
 		}
-		
+
 		reward.identify(false);
 		if (reward.doPickUp( Dungeon.hero )) {
 			GLog.i( Messages.capitalize(Messages.get(Dungeon.hero, "you_now_have", reward.name())) );

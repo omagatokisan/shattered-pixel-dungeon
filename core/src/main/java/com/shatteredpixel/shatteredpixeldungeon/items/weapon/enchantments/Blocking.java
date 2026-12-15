@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,7 +27,6 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -34,7 +36,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
-import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 public class Blocking extends Weapon.Enchantment {
@@ -42,9 +43,9 @@ public class Blocking extends Weapon.Enchantment {
 	private static ItemSprite.Glowing BLUE = new ItemSprite.Glowing( 0x0000FF );
 	
 	@Override
-	public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
+	public long proc(Weapon weapon, Char attacker, Char defender, long damage) {
 		
-		int level = Math.max( 0, weapon.buffedLvl() );
+		long level = Math.max( 0, weapon.buffedLvl() );
 
 		// lvl 0 - 10%
 		// lvl 1 ~ 12%
@@ -67,32 +68,23 @@ public class Blocking extends Weapon.Enchantment {
 	public ItemSprite.Glowing glowing() {
 		return BLUE;
 	}
-
+	
 	public static class BlockBuff extends ShieldBuff {
 
 		{
 			type = buffType.POSITIVE;
-
-			shieldUsePriority = 2;
 		}
-
-		private float left = 5f;
 
 		@Override
 		public boolean act() {
-			left -= HoldFast.buffDecayFactor(target);
-			if (left <= 0) {
-				detach();
-			} else {
-				spend(TICK);
-			}
+			detach();
 			return true;
 		}
 
 		@Override
-		public void setShield(int shield) {
+		public void setShield(long shield) {
 			super.setShield(shield);
-			left = 5f;
+			postpone(5f);
 		}
 
 		@Override
@@ -116,31 +108,18 @@ public class Blocking extends Weapon.Enchantment {
 
 		@Override
 		public float iconFadePercent() {
-			return Math.max(0, (5f - left) / 5f);
+			return Math.max(0, (5f - visualcooldown()) / 5f);
 		}
 
 		@Override
 		public String iconTextDisplay() {
-			return Integer.toString((int)left);
+			return Integer.toString((int)visualcooldown());
 		}
 
 		@Override
 		public String desc() {
-			return Messages.get(this, "desc", shielding(), dispTurns(left));
+			return Messages.get(this, "desc", shielding(), dispTurns(visualcooldown()));
 		}
-
-		public static String LEFT = "left";
-
-		@Override
-		public void storeInBundle(Bundle bundle) {
-			super.storeInBundle(bundle);
-			bundle.put(LEFT, left);
-		}
-
-		@Override
-		public void restoreFromBundle(Bundle bundle) {
-			super.restoreFromBundle(bundle);
-			left = bundle.getFloat(LEFT);
-		}
+	
 	}
 }

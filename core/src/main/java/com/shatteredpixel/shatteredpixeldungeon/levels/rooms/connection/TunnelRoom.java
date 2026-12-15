@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,12 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.connection;
 
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.watabou.utils.GameMath;
-import com.watabou.utils.PathFinder;
-import com.watabou.utils.Point;
-import com.watabou.utils.PointF;
-import com.watabou.utils.Random;
-import com.watabou.utils.Rect;
+import com.watabou.utils.*;
 
 //tunnels along the rooms center, with straight lines
 public class TunnelRoom extends ConnectionRoom {
@@ -79,15 +77,14 @@ public class TunnelRoom extends ConnectionRoom {
 
 		//fill in an extra diagonal tile at center randomly if we're a larger room with many connections
 		//this makes the shape a bit more varied in these cases
-		if (width() >= 7 && height() >= 7 && connected.size() >= 4 && c.square() == 0){
-			int cell = level.pointToCell(new Point(c.left, c.top));
-			int ofs = 2*Random.Int(4);
-
-			//check that it doesn't create and extra tile of tunnel before doing so
-			if (level.map[cell + PathFinder.CIRCLE8[(ofs+7)%8]] == floor
-				&& level.map[cell + PathFinder.CIRCLE8[(ofs+1)%8]] == floor){
-				Painter.set(level, cell + PathFinder.CIRCLE8[ofs], floor);
-			}
+		if (width() >= 7 && height() >= 7 && connected.size() > 4 && c.square() == 0){
+			Point p = new Point(c.left, c.top);
+			p.x += Random.Int(2) == 0 ? 1 : -1;
+			p.y += Random.Int(2) == 0 ? 1 : -1;
+			//also prevent filling a tile outside the room in rare cases
+			p.x = (int)GameMath.gate(left+1, p.x, right-1);
+			p.y = (int)GameMath.gate(top+1, p.y, bottom-1);
+			Painter.set(level, p, floor);
 		}
 
 		for (Door door : connected.values()) {

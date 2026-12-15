@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,11 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.CrystalKey;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.GoldenKey;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.WornKey;
+import com.shatteredpixel.shatteredpixeldungeon.items.keys.*;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
@@ -50,14 +49,14 @@ public class KeyDisplay extends Visual {
 	private SmartTexture tx = TextureCache.get(Assets.Interfaces.MENU_BTN);
 	
 	private boolean dirty = true;
-	private int[] keys;
+	private long[] keys;
 	
 	//mapping of key types to slots in the array, 0 is reserved for black (missed) keys
 	//this also determines the order these keys will appear (lower first)
 	//and the order they will be truncated if there is no space (higher first, larger counts first)
 	private static final LinkedHashMap<Class<? extends Key>, Integer> keyMap = new LinkedHashMap<>();
 	static {
-		keyMap.put(WornKey.class, 1);
+		keyMap.put(SkeletonKey.class, 1);
 		keyMap.put(CrystalKey.class, 2);
 		keyMap.put(GoldenKey.class, 3);
 		keyMap.put(IronKey.class, 4);
@@ -69,26 +68,26 @@ public class KeyDisplay extends Visual {
 		super(0, 0, 0, 0);
 	}
 	
-	public synchronized void updateKeys(){
-		keys = new int[keyMap.size()+1];
+	public void updateKeys(){
+		keys = new long[keyMap.size()+1];
 		
 		for (Notes.KeyRecord rec : Notes.getRecords(Notes.KeyRecord.class)){
 			if (rec.depth() < Dungeon.depth){
 				//only ever 1 black key
 				keys[0] = 1;
-			} else if (rec.depth() == Dungeon.depth && Dungeon.branch == 0){
+			} else if (rec.depth() == Dungeon.depth){
 				keys[keyMap.get(rec.type())] += rec.quantity();
 			}
 		}
 		
 		totalKeys = 0;
-		for (int k : keys){
+		for (long k : keys){
 			totalKeys += k;
 		}
 		dirty = true;
 	}
 	
-	public int keyCount(){
+	public long keyCount(){
 		return totalKeys;
 	}
 	
@@ -120,7 +119,7 @@ public class KeyDisplay extends Visual {
 		script.drawQuadSet( buffer, totalKeys, 0 );
 	}
 	
-	private synchronized void updateVertices(){
+	private void updateVertices(){
 		//assumes shorter key sprite
 		int maxRows = (int)(height +1) / 5;
 		
@@ -132,7 +131,7 @@ public class KeyDisplay extends Visual {
 		
 		while (totalKeys > maxKeys){
 			Class<? extends Key> mostType = null;
-			int mostNum = 0;
+			long mostNum = 0;
 			for (Class<?extends Key> k : keyMap.keySet()){
 				if (keys[keyMap.get(k)] >= mostNum){
 					mostType = k;

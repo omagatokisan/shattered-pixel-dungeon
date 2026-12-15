@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,61 +29,46 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.text.DecimalFormat;
+
 public class RingOfTenacity extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_TENACITY;
-		buffClass = Tenacity.class;
 	}
 
-	//damage taken is reduced by up to 15% per level
-	private static final float MAX_DMG_FACTOR = 0.85f;
-
-	public static float maxDamageMultiplier( int bonus ){
-		return (float)Math.pow(MAX_DMG_FACTOR, bonus);
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					new DecimalFormat("#.###").format(100f * (1f - (0.85f - soloVisualBonus()*0.0015))));
+			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						Messages.decimalFormat("#.##", 100f * (1f - (0.85f - combinedBuffedBonus(Dungeon.hero)*0.0015))));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", new DecimalFormat("#.###").format(15f));
+		}
 	}
 
-	public static float maxDamageMultiplier( Char target ){
-		return maxDamageMultiplier(getBuffedBonus( target, Tenacity.class));
-	}
-
-	public static float effectiveDamageMultiplier( int bonus, float HPPercent ){
-		return (float)Math.pow(MAX_DMG_FACTOR, bonus*HPPercent);
-	}
-
-	public static float effectiveDamageMultiplier( Char target ){
-		float missingHPPercent = ((float)(target.HT - target.HP)/target.HT);
-		return effectiveDamageMultiplier(getBuffedBonus( target, Tenacity.class), missingHPPercent);
+	public String upgradeStat1(long level){
+		if (cursed && cursedKnown) level = Math.min(-1, level-3);
+		return Messages.decimalFormat("#.##", 100f * (1f - (0.85f - level*0.0015))) + "%";
 	}
 
 	@Override
 	protected RingBuff buff( ) {
 		return new Tenacity();
 	}
-
-	public class Tenacity extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (1f - maxDamageMultiplier(soloBuffedBonus()))));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (1f - maxDamageMultiplier(combinedBuffedBonus(Dungeon.hero)))));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(1f - maxDamageMultiplier(1))));
-		}
+	
+	public static float damageMultiplier( Char t ){
+        float multiplier = 0.85f;
+		if (getBuffedBonus(t, Tenacity.class) > 0) multiplier = 1.1f;
+		if (getBuffedBonus(t, Tenacity.class) > 1) multiplier -= 0.0015f*getBuffedBonus(t, Tenacity.class)*((float)(t.HT - t.HP)/t.HT);
+        return multiplier;
 	}
 
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (1f - maxDamageMultiplier(level+1))) + "%";
+	public class Tenacity extends RingBuff {
 	}
 }
 

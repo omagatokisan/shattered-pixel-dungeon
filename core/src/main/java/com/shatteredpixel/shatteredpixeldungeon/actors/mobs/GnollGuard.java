@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -45,6 +45,33 @@ public class GnollGuard extends Mob {
 
 		loot = Spear.class;
 		lootChance = 0.1f;
+		switch (Dungeon.cycle){
+			case 1:
+				HP = HT = 360;
+				defenseSkill = 52;
+				EXP = 32;
+				break;
+			case 2:
+				HP = HT = 5250;
+				defenseSkill = 185;
+				EXP = 325;
+				break;
+			case 3:
+				HP = HT = 96750;
+				defenseSkill = 500;
+				EXP = 3215;
+				break;
+			case 4:
+				HP = HT = 8650000;
+				defenseSkill = 3210;
+				EXP = 82000;
+				break;
+			case 5:
+				HP = HT = 1555000000;
+				defenseSkill = 59500;
+				EXP = 37500000;
+				break;
+		}
 
 		WANDERING = new Wandering();
 	}
@@ -74,35 +101,37 @@ public class GnollGuard extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(long dmg, Object src) {
 		if (hasSapper()) dmg /= 4;
 		super.damage(dmg, src);
 	}
 
 	@Override
-	public int incomingDOT() {
-		if (!needsIncomingDOTUpdate){
-			return cachedIncomingDOT;
-		} else {
-			int DOT = super.incomingDOT();
-			if (hasSapper()) DOT /= 4;
-			cachedIncomingDOT = DOT;
-			return cachedIncomingDOT;
-		}
-	}
-
-	@Override
-	public int damageRoll() {
+	public long damageRoll() {
 		if (enemy != null && !Dungeon.level.adjacent(pos, enemy.pos)){
+			switch (Dungeon.cycle) {
+				case 1: return Dungeon.NormalLongRange(68, 80);
+				case 2: return Dungeon.NormalLongRange(285, 390);
+				case 3: return Dungeon.NormalLongRange(1400, 1610);
+				case 4: return Dungeon.NormalLongRange(26000, 60000);
+				case 5: return Dungeon.NormalLongRange(3000000, 4400000);
+			}
 			return Random.NormalIntRange( 16, 22 );
 		} else {
+			switch (Dungeon.cycle) {
+				case 1: return Dungeon.NormalLongRange(45, 55);
+				case 2: return Dungeon.NormalLongRange(225, 275);
+				case 3: return Dungeon.NormalLongRange(850, 1000);
+				case 4: return Dungeon.NormalLongRange(16500, 22500);
+				case 5: return Dungeon.NormalLongRange(1750000, 2650000);
+			}
 			return Random.NormalIntRange( 6, 12 );
 		}
 	}
 
 	@Override
-	public int attackProc(Char enemy, int damage) {
-		int dmg = super.attackProc(enemy, damage);
+	public long attackProc(Char enemy, long damage) {
+		long dmg = super.attackProc(enemy, damage);
 		if (enemy == Dungeon.hero && !Dungeon.level.adjacent(pos, enemy.pos) && dmg > 12){
 			GLog.n(Messages.get(this, "spear_warn"));
 		}
@@ -111,12 +140,26 @@ public class GnollGuard extends Mob {
 
 	@Override
 	public int attackSkill( Char target ) {
+		switch (Dungeon.cycle){
+			case 1: return 85;
+			case 2: return 312;
+			case 3: return 745;
+			case 4: return 4075;
+			case 5: return 57950;
+		}
 		return 20;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 6);
+	public long cycledDrRoll() {
+		switch (Dungeon.cycle){
+			case 1: return Dungeon.NormalLongRange(22, 41);
+			case 2: return Dungeon.NormalLongRange(85, 230);
+			case 3: return Dungeon.NormalLongRange(495, 880);
+			case 4: return Dungeon.NormalLongRange(15000, 32000);
+			case 5: return Dungeon.NormalLongRange(1650000, 1800000);
+		}
+		return Dungeon.NormalLongRange(0, 6);
 	}
 
 	@Override

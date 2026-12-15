@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -49,7 +52,6 @@ public class Speck extends Image {
 	public static final int BUBBLE      = 12;
 	public static final int STEAM       = 13;
 	public static final int COIN        = 14;
-	public static final int DOWN        = 15;
 	
 	public static final int DISCOVER    = 101;
 	public static final int EVOKE       = 102;
@@ -70,8 +72,6 @@ public class Speck extends Image {
 	public static final int STORM       = 117;
 	public static final int INFERNO     = 118;
 	public static final int BLIZZARD    = 119;
-	public static final int YELLOW_LIGHT= 120;
-	public static final int BLUE_LIGHT  = 121;
 	
 	private static final int SIZE = 7;
 	
@@ -117,8 +117,6 @@ public class Speck extends Image {
 		switch (type) {
 		case DISCOVER:
 		case RED_LIGHT:
-		case YELLOW_LIGHT:
-		case BLUE_LIGHT:
 			frame( film.get( LIGHT ) );
 			break;
 		case EVOKE:
@@ -208,26 +206,7 @@ public class Speck extends Image {
 
 		case RED_LIGHT:
 			tint(0xFFCC0000);
-			angle = Random.Float( 360 );
-			angularSpeed = 90;
-			lifespan = 1f;
-			break;
-
 		case LIGHT:
-			angle = Random.Float( 360 );
-			angularSpeed = 90;
-			lifespan = 1f;
-			break;
-
-		case YELLOW_LIGHT:
-			tint(0xFFDDDD00);
-			angle = Random.Float( 360 );
-			angularSpeed = 90;
-			lifespan = 1f;
-			break;
-
-		case BLUE_LIGHT:
-			tint(0xFF00CCFF);
 			angle = Random.Float( 360 );
 			angularSpeed = 90;
 			lifespan = 1f;
@@ -246,10 +225,6 @@ public class Speck extends Image {
 			
 		case UP:
 			speed.set( 0, -20 );
-			lifespan = 1f;
-			break;
-		case DOWN:
-			speed.set( 0, 20 );
 			lifespan = 1f;
 			break;
 			
@@ -443,8 +418,6 @@ public class Speck extends Image {
 				break;
 
 			case RED_LIGHT:
-			case YELLOW_LIGHT:
-			case BLUE_LIGHT:
 			case LIGHT:
 				am = scale.set( p < 0.2f ? p * 5f : (1 - p) * 1.25f ).x;
 				break;
@@ -459,7 +432,6 @@ public class Speck extends Image {
 				break;
 				
 			case UP:
-			case DOWN:
 				scale.set( (float)(Math.sqrt( p < 0.5f ? p : 1 - p ) * 2) );
 				break;
 				

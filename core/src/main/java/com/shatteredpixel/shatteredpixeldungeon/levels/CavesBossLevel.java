@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,16 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Bones;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon;
@@ -44,7 +42,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.CavesPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -60,13 +57,7 @@ import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
-import com.watabou.utils.Bundle;
-import com.watabou.utils.Callback;
-import com.watabou.utils.GameMath;
-import com.watabou.utils.PathFinder;
-import com.watabou.utils.Point;
-import com.watabou.utils.Random;
-import com.watabou.utils.Rect;
+import com.watabou.utils.*;
 
 import java.util.ArrayList;
 
@@ -142,8 +133,6 @@ public class CavesBossLevel extends Level {
 		//setup exit area above main boss arena
 		Painter.fill(this, 0, 3, width(), 4, Terrain.CHASM);
 		Painter.fill(this, 6, 7, 21, 1, Terrain.CHASM);
-		Painter.fill(this, 9, 3, 1, 6, Terrain.REGION_DECO_ALT);
-		Painter.fill(this, 23, 3, 1, 6, Terrain.REGION_DECO_ALT);
 		Painter.fill(this, 10, 8, 13, 1, Terrain.CHASM);
 		Painter.fill(this, 12, 9, 9, 1, Terrain.CHASM);
 		Painter.fill(this, 13, 10, 7, 1, Terrain.CHASM);
@@ -165,10 +154,6 @@ public class CavesBossLevel extends Level {
 		CustomTilemap customVisuals = new CityEntrance();
 		customVisuals.setRect(0, 0, width(), 11);
 		customTiles.add(customVisuals);
-
-		customVisuals = new EntranceTerrain();
-		customVisuals.setRect(WIDTH/2-2, 0, 5, 11);
-		customTerrain.add(customVisuals);
 
 		customVisuals = new EntranceOverhang();
 		customVisuals.setRect(0, 0, width(), 11);
@@ -437,9 +422,6 @@ public class CavesBossLevel extends Level {
 			case Terrain.STATUE:
 				//city statues are used
 				return Messages.get(CityLevel.class, "statue_name");
-			case Terrain.REGION_DECO:
-			case Terrain.REGION_DECO_ALT:
-				return Messages.get(CavesLevel.class, "region_deco_name");
 			default:
 				return super.tileName( tile );
 		}
@@ -465,9 +447,6 @@ public class CavesBossLevel extends Level {
 			//city statues are used
 			case Terrain.STATUE:
 				return Messages.get(CityLevel.class, "statue_desc");
-			case Terrain.REGION_DECO:
-			case Terrain.REGION_DECO_ALT:
-				return Messages.get(CavesLevel.class, "region_deco_desc");
 			default:
 				return super.tileDesc( tile );
 		}
@@ -660,7 +639,7 @@ public class CavesBossLevel extends Level {
 				-1,  1,  2,  3, -1,
 				 8,  1,  2,  3, 12,
 				16,  9, 10, 11, 20,
-				16, 16, 22, 20, 20,
+				16, 16, 18, 20, 20,
 				16, 17, 18, 19, 20,
 				16, 16, 18, 20, 20,
 				16, 17, 18, 19, 20,
@@ -686,64 +665,15 @@ public class CavesBossLevel extends Level {
 
 				//otherwise check if we are on row 2 or 3, in which case we need to override walls
 				} else {
-					if (i / tileW == 2) {
-						data[i] = 13;
-					} else if (i / tileW == 3) {
-						//except on two columns specifically, where we have metal structures
-						if (i % tileW == 9 || i % tileW == 23){
-							data[i] = -1;
-						} else {
-							data[i] = 21;
-						}
-					} else {
-						data[i] = -1;
-					}
+					if (i / tileW == 2) data[i] = 13;
+					else if (i / tileW == 3) data[i] = 21;
+					else data[i] = -1;
 				}
 			}
-
 			v.map( data, tileW );
 			return v;
 		}
 
-	}
-
-	public static class EntranceTerrain extends CustomTilemap {
-
-		{
-			texture = Assets.Environment.CAVES_BOSS;
-		}
-
-		private static short[] entryWay = new short[]{
-				-1, -1, -1, -1, -1,
-				-1, -1, -1, -1, -1,
-				8,  -1, -1, -1, 12,
-				30, -1, -1, -1, 31,
-				-1, -1, -1, -1, -1,
-				-1, 17, -1, 19, -1,
-				-1, -1, -1, -1, -1,
-				-1, 17, -1, 19, -1,
-				-1, -1, -1, -1, -1,
-				-1, 17, -1, 19, -1,
-				-1, -1, -1, -1, -1
-		};
-
-		@Override
-		public Tilemap create() {
-			Tilemap v = super.create();
-			int[] data = new int[tileW*tileH];
-			int entryPos = 0;
-			for (int i = 0; i < data.length; i++){
-				data[i] = entryWay[entryPos++];
-			}
-
-			v.map( data, tileW );
-			return v;
-		}
-
-		@Override
-		public Image image(int tileX, int tileY) {
-			return null;
-		}
 	}
 
 	public static class EntranceOverhang extends CustomTilemap{
@@ -895,7 +825,6 @@ public class CavesBossLevel extends Level {
 
 					//instantly spreads to water cells
 					if (off[cell] == 0 && Dungeon.level.water[cell]){
-						area.union(cell % Dungeon.level.width(), cell / Dungeon.level.width());
 						off[cell]++;
 					}
 
@@ -905,13 +834,9 @@ public class CavesBossLevel extends Level {
 
 						Char ch = Actor.findChar(cell);
 						if (ch != null && !(ch instanceof DM300) && !ch.flying) {
-							if (ch instanceof Mob){
-								//incredibly specific but I'll 100% get a bug report in a year if I don't add this
-								Buff.prolong(ch, Trap.HazardAssistTracker.class, Trap.HazardAssistTracker.DURATION);
-							}
-
 							Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
-							ch.damage( Random.NormalIntRange(6, 12), new Electricity());
+							ch.damage(
+									Random.NormalIntRange(6, 12) + Dungeon.escalatingDepth()*2, new Electricity());
 							ch.sprite.flash();
 
 							if (ch == Dungeon.hero){

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -213,29 +216,25 @@ public class ItemSprite extends MovieClip {
 		if (heap.size() <= 0 || heap.items == null){
 			return view( 0, null );
 		}
-
+		
 		switch (heap.type) {
-			case HEAP: case FOR_SALE:
-				view( heap.peek() ); break;
+			case HEAP: case FOR_SALE: case FOR_ARENA_SALE:
+				return view( heap.peek() );
 			case CHEST:
-				view( ItemSpriteSheet.CHEST, null ); break;
+				return view( ItemSpriteSheet.CHEST, null );
 			case LOCKED_CHEST:
-				view( ItemSpriteSheet.LOCKED_CHEST, null ); break;
+				return view( ItemSpriteSheet.LOCKED_CHEST, null );
 			case CRYSTAL_CHEST:
-				view( ItemSpriteSheet.CRYSTAL_CHEST, null ); break;
+				return view( ItemSpriteSheet.CRYSTAL_CHEST, null );
 			case TOMB:
-				view( ItemSpriteSheet.TOMB, null ); break;
+				return view( ItemSpriteSheet.TOMB, null );
 			case SKELETON:
-				view( ItemSpriteSheet.BONES, null ); break;
+				return view( ItemSpriteSheet.BONES, null );
 			case REMAINS:
-				view( ItemSpriteSheet.REMAINS, null ); break;
+				return view( ItemSpriteSheet.REMAINS, null );
 			default:
-				view( 0, null );
+				return view( 0, null );
 		}
-
-		alpha( heap.hidden ? 0.1f : 1f);
-
-		return this;
 	}
 	
 	public ItemSprite view( int image, Glowing glowing ) {
@@ -299,7 +298,7 @@ public class ItemSprite extends MovieClip {
 				dirty = false;
 			}
 
-			NoosaScript script = NoosaScript.get();
+			NoosaScript script = script();
 
 			texture.bind();
 

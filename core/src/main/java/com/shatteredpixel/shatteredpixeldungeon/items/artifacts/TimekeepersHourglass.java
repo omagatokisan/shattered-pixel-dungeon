@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,18 +26,13 @@ package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -67,12 +65,6 @@ public class TimekeepersHourglass extends Artifact {
 		chargeCap = 5+level();
 
 		defaultAction = AC_ACTIVATE;
-	}
-
-	@Override
-	public void resetForTrinity(int visibleLevel) {
-		super.resetForTrinity(visibleLevel);
-		charge = visibleLevel/2 - 1; //grants 4-10 turns of time freeze
 	}
 
 	public static final String AC_ACTIVATE = "ACTIVATE";
@@ -127,14 +119,6 @@ public class TimekeepersHourglass extends Artifact {
 									Talent.onArtifactUsed(Dungeon.hero);
 									activeBuff.attachTo(Dungeon.hero);
 								} else if (index == 1) {
-
-									//This might be really good...
-									for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
-										if (Dungeon.level.heroFOV[mob.pos]) {
-											artifactProc(mob, visiblyUpgraded(), 1);
-										}
-									}
-
 									GLog.i( Messages.get(TimekeepersHourglass.class, "onfreeze") );
 									GameScene.flash(0x80FFFFFF);
 									Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
@@ -193,7 +177,7 @@ public class TimekeepersHourglass extends Artifact {
 
 	@Override
 	public Item upgrade() {
-		chargeCap+= 1;
+		chargeCap = 5+level();
 
 		//for artifact transmutation.
 		while (level()+1 > sandBags)
@@ -258,7 +242,7 @@ public class TimekeepersHourglass extends Artifact {
 					&& Regeneration.regenOn()) {
 				//90 turns to charge at full, 60 turns to charge at 0/10
 				float chargeGain = 1 / (90f - (chargeCap - charge)*3f);
-				chargeGain *= rechargeSpeedMultiplier(target);
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 				partialCharge += chargeGain;
 
 				while (partialCharge >= 1) {
@@ -294,7 +278,7 @@ public class TimekeepersHourglass extends Artifact {
 
 				Invisibility.dispel();
 
-				int usedCharge = Math.min(charge, 2);
+				long usedCharge = Math.min(charge, 2);
 				//buffs always act last, so the stasis buff should end a turn early.
 				spend(5*usedCharge);
 
@@ -340,10 +324,7 @@ public class TimekeepersHourglass extends Artifact {
 		@Override
 		public void fx(boolean on) {
 			if (on) target.sprite.add( CharSprite.State.PARALYSED );
-			else {
-				if (target.paralysed == 0) target.sprite.remove( CharSprite.State.PARALYSED );
-				if (target.invisible == 0) target.sprite.remove( CharSprite.State.INVISIBLE );
-			}
+			else if (target.invisible == 0) target.sprite.remove( CharSprite.State.PARALYSED );
 		}
 	}
 
@@ -381,29 +362,18 @@ public class TimekeepersHourglass extends Artifact {
 		}
 
 		public void triggerPresses(){
-			ArrayList<Integer> toTrigger = presses;
-			presses = new ArrayList<>();
-			Actor.add(new Actor() {
-				{
-					actPriority = VFX_PRIO;
+			for (int cell : presses){
+				Plant p = Dungeon.level.plants.get(cell);
+				if (p != null){
+					p.trigger();
 				}
+				Trap t = Dungeon.level.traps.get(cell);
+				if (t != null){
+					t.trigger();
+				}
+			}
 
-				@Override
-				protected boolean act() {
-					for (int cell : toTrigger){
-						Plant p = Dungeon.level.plants.get(cell);
-						if (p != null){
-							p.trigger();
-						}
-						Trap t = Dungeon.level.traps.get(cell);
-						if (t != null){
-							t.trigger();
-						}
-					}
-					Actor.remove(this);
-					return true;
-				}
-			});
+			presses = new ArrayList<>();
 		}
 
 		public void disarmPresses(){
@@ -504,9 +474,8 @@ public class TimekeepersHourglass extends Artifact {
 		}
 
 		@Override
-		public boolean doPickUp(Hero hero, int pos) {
+		public boolean doPickUp(Hero hero, int pos, float time) {
 			Catalog.setSeen(getClass());
-			Statistics.itemTypesDiscovered.add(getClass());
 			TimekeepersHourglass hourglass = hero.belongings.getItem( TimekeepersHourglass.class );
 			if (hourglass != null && !hourglass.cursed) {
 				hourglass.upgrade();
@@ -517,7 +486,7 @@ public class TimekeepersHourglass extends Artifact {
 				else
 					GLog.i( Messages.get(this, "levelup") );
 				GameScene.pickUp(this, pos);
-				hero.spendAndNext(pickupDelay());
+				hero.spendAndNext(TIME_TO_PICK_UP);
 				return true;
 			} else {
 				GLog.w( Messages.get(this, "no_hourglass") );
@@ -526,7 +495,7 @@ public class TimekeepersHourglass extends Artifact {
 		}
 
 		@Override
-		public int value() {
+		public long value() {
 			return 30;
 		}
 

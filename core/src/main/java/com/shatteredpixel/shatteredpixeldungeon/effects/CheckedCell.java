@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,23 +35,22 @@ public class CheckedCell extends Image {
 	private float alpha;
 	private float delay;
 	
-	public CheckedCell() {
+	public CheckedCell( int pos ) {
 		super( TextureCache.createSolid( 0xFF55AAFF ) );
+
+		origin.set( 0.5f );
+		
+		point( DungeonTilemap.tileToWorld( pos ).offset(
+			DungeonTilemap.SIZE / 2,
+			DungeonTilemap.SIZE / 2 ) );
+		
+		alpha = 0.8f;
 	}
 
-	public void reset( int pos, int visSource ){
-		revive();
-		origin.set( 0.5f );
-
-		point( DungeonTilemap.tileToWorld( pos ).offset(
-				DungeonTilemap.SIZE / 2,
-				DungeonTilemap.SIZE / 2 ) );
-
-		alpha = 0.8f;
-		scale.set( DungeonTilemap.SIZE * alpha );
-
+	public CheckedCell( int pos, int visSource ) {
+		this( pos );
 		delay = (Dungeon.level.trueDistance(pos, visSource)-1f);
-		//delay steadily accelerates as distance increases
+		//steadily accelerates as distance increases
 		if (delay > 0) {
 			delay = (float)Math.pow(delay, 0.67f)/10f;
 			alpha( 0 );
@@ -63,7 +65,7 @@ public class CheckedCell extends Image {
 			alpha( alpha );
 			scale.set( DungeonTilemap.SIZE * alpha );
 		} else {
-			kill();
+			killAndErase();
 		}
 	}
 }

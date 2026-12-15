@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,14 +27,13 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
@@ -70,7 +72,7 @@ public class Item implements Bundlable {
 	public static final String AC_DROP		= "DROP";
 	public static final String AC_THROW		= "THROW";
 	
-	protected String defaultAction;
+	public String defaultAction;
 	public boolean usesTargeting;
 
 	//TODO should these be private and accessed through methods?
@@ -78,10 +80,10 @@ public class Item implements Bundlable {
 	public int icon = -1; //used as an identifier for items with randomized images
 	
 	public boolean stackable = false;
-	protected int quantity = 1;
+	protected long quantity = 1;
 	public boolean dropsDownHeap = false;
 	
-	private int level = 0;
+	private long level = 0;
 
 	public boolean levelKnown = false;
 	
@@ -98,7 +100,7 @@ public class Item implements Bundlable {
 	// whether an item can be included in heroes remains
 	public boolean bones = false;
 
-	public int customNoteID = -1;
+	public boolean wereOofed = false;
 	
 	public static final Comparator<Item> itemComparator = new Comparator<Item>() {
 		@Override
@@ -118,16 +120,21 @@ public class Item implements Bundlable {
 		return Messages.get(this, "ac_" + action);
 	}
 
-	public final boolean doPickUp( Hero hero ) {
+	public boolean doPickUp(Hero hero) {
 		return doPickUp( hero, hero.pos );
 	}
 
 	public boolean doPickUp(Hero hero, int pos) {
+		return doPickUp( hero, hero.pos, TIME_TO_PICK_UP);
+	}
+
+	public boolean doPickUp(Hero hero, int pos, float time) {
 		if (collect( hero.belongings.backpack )) {
 			
 			GameScene.pickUp( this, pos );
 			Sample.INSTANCE.play( Assets.Sounds.ITEM );
-			hero.spendAndNext( pickupDelay() );
+			if (time > 0f)
+				hero.spendAndNext( time );
 			return true;
 			
 		} else {
@@ -235,10 +242,7 @@ public class Item implements Bundlable {
 					if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
 						Badges.validateItemLevelAquired( this );
 						Talent.onItemCollected(Dungeon.hero, item);
-						if (isIdentified()) {
-							Catalog.setSeen(getClass());
-							Statistics.itemTypesDiscovered.add(getClass());
-						}
+						if (isIdentified()) Catalog.setSeen(getClass());
 					}
 					if (TippedDart.lostDarts > 0){
 						Dart d = new Dart();
@@ -265,10 +269,7 @@ public class Item implements Bundlable {
 		if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
 			Badges.validateItemLevelAquired( this );
 			Talent.onItemCollected( Dungeon.hero, this );
-			if (isIdentified()){
-				Catalog.setSeen(getClass());
-				Statistics.itemTypesDiscovered.add(getClass());
-			}
+			if (isIdentified()) Catalog.setSeen(getClass());
 		}
 
 		items.add( this );
@@ -284,7 +285,7 @@ public class Item implements Bundlable {
 	}
 	
 	//returns a new item if the split was sucessful and there are now 2 items, otherwise null
-	public Item split( int amount ){
+	public Item split( long amount ){
 		if (amount <= 0 || amount >= quantity()) {
 			return null;
 		} else {
@@ -368,21 +369,21 @@ public class Item implements Bundlable {
 		return getClass() == item.getClass();
 	}
 
-	protected void onDetach(){}
+	public void onDetach(){}
 
 	//returns the true level of the item, ignoring all modifiers aside from upgrades
-	public final int trueLevel(){
+	public final long trueLevel(){
 		return level;
 	}
 
 	//returns the persistant level of the item, only affected by modifiers which are persistent (e.g. curse infusion)
-	public int level(){
+	public long level(){
 		return level;
 	}
 	
 	//returns the level of the item, after it may have been modified by temporary boosts/reductions
 	//note that not all item properties should care about buffs/debuffs! (e.g. str requirement)
-	public int buffedLvl(){
+	public long buffedLvl(){
 		//only the hero can be affected by Degradation
 		if (Dungeon.hero != null && Dungeon.hero.buff( Degrade.class ) != null
 			&& (isEquipped( Dungeon.hero ) || Dungeon.hero.belongings.contains( this ))) {
@@ -392,12 +393,10 @@ public class Item implements Bundlable {
 		}
 	}
 
-	public Item level( int value ){
+	public void level(long value ){
 		level = value;
 
 		updateQuickslot();
-
-		return this;
 	}
 	
 	public Item upgrade() {
@@ -409,9 +408,17 @@ public class Item implements Bundlable {
 		return this;
 	}
 	
-	final public Item upgrade( int n ) {
-		for (int i=0; i < n; i++) {
-			upgrade();
+	final public Item upgrade(long n ) {
+		if (n > 20){
+			this.level += n - 20;
+			for (long i=0; i < 20; i++) {
+				upgrade();
+			}
+			updateQuickslot();
+		} else {
+			for (long i = 0; i < n; i++) {
+				upgrade();
+			}
 		}
 		
 		return this;
@@ -424,19 +431,27 @@ public class Item implements Bundlable {
 		return this;
 	}
 	
-	final public Item degrade( int n ) {
-		for (int i=0; i < n; i++) {
-			degrade();
+	final public Item degrade(long n ) {
+		if (n > 20){
+			this.level -= n - 20;
+			for (long i=0; i < 20; i++) {
+				degrade();
+			}
+			updateQuickslot();
+		} else {
+			for (long i = 0; i < n; i++) {
+				degrade();
+			}
 		}
 		
 		return this;
 	}
 	
-	public int visiblyUpgraded() {
+	public long visiblyUpgraded() {
 		return levelKnown ? level() : 0;
 	}
 
-	public int buffedVisiblyUpgraded() {
+	public long buffedVisiblyUpgraded() {
 		return levelKnown ? buffedLvl() : 0;
 	}
 	
@@ -464,7 +479,7 @@ public class Item implements Bundlable {
 
 		if (byHero && Dungeon.hero != null && Dungeon.hero.isAlive()){
 			Catalog.setSeen(getClass());
-			Statistics.itemTypesDiscovered.add(getClass());
+			if (!isIdentified()) Talent.onItemIdentified(Dungeon.hero, this);
 		}
 
 		levelKnown = true;
@@ -517,16 +532,15 @@ public class Item implements Bundlable {
 	public String info() {
 
 		if (Dungeon.hero != null) {
-			Notes.CustomRecord note = Notes.findCustomRecord(customNoteID);
-			if (note != null) {
-				//we swap underscore(0x5F) with low macron(0x2CD) here to avoid highlighting in the item window
-				return Messages.get(this, "custom_note", note.title().replace('_', 'ˍ')) + "\n\n" + desc();
+			Notes.CustomRecord note;
+			if (this instanceof EquipableItem) {
+				note = Notes.findCustomRecord(((EquipableItem) this).customNoteID);
 			} else {
 				note = Notes.findCustomRecord(getClass());
-				if (note != null) {
-					//we swap underscore(0x5F) with low macron(0x2CD) here to avoid highlighting in the item window
-					return Messages.get(this, "custom_note_type", note.title().replace('_', 'ˍ')) + "\n\n" + desc();
-				}
+			}
+			if (note != null){
+				//we swap underscore(0x5F) with low macron(0x2CD) here to avoid highlighting in the item window
+				return Messages.get(this, "custom_note", note.title().replace('_', 'ˍ')) + "\n\n" + desc();
 			}
 		}
 
@@ -537,23 +551,27 @@ public class Item implements Bundlable {
 		return Messages.get(this, "desc");
 	}
 	
-	public int quantity() {
+	public long quantity() {
 		return quantity;
 	}
 	
-	public Item quantity( int value ) {
+	public Item quantity(long value ) {
 		quantity = value;
 		return this;
 	}
 
 	//item's value in gold coins
-	public int value() {
+	public long value() {
 		return 0;
 	}
 
 	//item's value in energy crystals
-	public int energyVal() {
+	public long energyVal() {
 		return 0;
+	}
+
+	public final long sellPrice(){
+		return value() * 5 * (Dungeon.depth / 5 + 1);
 	}
 	
 	public Item virtual(){
@@ -570,7 +588,7 @@ public class Item implements Bundlable {
 	}
 	
 	public String status() {
-		return quantity != 1 ? Integer.toString( quantity ) : null;
+		return quantity != 1 ? Long.toString( quantity ) : null;
 	}
 
 	public static void updateQuickslot() {
@@ -584,7 +602,7 @@ public class Item implements Bundlable {
 	private static final String CURSED_KNOWN	= "cursedKnown";
 	private static final String QUICKSLOT		= "quickslotpos";
 	private static final String KEPT_LOST       = "kept_lost";
-	private static final String CUSTOM_NOTE_ID = "custom_note_id";
+	private static final String WERE_OOFED      = "were_oofed";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -597,16 +615,17 @@ public class Item implements Bundlable {
 			bundle.put( QUICKSLOT, Dungeon.quickslot.getSlot(this) );
 		}
 		bundle.put( KEPT_LOST, keptThoughLostInvent );
-		if (customNoteID != -1)     bundle.put(CUSTOM_NOTE_ID, customNoteID);
+		bundle.put( WERE_OOFED, wereOofed);
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
-		quantity	= bundle.getInt( QUANTITY );
+		quantity	= bundle.getLong( QUANTITY );
 		levelKnown	= bundle.getBoolean( LEVEL_KNOWN );
 		cursedKnown	= bundle.getBoolean( CURSED_KNOWN );
+		wereOofed = bundle.getBoolean(WERE_OOFED);
 		
-		int level = bundle.getInt( LEVEL );
+		long level = bundle.getLong( LEVEL );
 		if (level > 0) {
 			upgrade( level );
 		} else if (level < 0) {
@@ -615,24 +634,27 @@ public class Item implements Bundlable {
 		
 		cursed	= bundle.getBoolean( CURSED );
 
-		//only want to populate slots when restoring belongings
-		if (Belongings.bundleRestoring) {
+		//only want to populate slot on first load.
+		if (Dungeon.hero == null) {
 			if (bundle.contains(QUICKSLOT)) {
 				Dungeon.quickslot.setSlot(bundle.getInt(QUICKSLOT), this);
 			}
 		}
 
 		keptThoughLostInvent = bundle.getBoolean( KEPT_LOST );
-		if (bundle.contains(CUSTOM_NOTE_ID))    customNoteID = bundle.getInt(CUSTOM_NOTE_ID);
 	}
 
 	public int targetingPos( Hero user, int dst ){
 		return throwPos( user, dst );
 	}
 
-	public int throwPos( Hero user, int dst){
+	public int throwPos( Char user, int dst){
 		return new Ballistica( user.pos, dst, Ballistica.PROJECTILE ).collisionPos;
 	}
+
+    public int throwPos( Hero user, int dst){
+        return new Ballistica( user.pos, dst, Ballistica.PROJECTILE ).collisionPos;
+    }
 
 	public void throwSound(){
 		Sample.INSTANCE.play(Assets.Sounds.MISS, 0.6f, 0.6f, 1.5f);
@@ -649,7 +671,7 @@ public class Item implements Bundlable {
 		Char enemy = Actor.findChar( cell );
 		QuickSlotButton.target(enemy);
 		
-		final float delay = castDelay(user, cell);
+		final float delay = castDelay(user, dst);
 
 		if (enemy != null) {
 			((MissileSprite) user.sprite.parent.recycle(MissileSprite.class)).
@@ -662,13 +684,13 @@ public class Item implements Bundlable {
 							curUser = user;
 							Item i = Item.this.detach(user.belongings.backpack);
 							if (i != null) i.onThrow(cell);
-							if (curUser.hasTalent(Talent.IMPROVISED_PROJECTILES)
+							if (curUser.heroClass == HeroClass.WARRIOR
 									&& !(Item.this instanceof MissileWeapon)
 									&& curUser.buff(Talent.ImprovisedProjectileCooldown.class) == null){
 								if (enemy != null && enemy.alignment != curUser.alignment){
 									Sample.INSTANCE.play(Assets.Sounds.HIT);
-									Buff.affect(enemy, Blindness.class, 1f + curUser.pointsInTalent(Talent.IMPROVISED_PROJECTILES));
-									Buff.affect(curUser, Talent.ImprovisedProjectileCooldown.class, 50f);
+									Buff.affect(enemy, Blindness.class, 3);
+									Buff.affect(curUser, Talent.ImprovisedProjectileCooldown.class, 40f);
 								}
 							}
 							if (user.buff(Talent.LethalMomentumTracker.class) != null){
@@ -696,22 +718,49 @@ public class Item implements Bundlable {
 					});
 		}
 	}
-	
-	public float castDelay( Char user, int cell ){
-		return TIME_TO_THROW;
-	}
 
-	public float pickupDelay(){
-		return TIME_TO_PICK_UP;
+    public void cast( final Char user, final int dst ) {
+
+        final int cell = throwPos( user, dst );
+
+        throwSound();
+
+        Char enemy = Actor.findChar( cell );
+        Item itLink = this;
+        if (enemy != null) {
+
+            ((MissileSprite) user.sprite.parent.recycle(MissileSprite.class)).
+                    reset(user.sprite,
+                            enemy.sprite,
+                            this,
+                            new Callback() {
+                                @Override
+                                public void call() {
+                                    Dungeon.level.drop(itLink, cell).sprite.drop(cell);
+                                    user.next();
+                                }
+                            });
+        } else {
+            ((MissileSprite) user.sprite.parent.recycle(MissileSprite.class)).
+                    reset(user.sprite,
+                            cell,
+                            this,
+                            new Callback() {
+                                @Override
+                                public void call() {
+                                    Dungeon.level.drop(itLink, cell).sprite.drop(cell);
+                                    user.next();
+                                }
+                            });
+        }
+    }
+	
+	public float castDelay( Char user, int dst ){
+		return TIME_TO_THROW;
 	}
 	
 	protected static Hero curUser = null;
 	protected static Item curItem = null;
-	public void setCurrent( Hero hero ){
-		curUser = hero;
-		curItem = this;
-	}
-
 	protected static CellSelector.Listener thrower = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer target ) {
@@ -724,4 +773,6 @@ public class Item implements Bundlable {
 			return Messages.get(Item.class, "prompt");
 		}
 	};
+
+	public boolean canBeOofed(){return true;}
 }

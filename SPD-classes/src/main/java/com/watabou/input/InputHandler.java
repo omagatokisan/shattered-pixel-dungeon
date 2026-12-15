@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,7 +36,36 @@ public class InputHandler extends InputAdapter {
 	private InputMultiplexer multiplexer;
 
 	public InputHandler( Input input ){
-		multiplexer = new InputMultiplexer();
+		//An input multiplexer, with additional coord tweaks for power saver mode
+		multiplexer = new InputMultiplexer(){
+			@Override
+			public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+				screenX /= (Game.dispWidth / (float)Game.width);
+				screenY /= (Game.dispHeight / (float)Game.height);
+				return super.touchDown(screenX, screenY, pointer, button);
+			}
+
+			@Override
+			public boolean touchDragged(int screenX, int screenY, int pointer) {
+				screenX /= (Game.dispWidth / (float)Game.width);
+				screenY /= (Game.dispHeight / (float)Game.height);
+				return super.touchDragged(screenX, screenY, pointer);
+			}
+
+			@Override
+			public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+				screenX /= (Game.dispWidth / (float)Game.width);
+				screenY /= (Game.dispHeight / (float)Game.height);
+				return super.touchUp(screenX, screenY, pointer, button);
+			}
+
+			@Override
+			public boolean mouseMoved(int screenX, int screenY) {
+				screenX /= (Game.dispWidth / (float)Game.width);
+				screenY /= (Game.dispHeight / (float)Game.height);
+				return super.mouseMoved(screenX, screenY);
+			}
+		};
 		input.setInputProcessor(multiplexer);
 		addInputProcessor(this);
 		input.setCatchKey( Input.Keys.BACK, true);
@@ -47,8 +79,7 @@ public class InputHandler extends InputAdapter {
 	public void removeInputProcessor(InputProcessor processor){
 		multiplexer.removeProcessor(processor);
 	}
-
-	public void emulateTouch(int id, int button, boolean down){
+public void emulateTouch(int id, int button, boolean down){
 		PointF hoverPos = PointerEvent.currentHoverPos();
 		if (down){
 			multiplexer.touchDown((int)hoverPos.x, (int)hoverPos.y, id, button);
@@ -61,7 +92,7 @@ public class InputHandler extends InputAdapter {
 		PointF hoverPos = PointerEvent.currentHoverPos();
 		multiplexer.touchDragged((int)hoverPos.x, (int)hoverPos.y, id);
 	}
-	
+
 	public void processAllEvents(){
 		PointerEvent.processPointerEvents();
 		KeyEvent.processKeyEvents();
@@ -104,13 +135,11 @@ public class InputHandler extends InputAdapter {
 
 	@Override
 	public boolean touchCancelled(int screenX, int screenY, int pointer, int button) {
-
-		if (button >= 3 && KeyBindings.isKeyBound( button + 1000 )) {
-			KeyEvent.addKeyEvent( new KeyEvent( button + 1000, false ) );
-		} else if (button < 3) {
-			PointerEvent.addPointerEvent(new PointerEvent(screenX, screenY, pointer, PointerEvent.Type.CANCEL, button));
-		}
-		return true;
+		//currently emulating functionality from libGDX 1.11.0, do we keep this?
+		//in particular this is probably a more graceful way to handle things like system swipes on iOS
+		//whereas previously they generated garbage inputs sometimes
+		//which were then fixed in v2.2.2
+		return touchUp(screenX, screenY, pointer, button);
 	}
 
 	@Override
@@ -118,7 +147,7 @@ public class InputHandler extends InputAdapter {
 		PointerEvent.addIfExisting(new PointerEvent(screenX, screenY, pointer, PointerEvent.Type.DOWN));
 		return true;
 	}
-	
+
 	@Override
 	public boolean mouseMoved(int screenX, int screenY) {
 		if (ControllerHandler.controllerPointerActive()) {

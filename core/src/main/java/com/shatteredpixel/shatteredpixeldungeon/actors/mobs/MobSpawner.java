@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,13 +26,11 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RatSkull;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 
 public class MobSpawner extends Actor {
 	{
@@ -41,8 +42,7 @@ public class MobSpawner extends Actor {
 
 		if (Dungeon.level.mobCount() < Dungeon.level.mobLimit()) {
 
-			//must spawn a mob in at least a 12 tile path away, no spawn during duelist challenge either
-			if (Dungeon.hero.buff(Challenge.DuelParticipant.class) == null && Dungeon.level.spawnMob(12)){
+			if (Dungeon.level.spawnMob(12)){
 				spend(Dungeon.level.respawnCooldown());
 			} else {
 				//try again in 1 turn
@@ -209,6 +209,15 @@ public class MobSpawner extends Actor {
 						Succubus.class,
 						Eye.class, Eye.class,
 						Scorpio.class, Scorpio.class, Scorpio.class));
+            case 28:
+                //every unique and dangerous enemy
+					ArrayList<Class<? extends Mob>> enemies = new ArrayList<>();
+
+					for (int i = 0; i < 50; i++)
+						enemies.addAll(Arrays.asList(Crab.class, Guard.class, DM100.class, Shaman.random(), Spinner.class, Elemental.random(), Warlock.class, Golem.class, RipperDemon.class, Scorpio.class));
+					enemies.add(OOFThief.class);
+
+					return enemies;
 		}
 
 	}
@@ -248,31 +257,25 @@ public class MobSpawner extends Actor {
 		for (int i = 0; i < rotation.size(); i++) {
 			if (Random.Float() < altChance) {
 				Class<? extends Mob> cl = rotation.get(i);
-				Class<? extends Mob> alt = RARE_ALTS.get(cl);
-				if (alt != null) {
-					rotation.set(i, alt);
+				if (cl == Rat.class) {
+					cl = Albino.class;
+				} else if (cl == Slime.class) {
+					cl = CausticSlime.class;
+				} else if (cl == Thief.class) {
+					cl = Bandit.class;
+				} else if (cl == Necromancer.class) {
+					cl = SpectralNecromancer.class;
+				} else if (cl == Brute.class) {
+					cl = ArmoredBrute.class;
+				} else if (cl == DM200.class) {
+					cl = DM201.class;
+				} else if (cl == Monk.class) {
+					cl = Senior.class;
+				} else if (cl == Scorpio.class) {
+					cl = Acidic.class;
 				}
+				rotation.set(i, cl);
 			}
 		}
-	}
-
-	public static final HashMap<Class<?extends Mob>, Class<?extends Mob>> RARE_ALTS = new HashMap<>();
-	static {
-		RARE_ALTS.put(Rat.class,            Albino.class);
-		RARE_ALTS.put(Gnoll.class,          GnollExile.class);
-		RARE_ALTS.put(Crab.class,           HermitCrab.class);
-		RARE_ALTS.put(Slime.class,          CausticSlime.class);
-
-		RARE_ALTS.put(Thief.class,          Bandit.class);
-		RARE_ALTS.put(Necromancer.class,    SpectralNecromancer.class);
-
-		RARE_ALTS.put(Brute.class,          ArmoredBrute.class);
-		RARE_ALTS.put(DM200.class,          DM201.class);
-
-		RARE_ALTS.put(Monk.class,           Senior.class);
-		//swapping to chaos elemental actually happens in Elemental.random
-		RARE_ALTS.put(Elemental.class,      Elemental.ChaosElemental.class);
-
-		RARE_ALTS.put(Scorpio.class,        Acidic.class);
 	}
 }

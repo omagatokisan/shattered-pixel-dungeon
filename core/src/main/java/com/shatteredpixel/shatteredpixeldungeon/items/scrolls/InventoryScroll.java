@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -49,22 +52,15 @@ public abstract class InventoryScroll extends Scroll {
 		GameScene.selectItem( itemSelector );
 	}
 	
-	private void confirmCancelation() {
-		GameScene.show( new WndConfirmCancel() );
-	}
-
-	public class WndConfirmCancel extends WndOptions{
-
-		public WndConfirmCancel(){
-			super(new ItemSprite(InventoryScroll.this),
-					Messages.titleCase(name()),
-					Messages.get(InventoryScroll.this, "warning"),
-					Messages.get(InventoryScroll.this, "yes"),
-					Messages.get(InventoryScroll.this, "no") );
-		}
-		@Override
-		protected void onSelect( int index ) {
-			switch (index) {
+	void confirmCancelation() {
+		GameScene.show( new WndOptions(new ItemSprite(this),
+				Messages.titleCase(name()),
+				Messages.get(this, "warning"),
+				Messages.get(this, "yes"),
+				Messages.get(this, "no") ) {
+			@Override
+			protected void onSelect( int index ) {
+				switch (index) {
 				case 0:
 					curUser.spendAndNext( TIME_TO_READ );
 					identifiedByUse = false;
@@ -72,17 +68,13 @@ public abstract class InventoryScroll extends Scroll {
 				case 1:
 					GameScene.selectItem( itemSelector );
 					break;
+				}
 			}
-		}
-		public void onBackPressed() {}
-
-		public WndBag.ItemSelector getItemSelector(){
-			return itemSelector;
-		}
-
+			public void onBackPressed() {}
+		} );
 	}
 
-	private String inventoryTitle(){
+	protected String inventoryTitle(){
 		return Messages.get(this, "inv_title");
 	}
 
@@ -91,7 +83,7 @@ public abstract class InventoryScroll extends Scroll {
 	protected boolean usableOnItem( Item item ){
 		return true;
 	}
-	
+
 	protected abstract void onItemSelected( Item item );
 	
 	protected WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {

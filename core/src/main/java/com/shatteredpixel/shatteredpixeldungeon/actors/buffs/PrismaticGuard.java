@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,7 +27,6 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -41,9 +43,7 @@ public class PrismaticGuard extends Buff {
 		type = buffType.POSITIVE;
 	}
 	
-	private float HP;
-
-	private float powerOfManyTurns = 0;
+	private double HP;
 	
 	@Override
 	public boolean act() {
@@ -74,10 +74,7 @@ public class PrismaticGuard extends Buff {
 			}
 			if (bestPos != -1) {
 				PrismaticImage pris = new PrismaticImage();
-				pris.duplicate(hero, (int)Math.floor(HP) );
-				if (powerOfManyTurns > 0){
-					Buff.affect(pris, PowerOfMany.PowerBuff.class, powerOfManyTurns);
-				}
+				pris.duplicate(hero, (long)Math.floor(HP) );
 				pris.state = pris.HUNTING;
 				GameScene.add(pris, 1);
 				ScrollOfTeleportation.appear(pris, bestPos);
@@ -92,44 +89,24 @@ public class PrismaticGuard extends Buff {
 			spend(TICK);
 		}
 		
+		LockedFloor lock = target.buff(LockedFloor.class);
 		if (HP < maxHP() && Regeneration.regenOn()){
 			HP += 0.1f;
-		}
-		if (powerOfManyTurns > 0){
-			powerOfManyTurns--;
-			if (powerOfManyTurns <= 0){
-				powerOfManyTurns = 0;
-				BuffIndicator.refreshHero();
-			}
 		}
 		
 		return true;
 	}
 	
-	public void set( int HP ){
+	public void set( long HP ){
 		this.HP = HP;
-		powerOfManyTurns = 0;
-	}
-
-	public void set( PrismaticImage img){
-		this.HP = img.HP;
-		if (img.buff(PowerOfMany.PowerBuff.class) != null){
-			powerOfManyTurns = img.buff(PowerOfMany.PowerBuff.class).cooldown()+1;
-		} else {
-			powerOfManyTurns = 0;
-		}
 	}
 	
-	public int maxHP(){
+	public long maxHP(){
 		return maxHP((Hero)target);
 	}
 	
-	public static int maxHP( Hero hero ){
-		return 10 + (int)Math.floor(hero.lvl * 2.5f); //half of hero's HP
-	}
-
-	public boolean isEmpowered(){
-		return powerOfManyTurns > 0;
+	public static long maxHP( Hero hero ){
+		return 10 + (long)Math.floor(hero.lvl * 2.5d); //half of hero's HP
 	}
 	
 	@Override
@@ -139,46 +116,35 @@ public class PrismaticGuard extends Buff {
 	
 	@Override
 	public void tintIcon(Image icon) {
-		if (isEmpowered()){
-			icon.hardlight(3f, 3f, 2f);
-		} else {
-			icon.hardlight(1f, 1f, 2f);
-		}
+		icon.hardlight(1f, 1f, 2f);
 	}
 
 	@Override
 	public float iconFadePercent() {
-		return 1f - HP/(float)maxHP();
+		return (float) (1f - HP/(double) maxHP());
 	}
 
 	@Override
 	public String iconTextDisplay() {
-		return Integer.toString((int)HP);
+		return Long.toString((long) HP);
 	}
 	
 	@Override
 	public String desc() {
-		String desc = Messages.get(this, "desc", (int)HP, maxHP());
-		if (isEmpowered()){
-			desc += "\n\n" + Messages.get(this, "desc_many", (int)powerOfManyTurns);
-		}
-		return desc;
+		return Messages.get(this, "desc", (long)HP, maxHP());
 	}
 	
 	private static final String HEALTH = "hp";
-	private static final String POWER_TURNS = "power_turns";
 	
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(HEALTH, HP);
-		bundle.put(POWER_TURNS, powerOfManyTurns);
 	}
 	
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		HP = bundle.getFloat(HEALTH);
-		powerOfManyTurns = bundle.getFloat(POWER_TURNS);
+		HP = bundle.getLong(HEALTH);
 	}
 }
