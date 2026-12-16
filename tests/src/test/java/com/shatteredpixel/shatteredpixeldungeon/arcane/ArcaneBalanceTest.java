@@ -65,7 +65,7 @@ public class ArcaneBalanceTest {
 		d.setStat("Rat", "hp", "x3");
 		d.setStat("*", "damage", "x0.5");
 		d.categories.put("POTION", 20f);
-		d.items.computeIfAbsent("POTION", k -> new java.util.LinkedHashMap<>()).put("PotionOfHealing", 9f);
+		ArcaneBalance.sub(d.items, "POTION").put("PotionOfHealing", 9f);
 		Data back = Data.fromJson(d.toJson());
 		assertEquals("x3", back.monsters.get("Rat").get("hp"));
 		assertEquals("x0.5", back.monsters.get("*").get("damage"));
@@ -166,7 +166,7 @@ public class ArcaneBalanceTest {
 
 		Data d = live();
 		d.categories.put("POTION", 30f);
-		d.items.computeIfAbsent("POTION", k -> new java.util.LinkedHashMap<>()).put("PotionOfHealing", 0f);
+		ArcaneBalance.sub(d.items, "POTION").put("PotionOfHealing", 0f);
 		ArcaneBalance.setLayer(Layer.LIVE, d);
 		assertEquals(30f, Generator.Category.POTION.firstProb);
 		assertEquals(0f, Generator.Category.POTION.defaultProbs[heal]);

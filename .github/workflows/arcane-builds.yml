@@ -57,7 +57,10 @@ jobs:
 
   # Runs the game in real iOS simulators and saves screenshots (checks notch / Dynamic Island layout).
   ios-simulator-screens:
+    # manual only (Actions > Arcane builds > Run workflow): compiling for the simulator takes 25+ minutes
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
+    timeout-minutes: 75
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
@@ -80,7 +83,7 @@ jobs:
         run: |
           mkdir -p shots
           nohup ./gradlew --no-daemon :ios:launchIPhoneSimulator "-Probovm.device.name=$PHONE_NAME" > shots/robovm-sim.log 2>&1 &
-          for i in $(seq 1 120); do
+          for i in $(seq 1 270); do
             sleep 10
             if xcrun simctl listapps "$PHONE" 2>/dev/null | grep -q arcanepixeldungeon; then echo "installed after $((i*10))s"; break; fi
           done
@@ -89,18 +92,6 @@ jobs:
           sleep 20
           xcrun simctl io "$PHONE" screenshot "shots/phone-title-2.png" || true
           tail -40 shots/robovm-sim.log
-      - name: Same build on iPhone SE and iPad
-        run: |
-          APP=$(find ios/build -name "*.app" -type d | grep -v "\.dSYM" | head -1)
-          echo "app: $APP"
-          for DEV in "$SE" "$IPAD"; do
-            [ -z "$DEV" ] && continue
-            xcrun simctl boot "$DEV" || true
-            xcrun simctl install "$DEV" "$APP" && xcrun simctl launch "$DEV" io.github.omagatokisan.arcanepixeldungeon || true
-            sleep 50
-            xcrun simctl io "$DEV" screenshot "shots/$DEV.png" || true
-          done
-          ls -la shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

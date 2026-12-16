@@ -67,10 +67,12 @@ import com.zrp200.scrollofdebug.ScrollOfDebug;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.function.Consumer;
 
 //Arcane Lab: the developer and tester tool window. Same window on phone and PC.
 public class WndArcaneLab extends WndTabbed {
+
+	//own callback type (java.util.function is not available on iOS/RoboVM)
+	public interface Then<T> { void on( T value ); }
 
 	//remembered between openings
 	private static int lastTab = 0;
@@ -148,11 +150,11 @@ public class WndArcaneLab extends WndTabbed {
 		return String.format(Locale.ENGLISH, "%.2f", v);
 	}
 
-	private void ask( String title, String initial, Consumer<String> then ){
+	private void ask( String title, String initial, Then<String> then ){
 		GameScene.show(new WndTextInput(title, null, initial, 64, false, "OK", "Cancel"){
 			@Override
 			public void onSelect( boolean positive, String text ) {
-				if (positive && !text.trim().isEmpty()) then.accept(text.trim());
+				if (positive && !text.trim().isEmpty()) then.on(text.trim());
 			}
 		});
 	}
@@ -161,12 +163,12 @@ public class WndArcaneLab extends WndTabbed {
 		GameScene.show(new WndMessage("_" + title + "_\n\n" + text));
 	}
 
-	private void pickCell( String prompt, Consumer<Integer> then ){
+	private void pickCell( String prompt, Then<Integer> then ){
 		hide();
 		GameScene.selectCell(new CellSelector.Listener(){
 			@Override
 			public void onSelect( Integer cell ) {
-				if (cell != null && cell >= 0 && cell < Dungeon.level.length()) then.accept(cell);
+				if (cell != null && cell >= 0 && cell < Dungeon.level.length()) then.on(cell);
 				GameScene.show(new WndArcaneLab());
 			}
 			@Override
@@ -386,11 +388,11 @@ public class WndArcaneLab extends WndTabbed {
 				.chipSelected(editLayer == Layer.LIVE ? 0 : editLayer == Layer.PRESET ? 1 : 2, true);
 	}
 
-	private static void edit( Consumer<Data> change ){
+	private static void edit( Then<Data> change ){
 		Layer target = editLayer;
 		if (target == Layer.PRESET && ArcaneBalance.presetName() == null) target = Layer.LIVE;
 		Data d = ArcaneBalance.layer(target).copy();
-		change.accept(d);
+		change.on(d);
 		switch (target){
 			case DEVICE: ArcaneBalance.saveDevice(d); break;
 			case PRESET:
@@ -636,12 +638,12 @@ public class WndArcaneLab extends WndTabbed {
 			boolean changed = over != null && over.containsKey(k);
 			String text = name + "  _" + n(w) + "_  " + (total > 0 ? n(100 * w / total) + "%" : "") + (changed ? "  (edited)" : "");
 			p.add(new LabRow(icon, text, "-", "+", "Set", "Reset")).bar(w / max).listener(a -> {
-				if (a == 0) edit(d -> d.items.computeIfAbsent(c.name(), x -> new LinkedHashMap<>()).put(k, Math.max(0, w - 1)));
-				else if (a == 1) edit(d -> d.items.computeIfAbsent(c.name(), x -> new LinkedHashMap<>()).put(k, w + 1));
+				if (a == 0) edit(d -> ArcaneBalance.sub(d.items, c.name()).put(k, Math.max(0, w - 1)));
+				else if (a == 1) edit(d -> ArcaneBalance.sub(d.items, c.name()).put(k, w + 1));
 				else if (a == 3) edit(d -> { if (d.items.containsKey(c.name())) { d.items.get(c.name()).remove(k); if (d.items.get(c.name()).isEmpty()) d.items.remove(c.name()); } });
 				else { ask("Weight for " + k, n(w), t -> {
 					try { float f = Float.parseFloat(t); if (f < 0) throw new NumberFormatException();
-						edit(d -> d.items.computeIfAbsent(c.name(), x -> new LinkedHashMap<>()).put(k, f)); rebuild(); }
+						edit(d -> ArcaneBalance.sub(d.items, c.name()).put(k, f)); rebuild(); }
 					catch (NumberFormatException e){ info("Not saved", "Weight must be a number 0 or higher."); }
 				}); return; }
 				rebuild();
@@ -862,10 +864,10 @@ public class WndArcaneLab extends WndTabbed {
 	private static Data merge( Data low, Data high ){
 		Data d = low.copy();
 		for (java.util.Map.Entry<String, LinkedHashMap<String, String>> e : high.monsters.entrySet())
-			d.monsters.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).putAll(e.getValue());
+			ArcaneBalance.sub(d.monsters, e.getKey()).putAll(e.getValue());
 		d.categories.putAll(high.categories);
 		for (java.util.Map.Entry<String, LinkedHashMap<String, Float>> e : high.items.entrySet())
-			d.items.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).putAll(e.getValue());
+			ArcaneBalance.sub(d.items, e.getKey()).putAll(e.getValue());
 		return d;
 	}
 

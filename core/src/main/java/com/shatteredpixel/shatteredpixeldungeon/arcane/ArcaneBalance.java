@@ -65,6 +65,19 @@ public class ArcaneBalance {
 	public static final String PRESET_DIR   = "arcane/presets/";
 	public static final String KEY_PRESET   = "arcane_active_preset";
 
+	//(iOS/RoboVM has no Map.computeIfAbsent or String.join, so these small helpers stand in)
+	public static <K, V> LinkedHashMap<String, V> sub( LinkedHashMap<K, LinkedHashMap<String, V>> map, K key ){
+		LinkedHashMap<String, V> v = map.get(key);
+		if (v == null) { v = new LinkedHashMap<>(); map.put(key, v); }
+		return v;
+	}
+
+	public static String joined( String[] parts ){
+		StringBuilder b = new StringBuilder();
+		for (int i = 0; i < parts.length; i++) { if (i > 0) b.append(", "); b.append(parts[i]); }
+		return b.toString();
+	}
+
 	public static class Data {
 		//monster class simple name (or "*" for every monster) -> stat -> value string
 		public LinkedHashMap<String, LinkedHashMap<String, String>> monsters = new LinkedHashMap<>();
@@ -94,7 +107,7 @@ public class ArcaneBalance {
 			} else {
 				String err = validate(stat, value);
 				if (err != null) throw new IllegalArgumentException(err);
-				monsters.computeIfAbsent(mob, k -> new LinkedHashMap<>()).put(stat, value.trim());
+				sub(monsters, mob).put(stat, value.trim());
 			}
 		}
 
@@ -142,7 +155,7 @@ public class ArcaneBalance {
 							throw new IllegalArgumentException("Unknown monster: " + m.name);
 						for (JsonValue s = m.child; s != null; s = s.next){
 							if (!Arrays.asList(STATS).contains(s.name))
-								throw new IllegalArgumentException(m.name + ": unknown stat '" + s.name + "' (use " + String.join(", ", STATS) + ")");
+								throw new IllegalArgumentException(m.name + ": unknown stat '" + s.name + "' (use " + joined(STATS) + ")");
 							d.setStat(m.name, s.name, s.asString());
 						}
 					}
@@ -330,10 +343,10 @@ public class ArcaneBalance {
 			Data d = layers[l.ordinal()];
 			if (d == null) continue;
 			for (Map.Entry<String, LinkedHashMap<String, String>> e : d.monsters.entrySet())
-				out.monsters.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).putAll(e.getValue());
+				sub(out.monsters, e.getKey()).putAll(e.getValue());
 			out.categories.putAll(d.categories);
 			for (Map.Entry<String, LinkedHashMap<String, Float>> e : d.items.entrySet())
-				out.items.computeIfAbsent(e.getKey(), k -> new LinkedHashMap<>()).putAll(e.getValue());
+				sub(out.items, e.getKey()).putAll(e.getValue());
 		}
 		return out;
 	}
