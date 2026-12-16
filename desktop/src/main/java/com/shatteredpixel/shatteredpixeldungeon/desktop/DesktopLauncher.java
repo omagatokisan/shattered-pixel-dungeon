@@ -144,7 +144,9 @@ public class DesktopLauncher {
 		if (vendor == null) {
 			vendor = System.getProperty("Implementation-Title");
 		}
-		vendor = vendor.split("\\.")[1];
+		//Arcane: use the owner segment of the app id (io.github.omagatokisan.arcanepixeldungeon -> omagatokisan)
+		String[] idParts = vendor.split("\\.");
+		vendor = idParts.length >= 2 ? idParts[idParts.length-2] : idParts[0];
 
 		String basePath = "";
 		Files.FileType baseFileType = null;

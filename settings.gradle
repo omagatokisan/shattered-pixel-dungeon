@@ -13,6 +13,9 @@ if (localProps.getProperty('sdk.dir') != null || System.getenv('ANDROID_HOME') !
 include ':ios'
 include ':desktop'
 
+//automated tests (headless)
+include ':tests'
+
 //service modules
 include ':services'
     //updates

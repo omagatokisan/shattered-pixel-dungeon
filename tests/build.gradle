@@ -1,0 +1,31 @@
+//Arcane Pixel Dungeon automated tests: runs real game logic headlessly (no window, no GPU)
+//run with:  ./gradlew :tests:test
+apply plugin: 'java'
+
+[compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
+java.sourceCompatibility = java.targetCompatibility = appJavaCompatibility
+
+dependencies {
+    testImplementation project(':core')
+    testImplementation project(':SPD-classes')
+    testImplementation project(':services')
+    testImplementation project(':services:updates:debugUpdates')
+    testImplementation project(':services:news:debugNews')
+    testImplementation "com.badlogicgames.gdx:gdx-backend-headless:$gdxVersion"
+    testImplementation "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
+    testImplementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.3'
+}
+
+test {
+    useJUnitPlatform()
+    //game assets (messages, etc.) are loaded relative to the working directory
+    workingDir = project(':core').file('src/main/assets')
+    maxHeapSize = '2g'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+        showStandardStreams = false
+    }
+}
