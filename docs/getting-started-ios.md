@@ -1,41 +1,83 @@
-(Last Updated December 2022)
+# Arcane Pixel Dungeon on iPhone
 
-## Prerequisites
+(Last updated December 2026)
 
-To compile Shattered Pixel Dungeon for iOS using this guide you will need:
-- (required) An Apple computer which meets the system requirements for [Android Studio](https://developer.android.com/studio#get-android-studio) and [Xcode](https://developer.apple.com/xcode/)
-- (recommended) A GitHub account to fork this repository, if you wish to use version control
+The `arcane` branch already contains a working iOS module. To play on an iPhone you only need to
+build an `.ipa` and sign it with an Apple ID.
 
-## Installing initial programs
+| Item | Value |
+| --- | --- |
+| App name | Arcane Pixel Dungeon |
+| Bundle ID | `io.github.omagatokisan.arcanepixeldungeon` |
+| Version | Arcane-1.0.0 (code 667) |
+| Minimum iOS | 13.0, arm64 |
+| Engine | libGDX 1.14.2, RoboVM 2.3.26 |
 
-Download and install the latest version of [Android Studio](https://developer.android.com/studio). This is the development environment which android apps use, it includes all the tools needed to get started with building android apps.
+## Path A: Windows PC, no Mac
 
-It is optional, but strongly recommended, to use version control to manage your copy of the Shattered Pixel Dungeon codebase. Version control is software which helps you manage changes to code. To use version control you will need to download and install [Git](https://git-scm.com/downloads). You are welcome to use a separate graphical git client or git CLI if you prefer, but this guide will use Android Studio's built-in git tools.
+1. On GitHub open **Actions > Arcane builds > Run workflow** (branch `arcane`). Pushing to `arcane` also starts it.
+2. When the run is green, download the **arcane-ios-unsigned-ipa** artifact and unzip it.
+   If the iOS job says "not acquired by Runner", GitHub's Macs were busy: click **Re-run failed jobs**.
+3. Install **iTunes** and **iCloud** from Apple's website (not the Microsoft Store), then **Sideloadly** from https://sideloadly.io.
+4. Connect the iPhone by USB, unlock it, tap **Trust This Computer**.
+5. In Sideloadly enter your Apple ID, drag in `ArcanePixelDungeon-unsigned.ipa`, keep the bundle ID unchanged, click **Start**.
+6. On the iPhone: **Settings > General > VPN & Device Management > (your Apple ID) > Trust**.
+7. iOS 16+: **Settings > Privacy & Security > Developer Mode** on, restart, confirm **Turn On**.
 
-## Setting up your copy of the code
+### Limits
 
-If you are using version control, fork this repository using the 'fork' button at the top-right of this web page, so that you have your own copy of the code on GitHub.
+| | Free Apple ID | Paid developer account |
+| --- | --- | --- |
+| Install keeps opening for | 7 days | 1 year |
+| Sideloaded apps at once | 3 | no limit |
+| New App IDs | 10 per 7 days | no practical limit |
 
-If you do not wish to use version control, press the green 'code' button on [this repository's main page](https://github.com/00-Evan/shattered-pixel-dungeon), and then 'Download ZIP'. Unzip the downloaded zip to any directory on your computer you like.
+Renew by repeating step 5 with the same `.ipa`, Apple ID and bundle ID. Sideloadly installs over the
+old copy and the saves stay. Never delete the app to fix an expired signature: that deletes the saves.
 
-## Opening the code in Android Studio
+## Path B: Mac with Xcode
 
-Open Android Studio, you will be greeted with a splash page with a few options.
+Prerequisites: Xcode (opened once, licence accepted), `xcode-select --install`, JDK 17.
 
-If you are using version control, you must first tell Android Studio where your installation of Git is located:
-- Select 'Configure' then 'Settings'
-- From the settings window, select 'Version Control' then 'Git'
-- If it wasn't auto-detected, Point 'Path to Git executable:' to 'bin/git.exe', which will be located where you installed git.
-- Hit the 'test' button to make sure git works, then press 'Okay' to return to the splash page.
+```bash
+git clone https://github.com/omagatokisan/shattered-pixel-dungeon.git
+cd shattered-pixel-dungeon
+git checkout arcane
+./gradlew ios:launchIPhoneSimulator      # simulator test, first build 10-20 min
+./gradlew ios:launchIOSDevice            # connected iPhone
+./gradlew ios:createIPA -Punsigned       # unsigned .ipa for Sideloadly/AltStore
+```
 
-After that, you will want to select 'check out project from version control' then 'git'. Log in to GitHub through the button (use username instead of tokens), and select your forked repository from the list of URLs. Import to whatever directory on your computer you like. Accept the default options android studio suggests when opening the project. If you would like more information about working with Git and committing changes you make back to version control, [consult this guide](https://code.tutsplus.com/tutorials/working-with-git-in-android-studio--cms-30514) (skip to chapter 4).
+Signing on the Mac: add your Apple ID in Xcode > Settings > Accounts and create an Apple Development
+certificate. Create the provisioning profile by running an empty Xcode app with the bundle ID
+`io.github.omagatokisan.arcanepixeldungeon` on the phone once. If RoboVM picks the wrong identity:
 
-If you are not using version control, select 'Import project (Gradle, Eclipse ADT, etc.)' and select the folder you unzipped the code into. Accept the default options android studio suggests when opening the project.
+```bash
+./gradlew ios:launchIOSDevice \
+  -PiosSignIdentity="Apple Development: Your Name (TEAMID)" \
+  -PiosProvisioningProfile="iOS Team Provisioning Profile: io.github.omagatokisan.arcanepixeldungeon"
+```
 
-# ...Good Luck!
+## Releasing an update
 
-You have now set up the initial project on your computer. From this point compiling the game for Android or Desktop is simple, but iOS is significantly more complicated. This is due to a mixture of Apple's development process and the RoboVM tool that Shattered uses to cross-compile for iOS.
+1. Change code on `arcane`, run `./gradlew :tests:test`.
+2. Raise `appVersionCode` in `build.gradle` by one and set `appVersionName`.
+3. Add an entry to `ExpPDChanges.java`.
+4. Push; install the new `.ipa` over the old app with the same bundle ID.
 
-I'll be frank, I do not have a set-by-step process down for how to get this working from scratch, good luck! A great starting point is: [Deploying your libGDX game to iOS in 2020](https://medium.com/@bschulte19e/deploying-your-libgdx-game-to-ios-in-2020-4ddce8fff26c). Some steps can be skipped as the actual application code is all done for you. Provisioning profiles and Xcode setup are the largest hurdles.
+## Distribution notes
 
-Please contact me if you have any specific questions and I may be able to help, or if you wish to make a version based on Shattered available on the App Store.
+- TestFlight needs a paid account: up to 10,000 external testers, builds expire after 90 days.
+- The App Store is not recommended: the game is GPLv3 with many contributors, and Apple rejects copies of
+  existing apps. Anyone you give a build to must also be able to get the source (this public fork).
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `build.gradle` | name, bundle ID, version |
+| `ios/build.gradle` | RoboVM, arm64, signing properties |
+| `ios/Info.plist` | minimum iOS, orientations, display name |
+| `ios/robovm.xml` | bundled assets, reflection keep-list |
+| `ios/assets/Assets.xcassets` | icon and launch banner |
+| `.github/workflows/arcane-builds.yml` | cloud build of tests, desktop JAR and unsigned IPA |
