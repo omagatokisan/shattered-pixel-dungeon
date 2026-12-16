@@ -10,7 +10,7 @@ name: Arcane builds
 on:
   workflow_dispatch:
   push:
-    branches: [ arcane ]
+    branches: [ arcane, arcane-dev ]
 
 jobs:
   tests-and-desktop:
