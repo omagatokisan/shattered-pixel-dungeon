@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.CrackedSpyglass;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -463,6 +464,19 @@ public abstract class RegularLevel extends Level {
 					}
 					drop( new Torch(), cell );
 				}
+			}
+		Random.popGenerator();
+
+		//extra loot from the cracked spyglass trinket (from Shattered)
+		Random.pushGenerator(Random.Long());
+			int spyglassItems = (int)(Random.Float() + CrackedSpyglass.extraLootChance());
+			for (int i = 0; i < spyglassItems; i++){
+				int cell = randomDropCell();
+				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
+					map[cell] = Terrain.GRASS;
+					losBlocking[cell] = false;
+				}
+				drop( Generator.randomUsingDefaults(), cell );
 			}
 		Random.popGenerator();
 
