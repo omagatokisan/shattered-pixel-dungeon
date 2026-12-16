@@ -111,8 +111,14 @@ public class PixelScene extends Scene {
 			scaleFactor = 2.5f;
 		}
 
-		maxDefaultZoom = (int)Math.min(Game.width/minWidth, Game.height/minHeight);
-		maxScreenZoom = (int)Math.min(Game.dispWidth/minWidth, Game.dispHeight/minHeight);
+		//from Shattered 4: zoom is computed from the area not covered by notches / display cutouts
+		RectF zoomInsets = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
+		float zoomW = Game.width - zoomInsets.left - zoomInsets.right;
+		float zoomH = Game.height - zoomInsets.top - zoomInsets.bottom;
+
+		maxDefaultZoom = (int)Math.min(zoomW/minWidth, zoomH/minHeight);
+		maxDefaultZoom = Math.max(2, maxDefaultZoom);
+		maxScreenZoom = maxDefaultZoom;
 		defaultZoom = SPDSettings.scale();
 
 		if (defaultZoom < Math.ceil( Game.density * 2 ) || defaultZoom > maxDefaultZoom){

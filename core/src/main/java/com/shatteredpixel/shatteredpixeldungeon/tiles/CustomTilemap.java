@@ -92,11 +92,6 @@ public abstract class CustomTilemap implements Bundlable {
 	public Tilemap create(){
 		if (vis != null && vis.alive) vis.killAndErase();
 		vis = new Tilemap(texture, new TextureFilm( texture, SIZE, SIZE )){
-			@Override
-			protected NoosaScript script() {
-				//allow lighting for custom tilemaps
-				return NoosaScript.get();
-			}
 		};
 		vis.x = tileX*SIZE;
 		vis.y = tileY*SIZE;

@@ -1,46 +1,49 @@
 buildscript {
     repositories {
-        maven { url 'https://jitpack.io'}
         google()
         mavenCentral()
-        maven {
-            url = uri("https://storage.googleapis.com/r8-releases/raw")
-        }
     }
     dependencies {
-        //gradle version packaged with AGP 8.5 causes crashes on Android 4.4-
-        //this won't be needed once the bundled version is 8.7.2+
-        classpath 'com.android.tools:r8:8.7.4-dev'
-        classpath 'com.android.tools.build:gradle:8.5.1'
+        //Android Gradle Plugin is only needed when the Android module is included (see settings.gradle)
+        if (findProject(':android') != null) {
+            classpath 'com.android.tools.build:gradle:9.3.3'
+        }
     }
 }
 
 allprojects {
 
     ext {
-        appName = 'Experienced Pixel Dungeon'
-        appPackageName = 'com.trashboxbobylev.experiencedpixeldungeon.redone'
+        //Arcane Pixel Dungeon: built on Experienced Pixel Dungeon Redone 2.19 (Trashbox Bobylev),
+        //which is built on Shattered Pixel Dungeon (Evan Debenham), built on Pixel Dungeon (Watabou).
+        appName = 'Arcane Pixel Dungeon'
 
-        appVersionCode = 666
-        appVersionName = 'ExpPD-2.19.0'
+        //unique app / bundle identifier, used for Android applicationId, iOS bundle id and save folders
+        appPackageName = 'io.github.omagatokisan.arcanepixeldungeon'
 
-        appJavaCompatibility = JavaVersion.VERSION_1_8
+        //java package of the source code, inherited from Shattered and kept for easy upstream merging
+        appJavaPackage = 'com.shatteredpixel.shatteredpixeldungeon'
 
-        appAndroidCompileSDK = 33
-        appAndroidMinSDK = 15
-        appAndroidTargetSDK = 34
+        //kept below Shattered's v2.5.0 code (794), matching Experienced's save-compatibility logic
+        appVersionCode = 667
+        appVersionName = 'Arcane-1.0.0'
 
-        gdxVersion = '1.12.1'
-        gdxControllersVersion = '2.2.4-SNAPSHOT'
-        robovmVersion = '2.3.21'
+        appJavaCompatibility = JavaVersion.VERSION_11
+
+        appAndroidCompileSDK = 37   //Android 16
+        appAndroidMinSDK = 21       //Android 5.0
+        appAndroidTargetSDK = 37    //Android 16
+
+        gdxVersion = '1.14.2'
+        gdxControllersVersion = '2.2.4'
+        robovmVersion = '2.3.26'
     }
     version = appVersionName
 
     repositories {
-        maven { url 'https://jitpack.io'}
         google()
         mavenCentral()
-        maven { url 'https://oss.sonatype.org/content/repositories/snapshots' }
+        maven { url 'https://central.sonatype.com/repository/maven-snapshots/' }
     }
 
 }

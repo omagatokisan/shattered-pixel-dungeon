@@ -1,6 +1,5 @@
 package com.zrp200.scrollofdebug;
 
-import com.badlogic.gdx.utils.StringBuilder;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -251,7 +250,7 @@ public class ScrollOfDebug extends Scroll {
                                 }
                             } else {
                                 // use documentation. (show syntax in addition to description)
-                                builder.append('\n').appendLine(cmd.documentation());
+                                builder.append('\n').append('\n').append(cmd.documentation());
                             }
                         }
                         output = builder.toString().trim();
@@ -627,9 +626,9 @@ public class ScrollOfDebug extends Scroll {
     }
     @Override public String desc() {
         StringBuilder builder = new StringBuilder();
-        builder.appendLine("A scroll that gives you great power, letting you create virtually any item or mob in the game.")
-                .appendLine("\nSupported Commands:");
-        for(Command cmd : Command.values()) builder.appendLine(
+        builder.append('\n').append("A scroll that gives you great power, letting you create virtually any item or mob in the game.")
+                .append('\n').append("\nSupported Commands:");
+        for(Command cmd : Command.values()) builder.append('\n').append(
                 // this should hopefully fit on one line.
                 String.format("_- %s_: %s", cmd, cmd.summary)
         );

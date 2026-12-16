@@ -47,11 +47,6 @@ public class Archs extends Component {
 	protected void createChildren() {
 		arcsBg = new SkinnedBlock( 1, 1, Assets.Interfaces.ARCS_BG ){
 			@Override
-			protected NoosaScript script() {
-				return NoosaScriptNoLighting.get();
-			}
-
-			@Override
 			public void draw() {
 				//arch bg has no alpha component, this improves performance
 				Blending.disable();
@@ -64,10 +59,6 @@ public class Archs extends Component {
 		add( arcsBg );
 
 		arcsFg = new SkinnedBlock( 1, 1, Assets.Interfaces.ARCS_FG ){
-			@Override
-			protected NoosaScript script() {
-				return NoosaScriptNoLighting.get();
-			}
 		};
 		arcsFg.autoAdjust = true;
 		arcsFg.offsetTo( 0,  offsF );

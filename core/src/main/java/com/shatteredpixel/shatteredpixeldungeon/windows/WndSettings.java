@@ -40,6 +40,7 @@ import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.DeviceCompat;
+import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -238,7 +239,7 @@ public class WndSettings extends WndTabbed {
 					SPDSettings.fullscreen(checked());
 				}
 			};
-			if (DeviceCompat.supportsFullScreen()){
+			if (Game.platform.supportsFullScreen()){
 				chkFullscreen.checked(SPDSettings.fullscreen());
 			} else {
 				chkFullscreen.checked(true);
@@ -249,8 +250,8 @@ public class WndSettings extends WndTabbed {
 			//power saver is being slowly phased out, only show it on old (4.3-) android devices
 			// this is being phased out as the setting is useless on all but very old devices anyway
 			// and support is going to be dropped for 4.3- in the forseeable future
-			if (DeviceCompat.isAndroid() && PixelScene.maxScreenZoom >= 2
-				&& (SPDSettings.powerSaver() || !DeviceCompat.supportsFullScreen())) {
+			//Shattered 4's engine no longer supports power saver mode, so the option is hidden
+			if (false) {
 				chkSaver = new CheckBox(Messages.get(this, "saver")) {
 					@Override
 					protected void onClick() {

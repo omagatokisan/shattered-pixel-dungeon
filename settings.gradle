@@ -1,3 +1,23 @@
-include ':core', ':SPD-classes', ':android', ':desktop', ':services',
-        ':services:updates:debugUpdates', ':services:updates:githubUpdates',
-        ':services:news:ingameNews'
+//core game code modules
+include ':SPD-classes'
+include ':core'
+
+//platform modules
+//the Android module needs an Android SDK; it is skipped automatically when none is configured
+def localProps = new Properties()
+def localPropsFile = file('local.properties')
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+if (localProps.getProperty('sdk.dir') != null || System.getenv('ANDROID_HOME') != null || System.getenv('ANDROID_SDK_ROOT') != null) {
+    include ':android'
+}
+include ':ios'
+include ':desktop'
+
+//service modules
+include ':services'
+    //updates
+    include ':services:updates:debugUpdates'
+    include ':services:updates:githubUpdates'
+    //news
+    include ':services:news:debugNews'
+    include ':services:news:ingameNews'
