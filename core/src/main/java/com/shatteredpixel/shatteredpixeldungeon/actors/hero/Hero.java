@@ -1036,7 +1036,17 @@ if (buff(RoundShield.GuardTracker.class) != null){
 
 	private boolean actMove( HeroAction.Move action ) {
 
+		int stepFrom = pos;
+		boolean deliberateStep = Dungeon.level.adjacent(pos, action.dst);
 		if (getCloser( action.dst )) {
+			//Arcane: deliberate single steps feed the Rite of the Swaying Rat
+			if (pos != stepFrom) {
+				if (deliberateStep) {
+					com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.onHeroStep(stepFrom, pos, Dungeon.level.width());
+				} else {
+					com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.resetRite();
+				}
+			}
 			canSelfTrample = false;
 			if (belongings.weapon instanceof PreparationAllowed)
 				Buff.affect(this, Preparation.class);

@@ -151,7 +151,8 @@ public class GameScene extends PixelScene {
 
 		// debug logic...
 		ScrollOfDebug debug = Dungeon.hero.belongings.getItem(ScrollOfDebug.class);
-		boolean supported = DeviceCompat.isDebug();
+		//Arcane: the debug console is part of the Arcane Lab (or any INDEV build)
+		boolean supported = DeviceCompat.isDebug() || com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.enabled();
 		if(supported) {
 			if(debug == null) {
 				debug = new ScrollOfDebug();

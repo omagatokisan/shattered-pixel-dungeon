@@ -499,6 +499,11 @@ public class Dungeon {
 		Statistics.qualifiedForBossRemainsBadge = false;
 		
 		level.create();
+
+		//Arcane: the Scribe of THE RAT visits boss floors and sometimes shops
+		if (branch == 0 && !(level instanceof DeadEndLevel)) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ScribeOfTheRat.trySpawn(level, bossLevel());
+		}
 		
 		if (branch == 0) Statistics.qualifiedForNoKilling = !bossLevel();
 		Statistics.qualifiedForBossChallengeBadge = false;
