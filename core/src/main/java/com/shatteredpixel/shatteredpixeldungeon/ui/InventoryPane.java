@@ -600,8 +600,8 @@ public class InventoryPane extends Component {
 
 	private class BagButton extends IconButton {
 
-		private static final int ACTIVE		= 0x9953564D;
-		private static final int INACTIVE	= 0x9942443D;
+		private static final int ACTIVE		= 0x99272139; //Arcane
+		private static final int INACTIVE	= 0x991F1A2D; //Arcane
 
 		private ColorBlock bgTop;
 		private ColorBlock bgBottom;

@@ -85,6 +85,11 @@ import java.util.Locale;
 
 public class GameScene extends PixelScene {
 
+	@Override
+	protected boolean fullscreenCameras() {
+		return true;
+	}
+
 	static GameScene scene;
 
 	private com.shatteredpixel.shatteredpixeldungeon.arcane.ui.LabHud labHud;
@@ -314,27 +319,40 @@ public class GameScene extends PixelScene {
 
 		int uiSize = SPDSettings.interfaceSize();
 
+		//Arcane (safe areas, from Shattered 4): keep the HUD clear of notches, islands, punch holes and the home bar
+		RectF insets = getCommonInsets();
+
 		menu = new MenuPane();
 		menu.camera = uiCamera;
-		menu.setPos( uiCamera.width-MenuPane.WIDTH, uiSize > 0 ? 0 : 1);
+		menu.setPos( uiCamera.width - insets.right - MenuPane.WIDTH, (uiSize > 0 ? 0 : 1) + insets.top);
 		add(menu);
 
 		status = new StatusPane( SPDSettings.interfaceSize() > 0 );
 		status.camera = uiCamera;
-		status.setRect(0, uiSize > 0 ? uiCamera.height-39 : 0, uiCamera.width, 0 );
+		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom : insets.top, uiCamera.width - insets.left - insets.right, 0 );
 		add(status);
+
+		//dark band behind the notch / camera so the HUD never sits under it, and taps there are ignored
+		if (insets.top > 0) {
+			SkinnedBlock topBar = new SkinnedBlock(uiCamera.width, insets.top, com.watabou.gltextures.TextureCache.createSolid(0xCC08060E));
+			topBar.camera = uiCamera;
+			add(topBar);
+			PointerArea topBlocker = new PointerArea(0, 0, uiCamera.width, insets.top);
+			topBlocker.camera = uiCamera;
+			add(topBlocker);
+		}
 
 		//Arcane Lab: eye button under the menu, metrics under the status bar (hidden unless the lab is open)
 		labHud = new com.shatteredpixel.shatteredpixeldungeon.arcane.ui.LabHud();
 		labHud.camera = uiCamera;
-		labHud.setPos( uiCamera.width - 22, menu.bottom() + 16 );
-		labHud.metricsX = 2;
-		labHud.metricsY = uiSize > 0 ? 2 : status.bottom() + 2;
+		labHud.setPos( uiCamera.width - insets.right - 22, menu.top() + 26 );
+		labHud.metricsX = 2 + insets.left;
+		labHud.metricsY = uiSize > 0 ? 2 + insets.top : status.bottom() + 2;
 		add(labHud);
 
 		boss = new BossHealthBar();
 		boss.camera = uiCamera;
-		boss.setPos( 6 + (uiCamera.width - boss.width())/2, 20);
+		boss.setPos( 6 + (uiCamera.width - boss.width())/2, 20 + (uiSize > 0 ? insets.top : insets.top));
 		add(boss);
 
 		resume = new ResumeIndicator();
@@ -369,12 +387,23 @@ public class GameScene extends PixelScene {
 		if (uiSize == 2) {
 			inventory = new InventoryPane();
 			inventory.camera = uiCamera;
-			inventory.setPos(uiCamera.width - inventory.width(), uiCamera.height - inventory.height());
+			inventory.setPos(uiCamera.width - inventory.width() - insets.right, uiCamera.height - inventory.height() - insets.bottom);
 			add(inventory);
 
-			toolbar.setRect( 0, uiCamera.height - toolbar.height() - inventory.height(), uiCamera.width, toolbar.height() );
+			toolbar.setRect( insets.left, uiCamera.height - toolbar.height() - inventory.height() - insets.bottom, uiCamera.width - insets.right, toolbar.height() );
 		} else {
-			toolbar.setRect( 0, uiCamera.height - toolbar.height(), uiCamera.width, toolbar.height() );
+			toolbar.setRect( insets.left, uiCamera.height - toolbar.height() - insets.bottom, uiCamera.width - insets.right, toolbar.height() );
+		}
+
+		//dark band behind the home indicator / gesture bar
+		if (insets.bottom > 0){
+			SkinnedBlock bottomBar = new SkinnedBlock(uiCamera.width, insets.bottom, com.watabou.gltextures.TextureCache.createSolid(0xCC08060E));
+			bottomBar.camera = uiCamera;
+			bottomBar.y = uiCamera.height - insets.bottom;
+			add(bottomBar);
+			PointerArea bottomBlocker = new PointerArea(0, uiCamera.height - insets.bottom, uiCamera.width, insets.bottom);
+			bottomBlocker.camera = uiCamera;
+			add(bottomBlocker);
 		}
 
 		layoutTags();

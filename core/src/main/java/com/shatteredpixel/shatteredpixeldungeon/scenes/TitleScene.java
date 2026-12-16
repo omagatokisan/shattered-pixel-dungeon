@@ -186,7 +186,9 @@ Dungeon.daily = Dungeon.dailyReplay = false;
 		GAP = Math.max(GAP, 2);
 
 		if (landscape()) {
-			btnPlay.setRect(title.x-50, topRegion+GAP, ((title.width()+100)/2)-1, BTN_HEIGHT);
+			//Arcane: a little wider so "Developer's Commentary" fits on phones in landscape
+			float rowW = Math.min(w - 4, title.width() + 140);
+			btnPlay.setRect((w - rowW) / 2f, topRegion+GAP, (rowW/2)-1, BTN_HEIGHT);
 			align(btnPlay);
 			btnSupport.setRect(btnPlay.right()+2, btnPlay.top(), btnPlay.width(), BTN_HEIGHT);
 			btnRankings.setRect(btnPlay.left(), btnPlay.bottom()+ GAP, (btnPlay.width()*.67f)-1, BTN_HEIGHT);

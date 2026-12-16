@@ -79,20 +79,25 @@ public class WndArcaneLab extends WndTabbed {
 	private static boolean spawnAtTile = false;
 	private static int spawnCount = 1;
 
-	private final LabList[] pages = new LabList[9];
+	private final LabList[] pages = new LabList[7];
 	private final int W, H;
 
 	public WndArcaneLab(){
 		super();
 
-		W = (int)Math.min(PixelScene.uiCamera.width - 8, PixelScene.landscape() ? 280 : 200);
-		H = (int)Math.min(PixelScene.uiCamera.height - 44, 320);
+		//fit inside the safe area (notch, punch hole, home bar) with room for the tabs and the frame
+		com.watabou.utils.RectF safe = Game.platform.getSafeInsets(com.watabou.utils.PlatformSupport.INSET_ALL);
+		float zoom = PixelScene.defaultZoom;
+		float safeW = (Game.width - safe.left - safe.right) / zoom;
+		float safeH = (Game.height - safe.top - safe.bottom) / zoom;
+		W = (int)Math.min(safeW - 12, PixelScene.landscape() ? 280 : 200);
+		H = (int)Math.min(safeH - tabHeight() - 18, 320);
 		resize(W, H);
 
 		Image[] icons = {
-				Icons.get(Icons.STAIRS), Icons.get(Icons.PLUS), Icons.get(Icons.ALERT),
-				Icons.get(Icons.SKULL), Icons.get(Icons.CHEESY_CHEEST), Icons.get(Icons.TALENT),
-				Icons.get(Icons.DEPTH), Icons.get(Icons.DATA), Icons.get(Icons.SCROLL_COLOR)
+				Icons.get(Icons.STAIRS), Icons.get(Icons.PLUS), Icons.get(Icons.SKULL),
+				Icons.get(Icons.CHEESY_CHEEST), Icons.get(Icons.TALENT),
+				Icons.get(Icons.DEPTH), Icons.get(Icons.DATA)
 		};
 		for (int i = 0; i < pages.length; i++){
 			final int idx = i;
@@ -110,20 +115,18 @@ public class WndArcaneLab extends WndTabbed {
 			});
 		}
 		layoutTabs();
-		select(lastTab);
+		select(Math.min(lastTab, pages.length - 1));
 	}
 
 	private void build( int tab ){
 		switch (tab){
 			case 0: teleport(); break;
 			case 1: spawn(); break;
-			case 2: monsters(false); break;
-			case 3: monsters(true); break;
-			case 4: drops(); break;
-			case 5: player(); break;
-			case 6: world(); break;
-			case 7: data(); break;
-			case 8: console(); break;
+			case 2: monsters(); break;
+			case 3: drops(); break;
+			case 4: player(); break;
+			case 5: world(); break;
+			case 6: data(); break;
 		}
 	}
 
@@ -398,40 +401,42 @@ public class WndArcaneLab extends WndTabbed {
 		}
 	}
 
-	private void monsters( boolean bosses ){
-		if (editing != null && isBoss(editing) == bosses){ monsterEditor(editing); return; }
-		editing = null;
-		LabList p = start(bosses ? "Bosses" : "Monster stats");
+	private void monsters(){
+		if (editing != null){ monsterEditor(editing); return; }
+		LabList p = start("Monsters and bosses");
 		layerRow(p);
-		if (!bosses){
-			p.add(new LabRow(null, "_All monsters_ (applies to every monster)", "Edit")).listener(i -> monsterEditor(null));
-		} else {
-			p.add(new LabRow(null, "Boss floors", "5", "10", "15", "20", "25")).listener(i -> travel(5 * (i + 1), 0));
-			for (Mob m : Dungeon.level.mobs){
-				if (m.isAlive() && m.properties().contains(Char.Property.BOSS)){
-					p.add(new LabRow(null, "Here: " + Messages.titleCase(m.name()) + "  _" + m.HP + "/" + m.HT + "_", "Heal", "50%", "1 HP", "Kill"))
-							.listener(i -> {
-								if (i == 0) m.HP = m.HT;
-								else if (i == 1) m.HP = Math.max(1, m.HT / 2);
-								else if (i == 2) m.HP = 1;
-								else m.die(null);
-								rebuild();
-							});
-				}
+		p.add(new LabRow(null, "_All monsters_ (applies to every monster)", "Edit")).listener(i -> monsterEditor(null));
+
+		p.add(LabRow.title("Bosses"));
+		p.add(new LabRow(null, "Go to a boss floor", "5", "10", "15", "20", "25")).listener(i -> travel(5 * (i + 1), 0));
+		for (Mob m : Dungeon.level.mobs){
+			if (m.isAlive() && m.properties().contains(Char.Property.BOSS)){
+				p.add(new LabRow(null, "Here: " + Messages.titleCase(m.name()) + "  _" + m.HP + "/" + m.HT + "_", "Heal", "50%", "1 HP", "Kill"))
+						.listener(i -> {
+							if (i == 0) m.HP = m.HT;
+							else if (i == 1) m.HP = Math.max(1, m.HT / 2);
+							else if (i == 2) m.HP = 1;
+							else m.die(null);
+							rebuild();
+						});
 			}
 		}
+		mobSection(p, Bestiary.BOSSES, false);
 		for (Bestiary b : Bestiary.values()){
-			if (b == Bestiary.TRAP || b == Bestiary.PLANT) continue;
-			if (bosses != (b == Bestiary.BOSSES)) continue;
-			p.add(LabRow.title(bestiaryName(b)));
-			for (Class<?> c : b.entities()){
-				if (!Mob.class.isAssignableFrom(c)) continue;
-				int edits = edits(c.getSimpleName());
-				p.add(new LabRow(null, mobName(c) + (edits > 0 ? "  _" + edits + " edited_" : ""), "Edit"))
-						.listener(i -> monsterEditor(c));
-			}
+			if (b == Bestiary.TRAP || b == Bestiary.PLANT || b == Bestiary.BOSSES) continue;
+			mobSection(p, b, true);
 		}
 		done();
+	}
+
+	private void mobSection( LabList p, Bestiary b, boolean withTitle ){
+		if (withTitle) p.add(LabRow.title(bestiaryName(b)));
+		for (Class<?> c : b.entities()){
+			if (!Mob.class.isAssignableFrom(c)) continue;
+			int edits = edits(c.getSimpleName());
+			p.add(new LabRow(null, mobName(c) + (edits > 0 ? "  _" + edits + " edited_" : ""), "Edit"))
+					.listener(i -> monsterEditor(c));
+		}
 	}
 
 	private static boolean isBoss( Class<?> c ){
@@ -790,6 +795,7 @@ public class WndArcaneLab extends WndTabbed {
 			hide();
 			GLog.w("The Scribe's quest is reset. The lab is closed.");
 		});
+		consoleSection(p);
 		done();
 	}
 
@@ -908,15 +914,14 @@ public class WndArcaneLab extends WndTabbed {
 
 	// =================== CONSOLE ===================
 
-	private void console(){
-		LabList p = start("Console");
+	private void consoleSection( LabList p ){
+		p.add(LabRow.title("Console"));
 		p.add(new LabRow(null, "Open the command console", "Open")).listener(i -> {
 			ScrollOfDebug s = Dungeon.hero.belongings.getItem(ScrollOfDebug.class);
 			if (s == null) { s = new ScrollOfDebug(); }
 			hide();
 			s.doRead();
 		});
-		p.add(LabRow.title("Commands"));
 		String[][] cmds = {
 				{"goto 15", "go to floor 15"},
 				{"spawn goo", "spawn a monster next to you"},
@@ -938,7 +943,6 @@ public class WndArcaneLab extends WndTabbed {
 			s.doRead();
 		});
 		p.add(new LabRow(null, "Tap Use to open the console with that command ready to edit. PC: F8 opens the lab, F9 the console."));
-		done();
 	}
 
 	@Override

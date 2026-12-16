@@ -176,6 +176,13 @@ public class DesktopLauncher {
 		
 		config.setWindowSizeLimits( 720, 400, -1, -1 );
 		Point p = SPDSettings.windowResolution();
+		//Arcane: testing aid, e.g. -Darcane.window=585x1266 to preview a phone screen on PC
+		String testWindow = System.getProperty("arcane.window");
+		if (testWindow != null && testWindow.contains("x")){
+			String[] wh = testWindow.split("x");
+			p = new Point(Integer.parseInt(wh[0].trim()), Integer.parseInt(wh[1].trim()));
+			config.setWindowSizeLimits( 200, 200, -1, -1 );
+		}
 		config.setWindowedMode( p.x, p.y );
 
 		config.setMaximized(SPDSettings.windowMaximized());

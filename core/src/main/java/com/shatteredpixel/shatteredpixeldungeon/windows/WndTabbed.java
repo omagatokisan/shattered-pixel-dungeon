@@ -118,8 +118,10 @@ public class WndTabbed extends Window {
 			height + chrome.marginVer() );
 		
 		camera.resize( (int)chrome.width, chrome.marginTop() + height + tabHeight() );
-		camera.x = (int)(Game.width - camera.screenWidth()) / 2;
-		camera.y = (int)(Game.height - camera.screenHeight()) / 2;
+		//Arcane: centre inside the safe area (notches, punch holes, home bar)
+		com.watabou.utils.RectF insets = Game.platform.getSafeInsets(com.watabou.utils.PlatformSupport.INSET_BLK);
+		camera.x = (int)(insets.left + (Game.width - insets.left - insets.right - camera.screenWidth()) / 2);
+		camera.y = (int)(insets.top + (Game.height - insets.top - insets.bottom - camera.screenHeight()) / 2);
 		camera.y += yOffset * camera.zoom;
 
 		shadow.boxRect(

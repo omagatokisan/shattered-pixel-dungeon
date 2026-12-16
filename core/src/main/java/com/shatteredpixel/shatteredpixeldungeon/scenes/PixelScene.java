@@ -132,10 +132,28 @@ public class PixelScene extends Scene {
 		minZoom = 1;
 		maxZoom = defaultZoom * 2;
 
-		Camera.reset( new PixelCamera( defaultZoom ) );
-
 		float uiZoom = defaultZoom;
-		uiCamera = Camera.createFullscreen( uiZoom );
+
+		//Arcane: menu screens are laid out inside the safe area (clear of notches, dynamic islands,
+		// punch-hole cameras and the home bar). The game screen keeps full-screen cameras so the dungeon
+		// fills the display, and places its HUD around the insets itself.
+		RectF safe = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
+		RectF blk = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
+		safe.left = blk.left; safe.right = blk.right;
+		boolean inset = !fullscreenCameras() && (safe.top > 0 || safe.bottom > 0 || safe.left > 0 || safe.right > 0);
+		if (inset){
+			float aw = Game.width - safe.left - safe.right;
+			float ah = Game.height - safe.top - safe.bottom;
+			int w = (int)Math.floor( aw / defaultZoom );
+			int h = (int)Math.floor( ah / defaultZoom );
+			int x = (int)(safe.left + (aw - w * defaultZoom) / 2);
+			int y = (int)(safe.top + (ah - h * defaultZoom) / 2);
+			Camera.reset( new PixelCamera( defaultZoom, x, y, w, h ) );
+			uiCamera = new Camera( x, y, w, h, uiZoom );
+		} else {
+			Camera.reset( new PixelCamera( defaultZoom ) );
+			uiCamera = Camera.createFullscreen( uiZoom );
+		}
 		Camera.add( uiCamera );
 
 		// 3x5 (6)
@@ -392,6 +410,23 @@ public class PixelScene extends Scene {
 		Camera.main.shake(magnitude, duration);
 	}
 	
+	//Arcane: scenes that draw edge to edge (the dungeon) return true and handle insets themselves
+	protected boolean fullscreenCameras(){
+		return false;
+	}
+
+	//Arcane (from Shattered 4): insets for the common case of all on top/bottom and only blocking on left/right,
+	//scaled to pixel zoom
+	public RectF getCommonInsets(){
+		RectF all = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
+		RectF blocking = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
+
+		all.left =  blocking.left;
+		all.right = blocking.right;
+
+		return all.scale(1f/defaultZoom);
+	}
+
 	protected static class Fader extends ColorBlock {
 		
 		private static float FADE_TIME = 1f;
@@ -456,6 +491,12 @@ public class PixelScene extends Scene {
 				(int)Math.ceil( Game.width / zoom ),
 				(int)Math.ceil( Game.height / zoom ), zoom );
 			fullScreen = true;
+		}
+
+		//Arcane: a camera covering only the safe area of the screen
+		public PixelCamera( float zoom, int x, int y, int w, int h ) {
+			super( x, y, w, h, zoom );
+			fullScreen = false;
 		}
 		
 		@Override

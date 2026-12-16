@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.desktop;
 
+import com.watabou.utils.RectF;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Graphics;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
@@ -42,6 +44,29 @@ public class DesktopPlatformSupport extends PlatformSupport {
 	//we recall previous window sizes as a workaround to not save maximized size to settings
 	//have to do this as updateDisplaySize is called before maximized is set =S
 	protected static Point[] previousSizes = null;
+
+	//Arcane: testing aid, -Darcane.insets=left,top,right,bottom (pixels) fakes a phone's notch and home bar on PC
+	private static RectF fakeInsets(){
+		String v = System.getProperty("arcane.insets");
+		if (v == null) return null;
+		String[] p = v.split(",");
+		return new RectF(Float.parseFloat(p[0]), Float.parseFloat(p[1]), Float.parseFloat(p[2]), Float.parseFloat(p[3]));
+	}
+
+	@Override
+	public RectF getSafeInsets( int level ) {
+		RectF f = fakeInsets();
+		return f != null ? f : super.getSafeInsets(level);
+	}
+
+	@Override
+	public RectF getDisplayCutout() {
+		RectF f = fakeInsets();
+		if (f == null || f.top <= 0) return super.getDisplayCutout();
+		//a centred notch as wide as a third of the screen
+		float w = com.watabou.noosa.Game.width;
+		return new RectF(w/3f, 0, 2*w/3f, f.top);
+	}
 
 	@Override
 	public void updateDisplaySize() {
