@@ -418,6 +418,7 @@ public class SurfaceScene extends PixelScene {
 			}
 			else {
 				texture(Assets.Sprites.AVATARS);
+				//avatars.png has one frame per class ordinal; Cleric (ordinal 6) was added for Arcane
 				frame( new TextureFilm( texture, WIDTH, HEIGHT ).get( cl.ordinal() ) );
 			}
 		}

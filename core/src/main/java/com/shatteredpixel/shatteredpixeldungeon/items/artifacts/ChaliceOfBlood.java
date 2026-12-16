@@ -24,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -106,6 +108,12 @@ public class ChaliceOfBlood extends Artifact {
 		Earthroot.Armor armor = hero.buff(Earthroot.Armor.class);
 		if (armor != null) {
 			damage = armor.absorb(damage);
+		}
+
+		//holy ward still reduces chalice damage even without armor (from Shattered)
+		if (hero.buff(HolyWard.HolyArmBuff.class) != null){
+			damage -= hero.subClass == HeroSubClass.PALADIN ? 3 : 1;
+			damage = Math.max(damage, 0);
 		}
 
 		WandOfLivingEarth.RockArmor rockArmor = hero.buff(WandOfLivingEarth.RockArmor.class);

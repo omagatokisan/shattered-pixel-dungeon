@@ -72,6 +72,9 @@ public class WndHeroInfo extends WndTabbed {
 			case DUELIST:
 				tabIcon = new ItemSprite(ItemSpriteSheet.RAPIER, null);
 				break;
+			case CLERIC:
+				tabIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME, null);
+				break;
 		}
 
 		int finalHeight = MIN_HEIGHT;
@@ -204,6 +207,12 @@ public class WndHeroInfo extends WndTabbed {
 							new ItemSprite(ItemSpriteSheet.THROWING_SPIKE),
 							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
 					break;
+				case CLERIC:
+					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME),
+							Icons.TALENT.get(),
+							new ItemSprite(ItemSpriteSheet.CUDGEL),
+							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
+					break;
 			}
 			for (Image im : icons) {
 				add(im);
@@ -290,6 +299,11 @@ public class WndHeroInfo extends WndTabbed {
 							new TalentIcon(Talent.SWIFT_EQUIP),
 							new TalentIcon(Talent.INVIGORATING_VICTORY),
 							new TalentIcon(Talent.DIRECTED_POWER)
+					};
+					break;
+				case CLERIC:
+					icons = new Image[]{ new TalentIcon(Talent.ENLIGHTENING_MEAL),
+							new TalentIcon(Talent.HOLY_INTUITION)
 					};
 					break;
 				case RAT_KING:

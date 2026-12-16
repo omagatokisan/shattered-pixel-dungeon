@@ -32,6 +32,12 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
 
 public class Barkskin extends Buff {
+
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void delay( float value ){
+		spend(value);
+	}
+
 	
 	{
 		type = buffType.POSITIVE;

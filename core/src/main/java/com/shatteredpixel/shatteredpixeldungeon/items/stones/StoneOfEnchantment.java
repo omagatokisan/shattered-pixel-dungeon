@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Enchanting;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -54,6 +55,7 @@ public class StoneOfEnchantment extends InventoryStone {
 	protected void onItemSelected(Item item) {
 		curItem.detach( curUser.belongings.backpack );
 		Catalog.countUse(getClass());
+		Talent.onRunestoneUsed(curUser, curUser.pos, getClass());
 		
 		if (item instanceof Weapon) {
 			

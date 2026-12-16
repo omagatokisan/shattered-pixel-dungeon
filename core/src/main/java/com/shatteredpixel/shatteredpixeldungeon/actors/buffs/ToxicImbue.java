@@ -36,6 +36,12 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 
 public class ToxicImbue extends Buff {
+
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += duration;
+	}
+
 	
 	{
 		type = buffType.POSITIVE;

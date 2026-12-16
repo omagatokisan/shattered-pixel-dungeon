@@ -55,6 +55,12 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class Burning extends Buff implements Hero.Doom {
+
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += duration;
+	}
+
 	
 	private static final float DURATION = 8f;
 	

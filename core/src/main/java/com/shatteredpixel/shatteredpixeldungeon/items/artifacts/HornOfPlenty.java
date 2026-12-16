@@ -109,38 +109,7 @@ public class HornOfPlenty extends Artifact {
 					chargesToUse = 1;
 				}
 
-				hunger.satisfy(satietyPerCharge * chargesToUse);
-
-				Statistics.foodEaten++;
-
-				charge -= chargesToUse;
-				Talent.onArtifactUsed(hero);
-
-				hero.sprite.operate(hero.pos);
-				hero.busy();
-				SpellSprite.show(hero, SpellSprite.FOOD);
-				Sample.INSTANCE.play(Assets.Sounds.EAT);
-				GLog.i( Messages.get(this, "eat") );
-
-				if (Dungeon.hero.hasTalent(Talent.IRON_STOMACH)
-						|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
-						|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
-						|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
-						|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)){
-					hero.spend(Food.TIME_TO_EAT - 2);
-				} else {
-					hero.spend(Food.TIME_TO_EAT);
-				}
-
-				Talent.onFoodEaten(hero, satietyPerCharge * chargesToUse, this);
-
-				Badges.validateFoodEaten();
-
-				if (charge >= 8)        image = ItemSpriteSheet.ARTIFACT_HORN4;
-				else if (charge >= 5)   image = ItemSpriteSheet.ARTIFACT_HORN3;
-				else if (charge >= 2)   image = ItemSpriteSheet.ARTIFACT_HORN2;
-				else                    image = ItemSpriteSheet.ARTIFACT_HORN1;
-
+				doEatEffect(hero, chargesToUse);
 				updateQuickslot();
 			}
 
@@ -150,6 +119,50 @@ public class HornOfPlenty extends Artifact {
 
 		}
 	}
+	//split out of execute so the Cleric's spirit form can trigger it (from Shattered)
+	public void doEatEffect(Hero hero, long chargesToUse){
+		int satietyPerCharge = (int) (Hunger.STARVING/5f);
+		if (Dungeon.isChallenged(Challenges.NO_FOOD)){
+			satietyPerCharge /= 10;
+		}
+
+		Buff.affect(hero, Hunger.class).satisfy(satietyPerCharge * chargesToUse);
+
+		Statistics.foodEaten++;
+
+		charge -= chargesToUse;
+		if (charge < 0) charge = 0;
+		Talent.onArtifactUsed(hero);
+
+		hero.sprite.operate(hero.pos);
+		hero.busy();
+		SpellSprite.show(hero, SpellSprite.FOOD);
+		Sample.INSTANCE.play(Assets.Sounds.EAT);
+		GLog.i( Messages.get(this, "eat") );
+
+		if (Dungeon.hero.hasTalent(Talent.IRON_STOMACH)
+				|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
+				|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
+				|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
+				|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)
+				|| Dungeon.hero.hasTalent(Talent.ENLIGHTENING_MEAL)){
+			hero.spend(Food.TIME_TO_EAT - 2);
+		} else {
+			hero.spend(Food.TIME_TO_EAT);
+		}
+
+		Talent.onFoodEaten(hero, satietyPerCharge * chargesToUse, this);
+
+		Badges.validateFoodEaten();
+
+		if (charge >= 8)        image = ItemSpriteSheet.ARTIFACT_HORN4;
+		else if (charge >= 5)   image = ItemSpriteSheet.ARTIFACT_HORN3;
+		else if (charge >= 2)   image = ItemSpriteSheet.ARTIFACT_HORN2;
+		else                    image = ItemSpriteSheet.ARTIFACT_HORN1;
+
+		updateQuickslot();
+	}
+
 
 	@Override
 	protected ArtifactBuff passiveBuff() {

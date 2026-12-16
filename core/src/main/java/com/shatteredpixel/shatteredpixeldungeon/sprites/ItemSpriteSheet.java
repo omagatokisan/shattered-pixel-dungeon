@@ -238,13 +238,15 @@ public class ItemSpriteSheet {
 
 	private static final int WEP_TIER1      =                               xy(1, 7);   //8 slots
 	public static final int WORN_SHORTSWORD = WEP_TIER1+0;
-	public static final int CUDGEL          = WEP_TIER1+1;
+	public static final int CLAYBALL        = WEP_TIER1+1; //Experienced's clayball (was named CUDGEL)
 	public static final int GLOVES          = WEP_TIER1+2;
 	public static final int CREATIVE_GLOVES = WEP_TIER1+3;
 	public static final int DAGGER          = WEP_TIER1+4;
 	public static final int MAGES_STAFF     = WEP_TIER1+5;
 	public static final int RAPIER          = WEP_TIER1+6;
+	public static final int CUDGEL          = WEP_TIER1+7; //Shattered's Cudgel, for the Cleric
 	static{
+		assignItemRect(CUDGEL,          15, 15);
 		assignItemRect(WORN_SHORTSWORD, 13, 13);
 		assignItemRect(CREATIVE_GLOVES, 12, 16);
 		assignItemRect(GLOVES,          12, 16);
@@ -416,6 +418,7 @@ public class ItemSpriteSheet {
 	public static final int ARMOR_HUNTRESS  = ARMOR+8;
 	public static final int ARMOR_RAT_KING	= ARMOR+9;
 	public static final int ARMOR_DUELIST   = ARMOR+10;
+	public static final int ARMOR_CLERIC    = ARMOR+11;
 	static{
 		assignItemRect(ARMOR_CLOTH,     15, 12);
 		assignItemRect(ARMOR_LEATHER,   14, 13);
@@ -428,6 +431,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ARMOR_HUNTRESS,  13, 15);
 		assignItemRect(ARMOR_RAT_KING,	12, 6);
 		assignItemRect(ARMOR_DUELIST,   12, 13);
+		assignItemRect(ARMOR_CLERIC,    13, 14);
 	}
 
 	                                                                                    //16 free slots
@@ -495,6 +499,7 @@ public class ItemSpriteSheet {
 	public static final int ARTIFACT_ROSE1      = ARTIFACTS+20;
 	public static final int ARTIFACT_ROSE2      = ARTIFACTS+21;
 	public static final int ARTIFACT_ROSE3      = ARTIFACTS+22;
+	public static final int ARTIFACT_TOME       = ARTIFACTS+23;
 	static{
 		assignItemRect(ARTIFACT_CLOAK,      9,  15);
 		assignItemRect(ARTIFACT_ARMBAND,    16, 13);
@@ -519,6 +524,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ARTIFACT_ROSE1,      14, 14);
 		assignItemRect(ARTIFACT_ROSE2,      14, 14);
 		assignItemRect(ARTIFACT_ROSE3,      14, 14);
+		assignItemRect(ARTIFACT_TOME,       14, 16);
 	}
 
 	private static final int TRINKETS        =                               xy(9, 17);  //24 slots

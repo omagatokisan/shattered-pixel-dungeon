@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -66,6 +67,7 @@ public class StoneOfAugmentation extends InventoryStone {
 		ScrollOfUpgrade.upgrade(curUser);
 		curItem.detach( curUser.belongings.backpack );
 		Catalog.countUse(getClass());
+		Talent.onRunestoneUsed(curUser, curUser.pos, getClass());
 	}
 	
 	public void apply( Armor armor, Armor.Augment augment ) {
@@ -75,6 +77,7 @@ public class StoneOfAugmentation extends InventoryStone {
 		ScrollOfUpgrade.upgrade(curUser);
 		curItem.detach( curUser.belongings.backpack );
 		Catalog.countUse(getClass());
+		Talent.onRunestoneUsed(curUser, curUser.pos, getClass());
 	}
 	
 	@Override

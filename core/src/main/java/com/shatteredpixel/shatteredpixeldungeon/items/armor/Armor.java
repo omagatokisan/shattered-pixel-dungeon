@@ -24,6 +24,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.AuraOfProtection;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.LifeLinkSpell;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
+import com.watabou.utils.Random;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -238,6 +247,10 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 
 	@Override
 	public boolean doEquip( Hero hero ) {
+
+		if (Talent.curseSensedOnEquip(hero, this)){
+			return false;
+		}
 		
 		detach(hero.belongings.backpack);
 
@@ -465,8 +478,46 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	
 	public long proc( Char attacker, Char defender, long damage ) {
 		
-		if (glyph != null && defender.buff(MagicImmune.class) == null) {
-			damage = glyph.proc( this, attacker, defender, damage );
+		if (defender.buff(MagicImmune.class) == null) {
+			Glyph trinityGlyph = null;
+			//only when it's the hero or a char that uses the hero's armor
+			if (Dungeon.hero.buff(BodyForm.BodyFormBuff.class) != null
+					&& (defender == Dungeon.hero || defender instanceof PrismaticImage || defender instanceof ShadowClone.ShadowAlly)){
+				trinityGlyph = Dungeon.hero.buff(BodyForm.BodyFormBuff.class).glyph();
+				if (glyph != null && trinityGlyph != null && trinityGlyph.getClass() == glyph.getClass()){
+					trinityGlyph = null;
+				}
+			}
+
+			if (defender instanceof Hero && isEquipped((Hero) defender)
+					&& defender.buff(HolyWard.HolyArmBuff.class) != null){
+				if (glyph != null &&
+						(((Hero) defender).subClass == HeroSubClass.PALADIN || hasCurseGlyph())){
+					damage = glyph.proc( this, attacker, defender, damage );
+				}
+				if (trinityGlyph != null){
+					damage = trinityGlyph.proc( this, attacker, defender, damage );
+				}
+				int blocking = ((Hero) defender).subClass == HeroSubClass.PALADIN ? 3 : 1;
+				damage -= Math.round(blocking * Glyph.genericProcChanceMultiplier(defender));
+
+			} else {
+				if (glyph != null) {
+					damage = glyph.proc(this, attacker, defender, damage);
+				}
+				if (trinityGlyph != null){
+					damage = trinityGlyph.proc( this, attacker, defender, damage );
+				}
+				//so that this effect procs for allies using this armor via aura of protection
+				if (defender.alignment == Dungeon.hero.alignment
+						&& Dungeon.hero.buff(AuraOfProtection.AuraBuff.class) != null
+						&& (Dungeon.level.distance(defender.pos, Dungeon.hero.pos) <= 2 || defender.buff(LifeLinkSpell.LifeLinkSpellBuff.class) != null)
+						&& Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null) {
+					int blocking = Dungeon.hero.subClass == HeroSubClass.PALADIN ? 3 : 1;
+					damage -= Math.round(blocking * Glyph.genericProcChanceMultiplier(defender));
+				}
+			}
+			damage = Math.max(damage, 0);
 		}
 		
 		if (!levelKnown && defender == Dungeon.hero) {
@@ -501,6 +552,10 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	
 	@Override
 	public String name() {
+		if (Dungeon.hero != null && isEquipped(Dungeon.hero) && !hasCurseGlyph() && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
+			&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null)){
+			return Messages.get(HolyWard.class, "glyph_name", super.name());
+		}
 		return glyph != null && (cursedKnown || !glyph.curse()) ? glyph.name( super.name() ) : super.name();
 	}
 	
@@ -533,7 +588,11 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 			case NONE:
 		}
 		
-		if (glyph != null  && (cursedKnown || !glyph.curse())) {
+		if (Dungeon.hero != null && isEquipped(Dungeon.hero) && !hasCurseGlyph() && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
+				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null)){
+			info += "\n\n" + Messages.capitalize(Messages.get(Armor.class, "inscribed", Messages.get(HolyWard.class, "glyph_name", Messages.get(Glyph.class, "glyph"))));
+			info += " " + Messages.get(HolyWard.class, "glyph_desc");
+		} else if (glyph != null  && (cursedKnown || !glyph.curse())) {
 			info += "\n\n" +  Messages.capitalize(Messages.get(Armor.class, "inscribed", glyph.name()));
 			info += " " + glyph.desc();
 		}
@@ -665,7 +724,24 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	}
 
 	public boolean hasGlyph(Class<?extends Glyph> type, Char owner) {
-		return glyph != null && glyph.getClass() == type && owner.buff(MagicImmune.class) == null;
+		if (owner.buff(MagicImmune.class) != null) {
+			return false;
+		} else if (glyph != null
+				&& !glyph.curse()
+				&& owner instanceof Hero
+				&& isEquipped((Hero) owner)
+				&& owner.buff(HolyWard.HolyArmBuff.class) != null
+				&& ((Hero) owner).subClass != HeroSubClass.PALADIN){
+			return false;
+		} else if (owner.buff(BodyForm.BodyFormBuff.class) != null
+				&& owner.buff(BodyForm.BodyFormBuff.class).glyph() != null
+				&& owner.buff(BodyForm.BodyFormBuff.class).glyph().getClass().equals(type)){
+			return true;
+		} else if (glyph != null) {
+			return glyph.getClass() == type;
+		} else {
+			return false;
+		}
 	}
 
 	//these are not used to process specific glyph effects, so magic immune doesn't affect them
@@ -677,8 +753,14 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 		return glyph != null && glyph.curse();
 	}
 	
+	private static ItemSprite.Glowing HOLY = new ItemSprite.Glowing( 0xFFFF00 );
+
 	@Override
 	public ItemSprite.Glowing glowing() {
+		if (Dungeon.hero != null && isEquipped(Dungeon.hero) && !hasCurseGlyph() && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
+				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null)){
+			return HOLY;
+		}
 		return glyph != null && (cursedKnown || !glyph.curse()) ? glyph.glowing() : null;
 	}
 	
@@ -712,7 +794,15 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 		}
 
 		public static float genericProcChanceMultiplier( Char defender ){
-			return RingOfArcana.enchantPowerMultiplier(defender);
+			float multi = RingOfArcana.enchantPowerMultiplier(defender);
+
+			if (Dungeon.hero.alignment == defender.alignment
+					&& Dungeon.hero.buff(AuraOfProtection.AuraBuff.class) != null
+					&& (Dungeon.level.distance(defender.pos, Dungeon.hero.pos) <= 2 || defender.buff(LifeLinkSpell.LifeLinkSpellBuff.class) != null)){
+				multi += 0.25f + 0.25f*Dungeon.hero.pointsInTalent(Talent.AURA_OF_PROTECTION);
+			}
+
+			return multi;
 		}
 
 		public String name() {

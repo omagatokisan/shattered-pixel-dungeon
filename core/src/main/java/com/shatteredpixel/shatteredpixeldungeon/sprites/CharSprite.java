@@ -78,7 +78,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected float shadowOffset    = 0.25f;
 
 	public enum State {
-		BURNING, LEVITATING, INVISIBLE, PARALYSED, FROZEN, ILLUMINATED, CHILLED, DARKENED, MARKED, HEALING, SHIELDED, RAGESHIELDED, HEARTS, LONGSWORD
+		BURNING, LEVITATING, INVISIBLE, PARALYSED, FROZEN, ILLUMINATED, CHILLED, DARKENED, MARKED, HEALING, SHIELDED, RAGESHIELDED, HEARTS, LONGSWORD, GLOWING
 	}
 	private int stunStates = 0;
 
@@ -107,6 +107,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected ShieldHalo shield;
 	protected AlphaTweener invisible;
 	protected RageHalo rageShield;
+	protected GlowBlock glowBlock; //from Shattered, used by Cleric abilities
 	protected Flare aura;
 
 	protected EmoIcon emo;
@@ -384,6 +385,10 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 					Sample.INSTANCE.play( Assets.Sounds.BURNING );
 				}
 				break;
+			case GLOWING:
+				if (glowBlock != null) glowBlock.killAndErase();
+				glowBlock = GlowBlock.lighten(this);
+				break;
 			case LONGSWORD:
 				holyexp = emitter();
 				holyexp.pour( HolyExpParticle.FACTORY, 0.0575f );
@@ -526,6 +531,12 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
                     rageShield.putOut();
                 }
                 break;
+			case GLOWING:
+				if (glowBlock != null){
+					glowBlock.darken();
+					glowBlock = null;
+				}
+				break;
 		}
 	}
 
@@ -588,6 +599,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		}
 		if (holyexp != null) {
 			holyexp.visible = visible;
+		}
+		if (glowBlock != null){
+			glowBlock.visible = visible;
 		}
 		if (aura != null){
 			if (aura.parent == null){

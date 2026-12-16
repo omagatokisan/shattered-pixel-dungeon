@@ -24,6 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.GuidingLight;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Stasis;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -276,7 +281,15 @@ public abstract class Mob extends Char {
 			return true;
 		}
 
-		return state.act( enemyInFOV, justAlerted );
+		boolean result = state.act( enemyInFOV, justAlerted );
+
+		//for updating hero FOV when the Cleric's power of many empowers this ally (from Shattered)
+		if (buff(PowerOfMany.PowerBuff.class) != null){
+			Dungeon.level.updateFieldOfView( this, fieldOfView );
+			GameScene.updateFog(pos, viewDistance+(int)Math.ceil(speed()));
+		}
+
+		return result;
 	}
 	
 	//FIXME this is sort of a band-aid correction for allies needing more intelligent behaviour
@@ -692,6 +705,20 @@ public abstract class Mob extends Char {
 	
 	@Override
 	public int defenseSkill( Char enemy ) {
+		//Cleric's guiding light makes the next hit guaranteed (from Shattered)
+		if (buff(GuidingLight.Illuminated.class) != null && Dungeon.hero.heroClass == HeroClass.CLERIC){
+			//if the attacker is the cleric, they must be using a weapon they have the str for
+			if (enemy instanceof Hero){
+				Hero h = (Hero) enemy;
+				if (!(h.belongings.attackingWeapon() instanceof Weapon)
+						|| ((Weapon) h.belongings.attackingWeapon()).STRReq() <= h.STR()){
+					return 0;
+				}
+			} else {
+				return 0;
+			}
+		}
+
 		if ( !surprisedBy(enemy)
 				&& paralysed == 0
 				&& !(alignment == Alignment.ALLY && enemy == Dungeon.hero)) {
@@ -1374,9 +1401,12 @@ public abstract class Mob extends Char {
 	public static void holdAllies( Level level, int holdFromPos ){
 		heldAllies.clear();
 		for (Mob mob : level.mobs.toArray( new Mob[0] )) {
-			//preserve directable allies no matter where they are
-			if (mob instanceof DirectableAlly) {
-				((DirectableAlly) mob).clearDefensingPos();
+			//preserve directable allies or empowered intelligent allies no matter where they are
+			if (mob instanceof DirectableAlly
+				|| (mob.intelligentAlly && PowerOfMany.getPoweredAlly() == mob)) {
+				if (mob instanceof DirectableAlly) {
+					((DirectableAlly) mob).clearDefensingPos();
+				}
 				level.mobs.remove( mob );
 				heldAllies.add(mob);
 				
@@ -1427,7 +1457,26 @@ public abstract class Mob extends Char {
 				});
 			}
 			
+			//can only have one empowered ally at once, prioritize incoming ally
+			if (Stasis.getStasisAlly() != null){
+				for (Mob mob : level.mobs.toArray( new Mob[0] )) {
+					if (mob.buff(PowerOfMany.PowerBuff.class) != null){
+						mob.buff(PowerOfMany.PowerBuff.class).detach();
+					}
+				}
+			}
+
 			for (Mob ally : heldAllies) {
+
+				//can only have one empowered ally at once, prioritize incoming ally
+				if (ally.buff(PowerOfMany.PowerBuff.class) != null){
+					for (Mob mob : level.mobs.toArray( new Mob[0] )) {
+						if (mob.buff(PowerOfMany.PowerBuff.class) != null){
+							mob.buff(PowerOfMany.PowerBuff.class).detach();
+						}
+					}
+				}
+
 				level.mobs.add(ally);
 				ally.state = ally.WANDERING;
 				

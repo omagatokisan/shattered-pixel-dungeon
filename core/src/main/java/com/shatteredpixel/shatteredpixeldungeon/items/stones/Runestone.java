@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
@@ -38,6 +39,15 @@ public abstract class Runestone extends Item {
 		defaultAction = AC_THROW;
 	}
 
+	//from Shattered: anonymous stones are virtual copies (e.g. from the Cleric's recall inscription)
+	//they don't count toward the catalog and don't trigger on-use talents
+	protected boolean anonymous = false;
+
+	public void anonymize(){
+		image = ItemSpriteSheet.STONE_HOLDER;
+		anonymous = true;
+	}
+
 	@Override
 	protected void onThrow(int cell) {
 		///inventory stones are thrown like normal items, other stones don't trigger when thrown into pits
@@ -45,7 +55,10 @@ public abstract class Runestone extends Item {
 				(Dungeon.level.pit[cell] && Actor.findChar(cell) == null)){
 			super.onThrow( cell );
 		} else {
-			Catalog.countUse(getClass());
+			if (!anonymous) {
+				Catalog.countUse(getClass());
+				Talent.onRunestoneUsed(curUser, cell, getClass());
+			}
 			activate(cell);
 			if (Actor.findChar(cell) == null) Dungeon.level.pressCell( cell );
 			Invisibility.dispel();

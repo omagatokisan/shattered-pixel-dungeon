@@ -33,6 +33,12 @@ import com.watabou.utils.Random;
 
 public class Ooze extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += duration;
+	}
+
+
 	public static final float DURATION = 20f;
 
 	{

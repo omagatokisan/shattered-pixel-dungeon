@@ -47,7 +47,7 @@ import java.util.ArrayList;
 public class Clayball extends MissileWeapon {
 	
 	{
-		image = ItemSpriteSheet.CUDGEL;
+		image = ItemSpriteSheet.CLAYBALL;
 		hitSound = Assets.Sounds.HIT;
 		hitSoundPitch = 1.1f;
 		

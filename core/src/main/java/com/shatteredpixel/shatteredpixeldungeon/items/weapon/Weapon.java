@@ -24,6 +24,14 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.AscendedForm;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Smite;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -126,8 +134,45 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 	@Override
 	public long proc( Char attacker, Char defender, long damage ) {
 		
-		if (enchantment != null && attacker.buff(MagicImmune.class) == null) {
-			damage = enchantment.proc( this, attacker, defender, damage );
+		if (attacker.buff(MagicImmune.class) == null) {
+			Enchantment trinityEnchant = null;
+			//only when it's the hero or a char that uses the hero's weapon (Cleric's body form, from Shattered)
+			if (Dungeon.hero.buff(BodyForm.BodyFormBuff.class) != null && this instanceof MeleeWeapon
+					&& (attacker == Dungeon.hero || attacker instanceof MirrorImage || attacker instanceof ShadowClone.ShadowAlly)){
+				trinityEnchant = Dungeon.hero.buff(BodyForm.BodyFormBuff.class).enchant();
+				if (enchantment != null && trinityEnchant != null && trinityEnchant.getClass() == enchantment.getClass()){
+					trinityEnchant = null;
+				}
+			}
+
+			if (attacker instanceof Hero && isEquipped((Hero) attacker)
+					&& attacker.buff(HolyWeapon.HolyWepBuff.class) != null){
+				if (enchantment != null &&
+						(((Hero) attacker).subClass == HeroSubClass.PALADIN || hasCurseEnchant())){
+					damage = enchantment.proc(this, attacker, defender, damage);
+				}
+				if (defender.isAlive() && trinityEnchant != null){
+					damage = trinityEnchant.proc(this, attacker, defender, damage);
+				}
+				if (defender.isAlive()) {
+					int dmg = ((Hero) attacker).subClass == HeroSubClass.PALADIN ? 6 : 2;
+					defender.damage(Math.round(dmg * Enchantment.genericProcChanceMultiplier(attacker)), HolyWeapon.INSTANCE);
+				}
+
+			} else {
+				if (enchantment != null) {
+					damage = enchantment.proc(this, attacker, defender, damage);
+				}
+
+				if (defender.isAlive() && trinityEnchant != null){
+					damage = trinityEnchant.proc(this, attacker, defender, damage);
+				}
+			}
+
+			if (attacker instanceof Hero && isEquipped((Hero) attacker) &&
+					attacker.buff(Smite.SmiteTracker.class) != null && defender.isAlive()){
+				defender.damage(Smite.bonusDmg((Hero) attacker, defender), Smite.INSTANCE);
+			}
 		}
 		if (attacker instanceof Hero){
 		    for (Item item: ((Hero) attacker).belongings.backpack){
@@ -285,8 +330,11 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 				return reach;
 			}
 		}
+		if (owner instanceof Hero && owner.buff(AscendedForm.AscendBuff.class) != null){
+			reach += 2;
+		}
 		if (hasEnchant(Projecting.class, owner)){
-			return reach + Math.round(enchantment.procChanceMultiplier(owner));
+			return reach + Math.round(Enchantment.genericProcChanceMultiplier(owner));
 		} else {
 			return reach;
 		}
@@ -362,6 +410,10 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 	
 	@Override
 	public String name() {
+		if (Dungeon.hero != null && isEquipped(Dungeon.hero) && !hasCurseEnchant() && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
+			&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null)){
+			return Messages.get(HolyWeapon.class, "ench_name", super.name());
+		}
 		return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.name( super.name() ) : super.name();
 	}
 	
@@ -418,7 +470,24 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 	}
 
 	public boolean hasEnchant(Class<?extends Enchantment> type, Char owner) {
-		return enchantment != null && enchantment.getClass() == type && owner.buff(MagicImmune.class) == null;
+		if (owner.buff(MagicImmune.class) != null) {
+			return false;
+		} else if (enchantment != null
+				&& !enchantment.curse()
+				&& owner instanceof Hero
+				&& isEquipped((Hero) owner)
+				&& owner.buff(HolyWeapon.HolyWepBuff.class) != null
+				&& ((Hero) owner).subClass != HeroSubClass.PALADIN) {
+			return false;
+		} else if (owner.buff(BodyForm.BodyFormBuff.class) != null
+				&& owner.buff(BodyForm.BodyFormBuff.class).enchant() != null
+				&& owner.buff(BodyForm.BodyFormBuff.class).enchant().getClass().equals(type)){
+			return true;
+		} else if (enchantment != null) {
+			return enchantment.getClass() == type;
+		} else {
+			return false;
+		}
 	}
 	
 	//these are not used to process specific enchant effects, so magic immune doesn't affect them
@@ -430,8 +499,14 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 		return enchantment != null && enchantment.curse();
 	}
 
+	private static ItemSprite.Glowing HOLY = new ItemSprite.Glowing( 0xFFFF00 );
+
 	@Override
 	public ItemSprite.Glowing glowing() {
+		if (Dungeon.hero != null && isEquipped(Dungeon.hero) && !hasCurseEnchant() && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
+				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null)){
+			return HOLY;
+		}
 		return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.glowing() : null;
 	}
 
@@ -475,6 +550,10 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 			if (attacker.buff(RunicBlade.RunicSlashTracker.class) != null){
 				multi += attacker.buff(RunicBlade.RunicSlashTracker.class).boost;
 				attacker.buff(RunicBlade.RunicSlashTracker.class).detach();
+			}
+
+			if (attacker.buff(Smite.SmiteTracker.class) != null){
+				multi += 3f;
 			}
 
 			if (attacker.buff(ElementalStrike.DirectedPowerTracker.class) != null){

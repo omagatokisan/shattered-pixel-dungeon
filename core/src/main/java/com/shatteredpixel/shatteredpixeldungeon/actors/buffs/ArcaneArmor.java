@@ -32,6 +32,12 @@ import com.watabou.utils.Bundle;
 
 //A magical version of barkskin, essentially
 public class ArcaneArmor extends Buff {
+
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void delay( float value ){
+		spend(value);
+	}
+
 	
 	{
 		type = buffType.POSITIVE;

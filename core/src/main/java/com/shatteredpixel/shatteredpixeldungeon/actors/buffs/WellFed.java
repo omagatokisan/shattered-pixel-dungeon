@@ -36,6 +36,12 @@ import com.watabou.utils.Bundle;
 
 public class WellFed extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += Math.round(duration);
+	}
+
+
 	{
 		type = buffType.POSITIVE;
 		announced = true;

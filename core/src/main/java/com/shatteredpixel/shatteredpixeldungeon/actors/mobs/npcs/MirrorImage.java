@@ -24,6 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -179,6 +184,18 @@ public class MirrorImage extends NPC {
 			}
 			return damage;
 		} else {
+			//hero benefits from holy weapon and body form when unarmed, so do mirror images (from Shattered)
+			boolean wasEnemy = enemy.alignment == Alignment.ENEMY;
+			if (hero.buff(BodyForm.BodyFormBuff.class) != null
+					&& hero.buff(BodyForm.BodyFormBuff.class).enchant() != null){
+				damage = hero.buff(BodyForm.BodyFormBuff.class).enchant().proc(new WornShortsword(), this, enemy, damage);
+			}
+			if (!wasEnemy || enemy.alignment == Alignment.ENEMY) {
+				if (hero.buff(HolyWeapon.HolyWepBuff.class) != null) {
+					int dmg = hero.subClass == HeroSubClass.PALADIN ? 6 : 2;
+					enemy.damage(Math.round(dmg * Weapon.Enchantment.genericProcChanceMultiplier(this)), HolyWeapon.INSTANCE);
+				}
+			}
 			return damage;
 		}
 	}

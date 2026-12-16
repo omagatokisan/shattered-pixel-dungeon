@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -135,6 +136,7 @@ public class StoneOfIntuition extends InventoryStone {
 						curItem.detach( curUser.belongings.backpack );
 						curUser.buff(IntuitionUseTracker.class).detach();
 					}
+					Talent.onRunestoneUsed(curUser, curUser.pos, StoneOfIntuition.class);
 					curGuess = null;
 					hide();
 				}

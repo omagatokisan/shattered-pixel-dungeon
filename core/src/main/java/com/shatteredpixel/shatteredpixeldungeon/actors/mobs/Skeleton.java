@@ -24,6 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.watabou.utils.Random;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.ShieldOfLight;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -126,6 +131,20 @@ public class Skeleton extends Mob {
 					long preDmg = damage;
 					damage = armor.absorb( damage );
 					damage -= (preDmg - damage); //apply the flat reduction twice
+				}
+
+				//Cleric defensive effects, applied twice like other reductions (from Shattered)
+				ShieldOfLight.ShieldOfLightTracker shield = ch.buff(ShieldOfLight.ShieldOfLightTracker.class);
+				if (shield != null && shield.object == id()) {
+					long min = 1 + Dungeon.hero.pointsInTalent(Talent.SHIELD_OF_LIGHT);
+					damage -= Random.NormalLongRange(min, 2 * min);
+					damage -= Random.NormalLongRange(min, 2 * min); //apply twice
+					damage = Math.max(damage, 0);
+				}
+				if (ch.buff(HolyWard.HolyArmBuff.class) != null){
+					//doubled
+					damage -= Dungeon.hero.subClass == HeroSubClass.PALADIN ? 6 : 2;
+					damage = Math.max(damage, 0);
 				}
 
 				//apply DR twice (with 2 rolls for more consistency)

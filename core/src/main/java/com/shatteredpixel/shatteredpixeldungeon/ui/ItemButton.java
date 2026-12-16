@@ -34,6 +34,10 @@ public class ItemButton extends Component {
 	protected NinePatch bg;
 	protected ItemSlot slot;
 
+	public ItemSlot slot(){
+		return slot;
+	}
+
 	@Override
 	protected void createChildren() {
 		super.createChildren();

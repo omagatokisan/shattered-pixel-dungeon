@@ -31,6 +31,12 @@ import com.watabou.utils.Bundle;
 
 public class Dread extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += Math.round(duration);
+	}
+
+
 	protected int left = (int)DURATION;
 	public int object = 0;
 

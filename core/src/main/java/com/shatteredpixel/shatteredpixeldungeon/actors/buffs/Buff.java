@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.watabou.utils.Bundle;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -34,6 +35,25 @@ import com.watabou.utils.Reflection;
 import java.util.HashSet;
 
 public class Buff extends Actor {
+
+	//from Shattered: whether this buff was already extended by the mnemonic prayer spell
+	public boolean mnemonicExtended = false;
+	private static final String MNEMONIC_EXTENDED    = "mnemonic_extended";
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		if (mnemonicExtended) bundle.put(MNEMONIC_EXTENDED, mnemonicExtended);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		if (bundle.contains(MNEMONIC_EXTENDED)) {
+			mnemonicExtended = bundle.getBoolean(MNEMONIC_EXTENDED);
+		}
+	}
+
 	
 	public Char target;
 

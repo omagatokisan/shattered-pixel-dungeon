@@ -43,6 +43,10 @@ public abstract class KindofMisc extends EquipableItem {
 	@Override
 	public boolean doEquip(final Hero hero) {
 
+		if (Talent.curseSensedOnEquip(hero, this)){
+			return false;
+		}
+
 		boolean equipFull = false;
 		if ( this instanceof Artifact
 				&& hero.belongings.artifact != null

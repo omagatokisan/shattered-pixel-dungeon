@@ -50,7 +50,11 @@ public enum HeroSubClass {
 	KING(HeroIcon.RATKING),
 
 	CHAMPION(HeroIcon.CHAMPION),
-	MONK(HeroIcon.MONK);
+	MONK(HeroIcon.MONK),
+
+	//Cleric subclasses, from Shattered
+	PRIEST(HeroIcon.PRIEST),
+	PALADIN(HeroIcon.PALADIN);
 
 	int icon;
 

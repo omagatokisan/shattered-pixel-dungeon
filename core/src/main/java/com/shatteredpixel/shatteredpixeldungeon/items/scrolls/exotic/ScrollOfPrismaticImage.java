@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Stasis;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -51,6 +52,13 @@ public class ScrollOfPrismaticImage extends ExoticScroll {
 				found = true;
 				m.HP = m.HT;
 				m.sprite.showStatusWithIcon( CharSprite.POSITIVE, Long.toString(m.HT), FloatingText.HEALING );
+			}
+		}
+
+		if (!found){
+			if (Stasis.getStasisAlly() instanceof PrismaticImage){
+				found = true;
+				Stasis.getStasisAlly().HP = Stasis.getStasisAlly().HT;
 			}
 		}
 		

@@ -24,6 +24,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.DivineSense;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Stasis;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -590,6 +596,13 @@ if (bundle.contains( "respawner" )){
 		ScrollOfChallenge.ChallengeArena arena = Dungeon.hero.buff(ScrollOfChallenge.ChallengeArena.class);
 		if (arena != null) arena.detach();
 
+		//stasis doesn't persist between floors if it is holding an immovable ally (Cleric, from Shattered)
+		Char stasisAlly = Stasis.getStasisAlly();
+		if (Char.hasProp(stasisAlly, Char.Property.IMMOVABLE)){
+			Dungeon.hero.buff(Stasis.StasisBuff.class).act();
+			GLog.w(Messages.get(Stasis.StasisBuff.class, "left_behind"));
+		}
+
 		//spend the hero's partial turns,  so the hero cannot take partial turns between floors
 		Dungeon.hero.spendToWhole();
 		for (Actor a : Actor.all()){
@@ -913,27 +926,40 @@ if (bundle.contains( "respawner" )){
 			level.traps.remove( cell );
 		}
 
+		level.updateCellFlags(cell);
+	}
+
+	//from Shattered: refreshes terrain flags for a single cell, letting blobs (e.g. the Cleric's wall of light) adjust them
+	public void updateCellFlags( int cell ){
+		int terrain = map[cell];
+
 		int flags = Terrain.flags[terrain];
-		level.passable[cell]		= (flags & Terrain.PASSABLE) != 0;
-		level.losBlocking[cell]	    = (flags & Terrain.LOS_BLOCKING) != 0;
-		level.flamable[cell]		= (flags & Terrain.FLAMABLE) != 0;
-		level.secret[cell]		    = (flags & Terrain.SECRET) != 0;
-		level.solid[cell]			= (flags & Terrain.SOLID) != 0;
-		level.avoid[cell]			= (flags & Terrain.AVOID) != 0;
-		level.pit[cell]			    = (flags & Terrain.PIT) != 0;
-		level.water[cell]			= terrain == Terrain.WATER;
+		passable[cell]      = (flags & Terrain.PASSABLE) != 0;
+		losBlocking[cell]   = (flags & Terrain.LOS_BLOCKING) != 0;
+		flamable[cell]      = (flags & Terrain.FLAMABLE) != 0;
+		secret[cell]        = (flags & Terrain.SECRET) != 0;
+		solid[cell]         = (flags & Terrain.SOLID) != 0;
+		avoid[cell]         = (flags & Terrain.AVOID) != 0;
+		pit[cell]           = (flags & Terrain.PIT) != 0;
+		water[cell]         = terrain == Terrain.WATER;
+
+		for (Blob b : blobs.values()){
+			b.onUpdateCellFlags(this, cell);
+		}
 
 		for (int i : PathFinder.NEIGHBOURS9){
 			i = cell + i;
-			if (level.solid[i]){
-				level.openSpace[i] = false;
+			if (i < 0 || i >= length()) continue;
+			if (solid[i]){
+				openSpace[i] = false;
 			} else {
 				for (int j = 1; j < PathFinder.CIRCLE8.length; j += 2){
-					if (level.solid[i+PathFinder.CIRCLE8[j]]) {
-						level.openSpace[i] = false;
-					} else if (!level.solid[i+PathFinder.CIRCLE8[(j+1)%8]]
-							&& !level.solid[i+PathFinder.CIRCLE8[(j+2)%8]]){
-						level.openSpace[i] = true;
+					int a = i+PathFinder.CIRCLE8[j], b = i+PathFinder.CIRCLE8[(j+1)%8], c = i+PathFinder.CIRCLE8[(j+2)%8];
+					if (a < 0 || a >= length() || b < 0 || b >= length() || c < 0 || c >= length()) continue;
+					if (solid[a]) {
+						openSpace[i] = false;
+					} else if (!solid[b] && !solid[c]){
+						openSpace[i] = true;
 						break;
 					}
 				}
@@ -1382,15 +1408,28 @@ if (bundle.contains( "respawner" )){
 				if (((Hero) c).hasTalent(Talent.HEIGHTENED_SENSES)){
 					mindVisRange = 1+((Hero) c).pointsInTalent(Talent.HEIGHTENED_SENSES);
 				}
+				if (c.buff(DivineSense.DivineSenseTracker.class) != null) {
+					if (((Hero) c).heroClass == HeroClass.CLERIC) {
+						mindVisRange = 4 + 4 * ((Hero) c).pointsInTalent(Talent.DIVINE_SENSE);
+					} else {
+						mindVisRange = 1 + 2 * ((Hero) c).pointsInTalent(Talent.DIVINE_SENSE);
+					}
+				}
 				mindVisRange = Math.max(mindVisRange, EyeOfNewt.mindVisionRange());
 
 				if (mindVisRange >= 1) {
+					//power of many's life link spell allows allies to get divine sense
+					Char senseAlly = PowerOfMany.getPoweredAlly();
+					if (senseAlly != null && senseAlly.buff(DivineSense.DivineSenseTracker.class) == null) {
+						senseAlly = null;
+					}
 					for (Mob mob : mobs) {
 						if (mob instanceof Mimic && mob.alignment == Char.Alignment.NEUTRAL&& ((Mimic) mob).stealthy()){
 							continue;
 						}
 						int p = mob.pos;
-						if (!fieldOfView[p] && distance(c.pos, p) <= mindVisRange) {
+						if (!fieldOfView[p] && (distance(c.pos, p) <= mindVisRange
+								|| (senseAlly != null && distance(senseAlly.pos, p) <= mindVisRange))) {
 							for (int i : PathFinder.NEIGHBOURS9) {
 								heroMindFov[mob.pos + i] = true;
 							}
@@ -1423,7 +1462,8 @@ if (bundle.contains( "respawner" )){
 			for (Mob m : mobs){
 				if (m instanceof WandOfWarding.Ward
 						|| m instanceof WandOfRegrowth.Lotus
-						|| m instanceof SpiritHawk.HawkAlly){
+						|| m instanceof SpiritHawk.HawkAlly
+						|| m.buff(PowerOfMany.PowerBuff.class) != null){
 					if (m.fieldOfView == null || m.fieldOfView.length != length()){
 						m.fieldOfView = new boolean[length()];
 						Dungeon.level.updateFieldOfView( m, m.fieldOfView );

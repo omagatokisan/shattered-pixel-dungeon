@@ -7,3 +7,6 @@ dependencies {
     api project(':SPD-classes')
     implementation project(':services')
 }
+
+//show every compile error at once (javac defaults to 100)
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '2000'] }

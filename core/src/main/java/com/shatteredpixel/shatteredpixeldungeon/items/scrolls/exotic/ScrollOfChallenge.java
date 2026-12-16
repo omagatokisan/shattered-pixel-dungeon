@@ -69,6 +69,12 @@ public class ScrollOfChallenge extends ExoticScroll {
 
 	public static class ChallengeArena extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += Math.round(duration);
+	}
+
+
 		private ArrayList<Integer> arenaPositions = new ArrayList<>();
 		private ArrayList<Emitter> arenaEmitters = new ArrayList<>();
 

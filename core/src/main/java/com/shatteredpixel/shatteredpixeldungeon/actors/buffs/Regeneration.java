@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.SpiritForm;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
@@ -64,7 +65,15 @@ public class Regeneration extends Buff {
 		if (target.isAlive()) {
 			ChaliceOfBlood.chaliceRegen regenBuff = Dungeon.hero.buff( ChaliceOfBlood.chaliceRegen.class);
 			double regen = REGENERATION_DELAY;
-			if (regenBuff != null) {
+			//the Cleric's spirit form can grant the chalice's regeneration (from Shattered)
+			if (regenBuff == null && Dungeon.hero.buff(SpiritForm.SpiritFormBuff.class) != null
+					&& Dungeon.hero.buff(SpiritForm.SpiritFormBuff.class).artifact() instanceof ChaliceOfBlood){
+				long spiritLvl = SpiritForm.artifactLevel();
+				if (spiritLvl < 11)
+					regen -= spiritLvl*0.9f;
+				else regen = 1 / (3 * Math.pow(spiritLvl - 1, 2) / 243);
+				regen /= RingOfEnergy.artifactChargeMultiplier(target);
+			} else if (regenBuff != null) {
 				if (regenBuff.isCursed()) {
 					regen *= 1.5f;
 				} else {

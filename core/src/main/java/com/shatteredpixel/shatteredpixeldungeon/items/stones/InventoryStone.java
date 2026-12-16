@@ -64,6 +64,11 @@ public abstract class InventoryStone extends Runestone {
 		GameScene.selectItem( itemSelector );
 	}
 	
+	//from Shattered: used by the Cleric's recall inscription
+	public void directActivate(){
+		GameScene.selectItem( itemSelector );
+	}
+
 	protected void useAnimation() {
 		curUser.spend( 1f );
 		curUser.busy();

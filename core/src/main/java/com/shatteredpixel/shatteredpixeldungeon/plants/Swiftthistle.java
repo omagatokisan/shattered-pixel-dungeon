@@ -103,6 +103,11 @@ public class Swiftthistle extends Plant {
 			left = 7f;
 		}
 
+		//from Shattered: used by the Cleric's spirit form
+		public void reset(long turns){
+			left = turns + 1; //add 1 as we're spending it on our action
+		}
+
 		@Override
 		public String desc() {
 			return Messages.get(this, "desc", dispTurns(Math.max(0, left)));

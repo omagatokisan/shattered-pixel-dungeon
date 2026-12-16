@@ -123,6 +123,9 @@ abstract public class ClassArmor extends Armor {
 		case DUELIST:
 			classArmor = new DuelistArmor();
 			break;
+		case CLERIC:
+			classArmor = new ClericArmor();
+			break;
 		case RAT_KING:
 			classArmor = new RatKingArmor();
 			seal = armor.checkSeal();

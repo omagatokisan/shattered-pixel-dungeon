@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.SpiritForm;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -355,8 +356,18 @@ public class Ring extends KindofMisc {
 	public static int getBonus(Char target, Class<?extends RingBuff> type){
 		if (target.buff(MagicImmune.class) != null) return 0;
 		int bonus = 0;
+		boolean found = false;
 		for (RingBuff buff : target.buffs(type)) {
 			bonus += buff.level();
+			found = true;
+		}
+		//the Cleric's spirit form can grant the effect of a ring (from Shattered)
+		SpiritForm.SpiritFormBuff spiritForm = target.buff(SpiritForm.SpiritFormBuff.class);
+		if (!found
+				&& spiritForm != null
+				&& spiritForm.ring() != null
+				&& spiritForm.ring().buff().getClass() == type){
+			bonus += (int)Math.min(Integer.MAX_VALUE, spiritForm.ring().soloBonus());
 		}
 		return bonus;
 	}
@@ -364,8 +375,18 @@ public class Ring extends KindofMisc {
 	public static long getBuffedBonus(Char target, Class<?extends RingBuff> type){
 		if (target.buff(MagicImmune.class) != null) return 0;
 		long bonus = -1;
+		boolean found = false;
 		for (RingBuff buff : target.buffs(type)) {
 			bonus += buff.buffedLvl();
+			found = true;
+		}
+		//the Cleric's spirit form can grant the effect of a ring (from Shattered)
+		SpiritForm.SpiritFormBuff spiritForm = target.buff(SpiritForm.SpiritFormBuff.class);
+		if (!found
+				&& spiritForm != null
+				&& spiritForm.ring() != null
+				&& spiritForm.ring().buff().getClass() == type){
+			bonus += spiritForm.ring().soloBuffedBonus();
 		}
 		return Math.min(200_000_000_000L, bonus);
 	}

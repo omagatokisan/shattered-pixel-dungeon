@@ -67,6 +67,13 @@ public class TimekeepersHourglass extends Artifact {
 		defaultAction = AC_ACTIVATE;
 	}
 
+	//from Shattered: the Cleric's spirit form grants a short time freeze
+	@Override
+	public void resetForTrinity(long visibleLevel) {
+		super.resetForTrinity(visibleLevel);
+		charge = visibleLevel/2 - 1; //grants 4-10 turns of time freeze
+	}
+
 	public static final String AC_ACTIVATE = "ACTIVATE";
 
 	//keeps track of generated sandbags.

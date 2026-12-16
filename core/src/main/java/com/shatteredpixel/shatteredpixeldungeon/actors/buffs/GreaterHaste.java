@@ -30,6 +30,12 @@ import com.watabou.noosa.Image;
 //currently only applies to the hero
 public class GreaterHaste extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += Math.round(duration);
+	}
+
+
 	{
 		type = buffType.POSITIVE;
 	}

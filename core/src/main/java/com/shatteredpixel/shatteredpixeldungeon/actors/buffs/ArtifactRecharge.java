@@ -34,6 +34,13 @@ import com.watabou.utils.Bundle;
 
 public class ArtifactRecharge extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public ArtifactRecharge extend( float amount ){
+		left += amount;
+		return this;
+	}
+
+
 	public static final float DURATION = 30f;
 
 	{

@@ -106,6 +106,10 @@ abstract public class KindOfWeapon extends EquipableItem {
 	@Override
 	public boolean doEquip( Hero hero ) {
 
+		if (Talent.curseSensedOnEquip(hero, this)){
+			return false;
+		}
+
 		isSwiftEquipping = false;
 		if (hero.belongings.contains(this) && hero.hasTalent(Talent.SWIFT_EQUIP)){
 			if (hero.buff(Talent.SwiftEquipCooldown.class) == null

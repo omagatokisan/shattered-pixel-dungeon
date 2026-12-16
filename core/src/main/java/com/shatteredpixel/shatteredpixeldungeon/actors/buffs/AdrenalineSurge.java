@@ -31,6 +31,12 @@ import com.watabou.utils.Bundle;
 
 public class AdrenalineSurge extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void delay( float value ){
+		spend(value);
+	}
+
+
 	public static float DURATION = 200f;
 	
 	{

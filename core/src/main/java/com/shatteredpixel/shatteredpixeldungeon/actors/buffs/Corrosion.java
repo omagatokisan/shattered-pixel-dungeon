@@ -36,6 +36,12 @@ import com.watabou.utils.Bundle;
 
 public class Corrosion extends Buff implements Hero.Doom {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float duration ) {
+		left += duration;
+	}
+
+
 	private double damage = 1;
 	protected float left;
 

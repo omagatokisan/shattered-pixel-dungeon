@@ -75,6 +75,12 @@ public class Kinetic extends Weapon.Enchantment {
 	
 	public static class ConservedDamage extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void delay( float value ){
+		spend(value);
+	}
+
+
 		{
 			type = buffType.POSITIVE;
 		}

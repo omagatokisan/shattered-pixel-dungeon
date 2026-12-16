@@ -40,6 +40,12 @@ import com.watabou.utils.Random;
 
 public class Bleeding extends Buff {
 
+	//from Shattered: used by the Cleric's mnemonic prayer
+	public void extend( float amount ) {
+		level += amount;
+	}
+
+
 	{
 		type = buffType.NEGATIVE;
 		announced = true;

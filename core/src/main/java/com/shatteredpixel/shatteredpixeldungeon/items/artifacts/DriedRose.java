@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Stasis;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -211,11 +212,15 @@ public class DriedRose extends Artifact {
 				Actor a = Actor.findById(ghostID);
 				if (a != null){
 					ghost = (GhostHero)a;
+				} else if (Stasis.getStasisAlly() instanceof GhostHero){
+					//the ghost may be held in the Cleric's stasis (from Shattered)
+					ghost = (GhostHero) Stasis.getStasisAlly();
+					ghostID = ghost.id();
 				} else {
 					ghostID = 0;
 				}
 			}
-			if (ghost != null) GameScene.selectCell(ghostDirector);
+			if (ghost != null && ghost != Stasis.getStasisAlly()) GameScene.selectCell(ghostDirector);
 			
 		} else if (action.equals(AC_OUTFIT)){
 			GameScene.show( new WndGhostHero(this) );
