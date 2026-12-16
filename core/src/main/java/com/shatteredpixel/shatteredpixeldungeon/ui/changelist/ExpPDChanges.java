@@ -69,6 +69,25 @@ public class ExpPDChanges {
 
 	public static void addAllChanges( ArrayList<ChangeInfo> changeInfos ){
 
+            //Arcane Pixel Dungeon release notes
+            ChangeInfo arcane = new ChangeInfo("Arcane-1.0.0", true, "");
+            arcane.hardlight(0xB08CFF);
+            changeInfos.add(arcane);
+            arcane.addButton( new ChangeButton(Icons.get(Icons.INFO), "Arcane Pixel Dungeon",
+                    "Arcane Pixel Dungeon is built on _Experienced Pixel Dungeon Redone 2.19_ by Trashbox Bobylev, which is built on _Shattered Pixel Dungeon_ by Evan Debenham, which is built on _Pixel Dungeon_ by Watabou.\n\n" +
+                    "Everything from Experienced is kept: cycles, 64-bit stats, fishing, treasure bags, perks, the Rat King and all its other content."));
+            arcane.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME), "The Cleric",
+                    "_The Cleric hero from Shattered Pixel Dungeon has joined the dungeon!_\n\n" +
+                    "_-_ Starts with a holy tome to cast divine spells and a cudgel\n" +
+                    "_-_ Two subclasses: Priest and Paladin\n" +
+                    "_-_ Three armor abilities: Ascended Form, Trinity and Power of Many\n" +
+                    "_-_ Experienced-style class perks: regains a tome charge from eating and always senses curses before equipping"));
+            arcane.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.SPYGLASS), "Cracked Spyglass",
+                    "Shattered's _cracked spyglass_ trinket has been added. It creates extra items on regular floors."));
+            arcane.addButton( new ChangeButton(Icons.get(Icons.DISPLAY), "Engine and iPhone",
+                    "_-_ Runs on Shattered 4.0.3's engine (libGDX 1.14.2, RoboVM 2.3.26), with notch-aware layout on modern phones\n" +
+                    "_-_ The iOS version can be built again, with its own app identity"));
+
             ChangeInfo changes = new ChangeInfo("ExpPD-2.19", true, "");
             changes.hardlight(0xFF4242);
             changeInfos.add(changes);
