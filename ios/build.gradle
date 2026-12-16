@@ -51,3 +51,20 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-ios"
     implementation "com.badlogicgames.gdx-controllers:gdx-controllers-ios:$gdxControllersVersion"
 }
+//Arcane: signing options
+//  - unsigned IPA (for sideloading with Sideloadly/AltStore, which sign it with your own Apple ID):
+//        ./gradlew :ios:createIPA -Punsigned
+//  - signed with your own certificate/profile (Mac with Xcode, or CI with imported certificate):
+//        ./gradlew :ios:createIPA -PiosSignIdentity="Apple Development: Name (TEAMID)" -PiosProvisioningProfile="Profile Name"
+robovm {
+    archs = "arm64"
+    if (project.hasProperty('unsigned')) {
+        iosSkipSigning = true
+    }
+    if (project.hasProperty('iosSignIdentity')) {
+        iosSignIdentity = project.property('iosSignIdentity')
+    }
+    if (project.hasProperty('iosProvisioningProfile')) {
+        iosProvisioningProfile = project.property('iosProvisioningProfile')
+    }
+}

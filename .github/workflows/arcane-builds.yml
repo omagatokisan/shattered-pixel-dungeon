@@ -1,0 +1,56 @@
+name: Arcane builds
+
+# Builds Arcane Pixel Dungeon on GitHub's servers:
+#  - runs the automated tests
+#  - builds the desktop JAR (Windows / macOS / Linux, needs Java 17+)
+#  - builds an UNSIGNED iPhone .ipa on a macOS runner, ready for sideloading
+#
+# Run it from the Actions tab ("Run workflow"), or push to the arcane branch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ arcane ]
+
+jobs:
+  tests-and-desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Automated tests
+        run: ./gradlew --no-daemon :tests:test
+      - name: Desktop JAR
+        run: ./gradlew --no-daemon :desktop:release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arcane-desktop-jar
+          path: desktop/build/libs/*.jar
+
+  ios-unsigned-ipa:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build unsigned IPA with RoboVM
+        run: ./gradlew --no-daemon :ios:createIPA -Punsigned
+      - name: Collect IPA
+        run: |
+          mkdir -p dist
+          find ios/build -name "*.ipa" -exec cp {} dist/ArcanePixelDungeon-unsigned.ipa \;
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arcane-ios-unsigned-ipa
+          path: dist/ArcanePixelDungeon-unsigned.ipa
+          if-no-files-found: error
