@@ -68,6 +68,7 @@ public class Hunger extends Buff implements Hero.Doom {
 	public boolean act() {
 
 		if ( target.buff(WellFed.class) != null
+				|| com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.noHunger()
 				|| SPDSettings.intro()
 				|| target.buff(ScrollOfChallenge.ChallengeArena.class) != null){
 			spend(STEP);

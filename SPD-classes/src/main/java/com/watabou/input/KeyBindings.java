@@ -61,10 +61,14 @@ public class KeyBindings {
 
 	public static boolean bindingKey = false;
 
+	//Arcane: extra keys the game wants to hear without listing them as bindings (e.g. hidden tools)
+	public static java.util.function.IntPredicate extraKeys = null;
+
 	public static boolean isKeyBound(int keyCode){
 		if (keyCode < 0 || (keyCode > 255 && keyCode < 1000)){
 			return false;
 		}
+		if (extraKeys != null && extraKeys.test(keyCode)) return true;
 		return bindingKey
 				|| bindings.containsKey( keyCode )
 				|| controllerBindings.containsKey( keyCode )

@@ -40,6 +40,9 @@ public class WndTextInput extends Window {
 
 	protected TextInput textBox;
 
+	//Arcane: the next multi-line input opens as a large editor (used by the Arcane Lab text editor)
+	public static boolean nextIsLarge = false;
+
 	protected RedButton btnCopy;
 	protected RedButton btnPaste;
 
@@ -54,8 +57,12 @@ public class WndTextInput extends Window {
 			offset(0, multiLine ? -60 : -45);
 		}
 
+		final boolean large = nextIsLarge && multiLine;
+		nextIsLarge = false;
 		final int width;
-		if (PixelScene.landscape() && (multiLine || body != null)) {
+		if (large) {
+			width = (int)Math.min(PixelScene.uiCamera.width - 16, 340);
+		} else if (PixelScene.landscape() && (multiLine || body != null)) {
 			width = W_LAND_EXTRA; //more space for landscape users
 		} else {
 			width = WIDTH;
@@ -108,7 +115,9 @@ public class WndTextInput extends Window {
 
 		//sets different height depending on whether this is a single or multi line input.
 		final float inputHeight;
-		if (multiLine) {
+		if (large) {
+			inputHeight = Math.max(64, Math.min(PixelScene.uiCamera.height - pos - 70, 200));
+		} else if (multiLine) {
 			inputHeight = 64; //~8 lines of text
 		} else {
 			inputHeight = 16;

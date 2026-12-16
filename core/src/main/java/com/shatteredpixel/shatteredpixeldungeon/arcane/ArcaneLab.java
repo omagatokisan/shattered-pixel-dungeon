@@ -68,6 +68,25 @@ public class ArcaneLab {
 		for (Runnable r : listeners) r.run();
 	}
 
+	// ---------- lab switches (only active while the lab is open) ----------
+	public static final String KEY_GOD      = "arcane_lab_god";
+	public static final String KEY_NOHUNGER = "arcane_lab_nohunger";
+	public static final String KEY_ONEHIT   = "arcane_lab_onehit";
+	public static final String KEY_METRICS  = "arcane_lab_metrics";
+
+	public static boolean flag( String key ){ return enabled() && SPDSettings.getBoolean(key, false); }
+	public static void setFlag( String key, boolean on ){ SPDSettings.put(key, on); for (Runnable r : listeners) r.run(); }
+	public static boolean god(){ return flag(KEY_GOD); }
+	public static boolean noHunger(){ return flag(KEY_NOHUNGER); }
+	public static boolean oneHit(){ return flag(KEY_ONEHIT); }
+	public static boolean metrics(){ return flag(KEY_METRICS); }
+
+	public static void resetQuestForTesting(){
+		SPDSettings.put(KEY_QUEST_DONE, false);
+		SPDSettings.put(KEY_LAB_ON, false);
+		for (Runnable r : listeners) r.run();
+	}
+
 	private static final ArrayList<Runnable> listeners = new ArrayList<>();
 	public static void addListener( Runnable r ){ listeners.add(r); }
 	public static void removeListener( Runnable r ){ listeners.remove(r); }

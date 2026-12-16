@@ -277,6 +277,9 @@ public class Dungeon {
 
 	public static void init() {
 
+		//Arcane: lab live edits last one run; game balance data is applied to the item decks
+		com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.onNewRun();
+
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
 		mobsToChampion = -1;
@@ -887,6 +890,8 @@ public class Dungeon {
 	}
 	
 	public static void loadGame( int save, boolean fullLoad ) throws IOException {
+
+		com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.ensureLoaded();
 		
 		Bundle bundle = FileUtils.bundleFromFile( GamesInProgress.gameFile( save ) );
 

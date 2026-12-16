@@ -161,8 +161,16 @@ public abstract class Mob extends Char {
 			HT = Math.round(HT * AscensionChallenge.statModifier(this));
 			HP = Math.round(HT * percent);
 			firstAdded = false;
+			//Arcane: balance layer (lab edits and the game's balance data)
+			com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.onMobSpawn(this);
 		}
 	}
+
+	//Arcane: accessors for the balance layer
+	public float getBaseSpeed(){ return baseSpeed; }
+	public void setBaseSpeed( float speed ){ baseSpeed = speed; }
+	public float getBaseLootChance(){ return lootChance; }
+	public void setBaseLootChance( float chance ){ lootChance = chance; }
 
 	private static final String STATE	= "state";
 	private static final String SEEN	= "seen";

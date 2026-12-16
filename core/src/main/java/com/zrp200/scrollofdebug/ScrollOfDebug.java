@@ -163,10 +163,14 @@ public class ScrollOfDebug extends Scroll {
 
     private String storeLocation;
 
+    //Arcane: the lab can hand the console a command to start with
+    public static String prefill = "";
+
     @Override
     public void doRead() {
         collect(); // you don't lose scroll of debug.
-        GameScene.show(new WndTextInput("Enter Command:", null, "", 100, false,
+        String startText = prefill; prefill = "";
+        GameScene.show(new WndTextInput("Enter Command:", null, startText, 100, false,
                 "Execute", "Cancel") {
             @Override public void onSelect(boolean positive, String text) {
                 if(!positive) return;

@@ -695,6 +695,7 @@ public class Generator {
 	}
 
 	public static Item random( Category cat ) {
+		com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneMetrics.onItemRolled();
 		if (Random.Int(135) == 0 &&
 			cat != Category.WAND &&
 			cat != Category.WEAPON &&

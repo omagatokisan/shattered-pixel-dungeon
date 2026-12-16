@@ -390,7 +390,7 @@ public abstract class Char extends Actor {
 
 		} else if (hit( this, enemy, accMulti, false )) {
 			
-			long dr = Math.round(enemy.drRoll() * AscensionChallenge.statModifier(enemy));
+			long dr = com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.armor(enemy, Math.round(enemy.drRoll() * AscensionChallenge.statModifier(enemy)));
 			
 			if (this instanceof Hero){
 				Hero h = (Hero)this;
@@ -420,6 +420,8 @@ public abstract class Char extends Actor {
 			} else {
 				dmg = damageRoll();
 			}
+			//Arcane: balance layer
+			dmg = com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.damage(this, dmg);
 
 			dmg = dmg*dmgMulti;
 
@@ -602,8 +604,8 @@ public abstract class Char extends Actor {
 	}
 
 	public static boolean hit( Char attacker, Char defender, float accMulti, boolean magic ) {
-		float acuStat = attacker.attackSkill( defender );
-		float defStat = defender.defenseSkill( attacker );
+		float acuStat = com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.accuracy(attacker, attacker.attackSkill( defender ));
+		float defStat = com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneBalance.evasion(defender, defender.defenseSkill( attacker ));
 
 		if (defender instanceof Hero && ((Hero) defender).damageInterrupt){
 			((Hero) defender).interrupt();
@@ -772,6 +774,20 @@ public abstract class Char extends Actor {
 		if(isInvulnerable(src.getClass())){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 			return;
+		}
+
+		//Arcane Lab: god mode, one-hit kills and damage metrics
+		if (com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.enabled()) {
+			if (this == Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.god()) {
+				sprite.showStatus(CharSprite.POSITIVE, "0");
+				return;
+			}
+			boolean byHero = src == Dungeon.hero || src instanceof com.shatteredpixel.shatteredpixeldungeon.items.Item
+					|| (src instanceof Char && ((Char) src).alignment == Alignment.ALLY && this != Dungeon.hero);
+			if (byHero && this != Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneLab.oneHit()) {
+				dmg = Math.max(dmg, HP + shielding());
+			}
+			com.shatteredpixel.shatteredpixeldungeon.arcane.ArcaneMetrics.onDamage(this == Dungeon.hero, byHero, dmg, com.shatteredpixel.shatteredpixeldungeon.actors.Actor.now());
 		}
 
 		if (!(src instanceof LifeLink) && buff(LifeLink.class) != null){

@@ -87,6 +87,8 @@ public class GameScene extends PixelScene {
 
 	static GameScene scene;
 
+	private com.shatteredpixel.shatteredpixeldungeon.arcane.ui.LabHud labHud;
+
 	private SkinnedBlock water;
 	private DungeonTerrainTilemap tiles;
 	private GridTileMap visualGrid;
@@ -321,6 +323,14 @@ public class GameScene extends PixelScene {
 		status.camera = uiCamera;
 		status.setRect(0, uiSize > 0 ? uiCamera.height-39 : 0, uiCamera.width, 0 );
 		add(status);
+
+		//Arcane Lab: eye button under the menu, metrics under the status bar (hidden unless the lab is open)
+		labHud = new com.shatteredpixel.shatteredpixeldungeon.arcane.ui.LabHud();
+		labHud.camera = uiCamera;
+		labHud.setPos( uiCamera.width - 22, menu.bottom() + 16 );
+		labHud.metricsX = 2;
+		labHud.metricsY = uiSize > 0 ? 2 : status.bottom() + 2;
+		add(labHud);
 
 		boss = new BossHealthBar();
 		boss.camera = uiCamera;
